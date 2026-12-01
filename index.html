@@ -1812,3 +1812,110 @@
             }
 
             function renderAll() {
+                const activeCnt = state.production.filter(o => !calcOrderStats(o).done).length;
+                const readyCnt = state.production.filter(o => calcOrderStats(o).done).length;
+                const totDoors = state.production.reduce((s, o) => s + (Number(o.flatDoors) || 0) + (Number(o.uDoors) || 0), 0);
+
+                document.getElementById('cnt-production').textContent = state.production.length;
+                document.getElementById('cnt-clients').textContent = state.clients.length;
+                document.getElementById('cnt-warehouse').textContent = state.warehouse.length;
+                document.getElementById('kpi-active').textContent = activeCnt;
+                document.getElementById('kpi-doors').textContent = totDoors;
+                document.getElementById('kpi-ready').textContent = readyCnt;
+                document.getElementById('kpi-wh').textContent = state.warehouse.length;
+
+                window.renderProduction();
+                renderClients();
+                renderReport();
+                renderWarehouse();
+                renderUsers();
+            }
+
+            restoreSession();
+        })();
+    </script>
+
+    <!-- ==================== CLOUD SYNC (FIRESTORE) ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCamSNgU3Tj6pxf25oZmVjmGcGxdfopAKw",
+            authDomain: "aj-production-f97b9.firebaseapp.com",
+            projectId: "aj-production-f97b9",
+            storageBucket: "aj-production-f97b9.firebasestorage.app",
+            messagingSenderId: "510781622759",
+            appId: "1:510781622759:web:874a9a687280e1fb751542",
+            measurementId: "G-HR3DHHRD74"
+        };
+
+        const appId = "aj-production";
+        let db = null;
+        let fbUser = null;
+
+        window.__ajSyncDoc = async function (colName, item) {
+            if (db && fbUser && item && item.id) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', `aj_${colName}`, String(item.id)), item);
+            }
+        };
+
+        window.__ajRemoveDoc = async function (colName, id) {
+            if (db && fbUser && id) {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `aj_${colName}`, String(id)));
+            }
+        };
+
+        function attachListeners() {
+            const initState = typeof window.__ajGetInitialState === 'function' ? window.__ajGetInitialState() : {};
+            const collections = ['users', 'clients', 'production', 'report', 'warehouse'];
+
+            collections.forEach(colName => {
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', `aj_${colName}`);
+                onSnapshot(colRef, snap => {
+                    if (!snap.empty) {
+                        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                        if (typeof window.__ajApplyCloudSnapshot === 'function') {
+                            window.__ajApplyCloudSnapshot(colName, docs);
+                        }
+                    } else if (fbUser && Array.isArray(initState[colName])) {
+                        initState[colName].forEach(item => {
+                            if (item && item.id) {
+                                setDoc(doc(db, 'artifacts', appId, 'public', 'data', `aj_${colName}`, String(item.id)), item).catch(() => {});
+                            }
+                        });
+                    }
+                }, err => {
+                    console.error(`Firestore error (${colName}):`, err);
+                });
+            });
+        }
+
+        async function startCloudSync() {
+            const txt = document.getElementById('sync-text');
+            try {
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                db = getFirestore(app);
+
+                onAuthStateChanged(auth, user => {
+                    if (user) {
+                        fbUser = user;
+                        if (txt) txt.textContent = 'متصل بالخادم السحابي - مزامنة فورية';
+                        attachListeners();
+                    }
+                });
+
+                const cred = await signInAnonymously(auth);
+                fbUser = cred.user;
+            } catch (e) {
+                console.error("Cloud sync init failed:", e);
+                if (txt) txt.textContent = 'وضع الحفظ المحلي التلقائي';
+            }
+        }
+
+        startCloudSync();
+    </script>
+</body>
+</html>
