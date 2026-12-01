@@ -129,7 +129,7 @@
                             <h1 class="text-base sm:text-xl font-black text-amber-300">AJ Production Tracking</h1>
                             <span id="sync-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40 font-bold flex items-center gap-1.5">
                                 <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-                                <span id="sync-text">أضف FIREBASE_CONFIG للمزامنة السحابية</span>
+                                <span id="sync-text">جاري الاتصال بالسحابة...</span>
                             </span>
                         </div>
                     </div>
@@ -591,10 +591,13 @@
                 }
             }
 
-            // Single source of truth for users so deleted users never resurrect
             function getUsersList() {
                 return Array.isArray(state.users) ? state.users.filter(Boolean) : [];
             }
+
+            window.__ajGetDefaultSeed = function () {
+                return defaultData();
+            };
 
             window.__ajApplyCloudSnapshot = function (colName, docs) {
                 if (!Array.isArray(docs)) return;
@@ -1187,7 +1190,6 @@
                 });
             };
 
-            // Exact ID deletion with cloud sync
             window.deleteUser = async function (uid) {
                 const target = getUsersList().find(x => x.id === uid);
                 if (!target) return;
@@ -1445,8 +1447,8 @@
                         <td class="py-2.5 px-3 font-black">${tot}</td>
                         <td class="py-2.5 px-4 whitespace-nowrap">
                             <button type="button" onclick="window.pushClientToProduction('${c.id}')" class="px-2.5 py-1 rounded bg-blue-700 text-white text-xs font-bold">تصنيع</button>
-                            <button type="button" onclick="window.openOrderModal('${c.id}')" class="px-2 py-1 rounded bg-slate-200 text-xs font-bold">تعديل</button>
-                            <button type="button" onclick="window.deleteClient('${c.id}')" class="px-2 py-1 rounded bg-red-100 text-red-700 text-xs font-bold">حذف</button>
+                            <button type="button" onclick="window.openOrderModal('${c.id}')" class="px-2.5 py-1 rounded bg-slate-200 text-xs font-bold">تعديل</button>
+                            <button type="button" onclick="window.deleteClient('${c.id}')" class="px-2.5 py-1 rounded bg-red-100 text-red-700 text-xs font-bold">حذف</button>
                         </td>
                     </tr>`;
                 }).join('');
@@ -1617,27 +1619,22 @@
             getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-        // ضع بيانات مشروع Firebase الخاص بك هنا
         const FIREBASE_CONFIG = {
-            apiKey: "YOUR_API_KEY",
-            authDomain: "YOUR_PROJECT.firebaseapp.com",
-            projectId: "YOUR_PROJECT_ID",
-            storageBucket: "YOUR_PROJECT.appspot.com",
-            messagingSenderId: "YOUR_SENDER_ID",
-            appId: "YOUR_APP_ID"
+            apiKey: "AIzaSyCamSNgU3Tj6pxf25oZmVjmGcGxdfopAKw",
+            authDomain: "aj-production-f97b9.firebaseapp.com",
+            projectId: "aj-production-f97b9",
+            storageBucket: "aj-production-f97b9.firebasestorage.app",
+            messagingSenderId: "510781622759",
+            appId: "1:510781622759:web:874a9a687280e1fb751542",
+            measurementId: "G-HR3DHHRD74"
         };
 
         const COLS = ['users', 'clients', 'production', 'report', 'warehouse'];
 
-        if const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyCamSNgU3Tj6pxf25oZmVjmGcGxdfopAKw",
-  authDomain: "aj-production-f97b9.firebaseapp.com",
-  projectId: "aj-production-f97b9",
-  storageBucket: "aj-production-f97b9.firebasestorage.app",
-  messagingSenderId: "510781622759",
-  appId: "1:510781622759:web:874a9a687280e1fb751542",
-  measurementId: "G-HR3DHHRD74"
-};
+        if (FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.includes('YOUR_')) {
+            const app = initializeApp(FIREBASE_CONFIG);
+            const auth = getAuth(app);
+            const db = getFirestore(app);
 
             window.__ajSyncDoc = async function (colName, item) {
                 if (!item || !item.id) return;
@@ -1649,10 +1646,20 @@
                 await deleteDoc(doc(db, colName, String(id)));
             };
 
+            let listenersStarted = false;
             function startListeners() {
+                if (listenersStarted) return;
+                listenersStarted = true;
                 window.__ajSetSyncStatus?.(true, 'متصل بـ Firestore - مزامنة فورية');
                 COLS.forEach(colName => {
-                    onSnapshot(collection(db, colName), snap => {
+                    onSnapshot(collection(db, colName), async snap => {
+                        if (snap.empty && colName === 'users') {
+                            const seed = window.__ajGetDefaultSeed?.();
+                            if (seed && Array.isArray(seed.users)) {
+                                await Promise.all(seed.users.map(u => setDoc(doc(db, 'users', String(u.id)), u, { merge: true })));
+                                return;
+                            }
+                        }
                         const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                         window.__ajApplyCloudSnapshot?.(colName, docs);
                     }, () => {
