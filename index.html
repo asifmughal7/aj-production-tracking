@@ -127,9 +127,9 @@
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
                             <h1 class="text-base sm:text-xl font-black text-amber-300">AJ Production Tracking</h1>
-                            <span id="sync-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 font-bold flex items-center gap-1.5">
-                                <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                                <span id="sync-text">مزامنة سحابية فورية</span>
+                            <span id="sync-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40 font-bold flex items-center gap-1.5">
+                                <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                                <span id="sync-text">أضف FIREBASE_CONFIG للمزامنة السحابية</span>
                             </span>
                         </div>
                     </div>
@@ -495,7 +495,7 @@
             };
             const STAGE_KEYS = ['remF', 'remG', 'remH', 'remI', 'remJ', 'remK', 'remL', 'remM', 'remN'];
 
-            const DEFAULT_USERS = [
+            const INITIAL_USERS = [
                 { id: 'u_admin', username: 'admin', password: '1234', name: 'المدير العام', isSuperAdmin: true, permissions: [...ALL_PERMS] },
                 { id: 'u_saw', username: 'saw', password: '1234', name: 'فني التقطيع', isSuperAdmin: false, permissions: ['remF', 'remG', 'canChangePassword'] },
                 { id: 'u_finish', username: 'finish', password: '1234', name: 'فني التشطيب', isSuperAdmin: false, permissions: ['remH', 'remI', 'remJ', 'remK', 'remL', 'remM', 'remN', 'canChangePassword'] }
@@ -509,7 +509,8 @@
 
             function defaultData() {
                 return {
-                    users: DEFAULT_USERS.map(u => ({ ...u, permissions: [...u.permissions] })),
+                    users: INITIAL_USERS.map(u => ({ ...u, permissions: [...u.permissions] })),
+                    usersInitialized: true,
                     clients: [
                         { id: 'cli_185', fileNo: '185', clientName: 'مؤسسة البناء الحديث', color: '205', flatDoors: 94, uDoors: 4 },
                         { id: 'cli_273', fileNo: '273', clientName: 'علي حسن الزهراني', color: '102', flatDoors: 4, uDoors: 6 }
@@ -528,8 +529,8 @@
                 };
             }
 
-            const STORAGE_KEY = 'aj_prod_tracking_v7';
-            const SESSION_KEY = 'aj_prod_session_v7';
+            const STORAGE_KEY = 'aj_prod_tracking_v8';
+            const SESSION_KEY = 'aj_prod_session_v8';
 
             let state = (() => {
                 try {
@@ -537,7 +538,12 @@
                     if (raw) {
                         const parsed = JSON.parse(raw);
                         if (parsed && typeof parsed === 'object') {
-                            return Object.assign(defaultData(), parsed);
+                            const merged = Object.assign(defaultData(), parsed);
+                            if (!merged.usersInitialized && (!Array.isArray(merged.users) || merged.users.length === 0)) {
+                                merged.users = INITIAL_USERS.map(u => ({ ...u, permissions: [...u.permissions] }));
+                                merged.usersInitialized = true;
+                            }
+                            return merged;
                         }
                     }
                 } catch (e) {}
@@ -585,13 +591,22 @@
                 }
             }
 
+            // Single source of truth for users so deleted users never resurrect
+            function getUsersList() {
+                return Array.isArray(state.users) ? state.users.filter(Boolean) : [];
+            }
+
             window.__ajApplyCloudSnapshot = function (colName, docs) {
                 if (!Array.isArray(docs)) return;
-                if (colName === 'users' && docs.length === 0) return;
-                state[colName] = docs;
+                if (colName === 'users') {
+                    state.users = docs;
+                    state.usersInitialized = true;
+                } else {
+                    state[colName] = docs;
+                }
                 saveLocal();
                 if (currentUser && currentUser.username) {
-                    const refreshed = getUserPool().find(u => String(u.username).trim().toLowerCase() === String(currentUser.username).trim().toLowerCase());
+                    const refreshed = getUsersList().find(u => String(u.username).trim().toLowerCase() === String(currentUser.username).trim().toLowerCase());
                     if (refreshed) {
                         activateUserSession(refreshed, true);
                         return;
@@ -654,23 +669,6 @@
                 const daysOld = Math.floor((Date.now() - (o.createdAt || Date.now())) / 86400000);
                 const isDelayed = !done && daysOld > 3 && !(o.notes && String(o.notes).trim());
                 return { tot, pct, done, daysOld, isDelayed };
-            }
-
-            function getUserPool() {
-                const pool = DEFAULT_USERS.map(d => ({ ...d, permissions: [...d.permissions] }));
-                if (Array.isArray(state.users)) {
-                    state.users.forEach(su => {
-                        if (!su || !su.username) return;
-                        const norm = String(su.username).trim().toLowerCase();
-                        const idx = pool.findIndex(x => String(x.username).trim().toLowerCase() === norm);
-                        if (idx >= 0) {
-                            pool[idx] = { ...pool[idx], ...su };
-                        } else {
-                            pool.push(su);
-                        }
-                    });
-                }
-                return pool;
             }
 
             function activateUserSession(found, silent = false) {
@@ -737,7 +735,7 @@
                     return;
                 }
 
-                const found = getUserPool().find(x => String(x.username).trim().toLowerCase() === u && String(x.password).trim() === p);
+                const found = getUsersList().find(x => String(x.username).trim().toLowerCase() === u && String(x.password).trim() === p);
                 if (!found) {
                     if (errEl) {
                         errEl.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة!';
@@ -1176,7 +1174,7 @@
             };
 
             window.editUser = function (uid) {
-                const u = getUserPool().find(x => x.id === uid);
+                const u = getUsersList().find(x => x.id === uid);
                 if (!u) return;
                 document.getElementById('edit-usr-id').value = u.id;
                 document.getElementById('usr-name').value = u.name;
@@ -1189,11 +1187,20 @@
                 });
             };
 
+            // Exact ID deletion with cloud sync
             window.deleteUser = async function (uid) {
-                if (await askConfirm('حذف هذا المستخدم؟')) {
-                    state.users = state.users.filter(x => x.id !== uid);
+                const target = getUsersList().find(x => x.id === uid);
+                if (!target) return;
+                if (target.isSuperAdmin || String(target.username).toLowerCase() === 'admin') {
+                    toast('لا يمكن حذف المدير العام', 'warn');
+                    return;
+                }
+                if (await askConfirm(`حذف المستخدم "${target.name}" (${target.username})؟`)) {
+                    state.users = getUsersList().filter(x => x.id !== uid);
+                    state.usersInitialized = true;
+                    saveLocal();
                     renderUsers();
-                    toast('تم حذف المستخدم');
+                    toast(`تم حذف ${target.name}`);
                     await removeDoc('users', uid);
                 }
             };
@@ -1217,10 +1224,13 @@
                     .filter(k => k !== 'tab_users');
                 const perms = Array.from(new Set(['tab_production', ...checkedPerms]));
 
+                state.users = getUsersList();
+                state.usersInitialized = true;
+
                 let targetUser;
                 if (editId) {
-                    const existingPool = getUserPool();
-                    const base = existingPool.find(x => x.id === editId) || { id: editId, isSuperAdmin: false };
+                    const idx = state.users.findIndex(x => x.id === editId);
+                    const base = idx >= 0 ? state.users[idx] : { id: editId, isSuperAdmin: false };
                     targetUser = {
                         ...base,
                         id: editId,
@@ -1229,11 +1239,10 @@
                         password,
                         permissions: base.isSuperAdmin ? [...ALL_PERMS] : perms
                     };
-                    const idx = state.users.findIndex(x => x.id === editId);
                     if (idx >= 0) state.users[idx] = targetUser;
                     else state.users.push(targetUser);
                 } else {
-                    targetUser = { id: `u_${Date.now()}`, name, username, password, isSuperAdmin: false, permissions: perms };
+                    targetUser = { id: `u_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, name, username, password, isSuperAdmin: false, permissions: perms };
                     state.users.push(targetUser);
                 }
                 window.resetUserForm();
@@ -1250,6 +1259,7 @@
                     return;
                 }
                 currentUser.password = document.getElementById('new-pwd').value.trim();
+                state.users = getUsersList();
                 const idx = state.users.findIndex(x => x.id === currentUser.id);
                 if (idx >= 0) state.users[idx] = currentUser; else state.users.push(currentUser);
                 e.target.reset();
@@ -1540,8 +1550,8 @@
                 }
 
                 const tbody = document.getElementById('usr-tbody');
-                const pool = getUserPool();
-                tbody.innerHTML = pool.map(u => {
+                const users = getUsersList();
+                tbody.innerHTML = users.map(u => {
                     const permsText = u.isSuperAdmin
                         ? '<span class="text-emerald-700 font-black">كامل الصلاحيات</span>'
                         : ((u.permissions || []).map(p => PERM_LABELS[p] || p).join('، ') || '-');
@@ -1556,7 +1566,7 @@
                             ${!u.isSuperAdmin ? `<button type="button" onclick="window.deleteUser('${u.id}')" class="px-2.5 py-1 rounded bg-red-100 text-red-800 text-xs font-bold">حذف</button>` : ''}
                         </td>
                     </tr>`;
-                }).join('');
+                }).join('') || '<tr><td colspan="5" class="py-6 text-slate-500 font-bold">لا يوجد مستخدمون</td></tr>';
             }
 
             function updateKPIs() {
@@ -1590,7 +1600,7 @@
                     if (raw) {
                         const parsed = JSON.parse(raw);
                         if (parsed && parsed.username) {
-                            const found = getUserPool().find(x => String(x.username).trim().toLowerCase() === String(parsed.username).trim().toLowerCase());
+                            const found = getUsersList().find(x => String(x.username).trim().toLowerCase() === String(parsed.username).trim().toLowerCase());
                             if (found) activateUserSession(found, true);
                         }
                     }
@@ -1607,6 +1617,7 @@
             getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+        // ضع بيانات مشروع Firebase الخاص بك هنا
         const FIREBASE_CONFIG = {
             apiKey: "YOUR_API_KEY",
             authDomain: "YOUR_PROJECT.firebaseapp.com",
