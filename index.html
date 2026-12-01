@@ -64,22 +64,7 @@
         <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
             <div class="bg-gradient-to-l from-slate-950 via-blue-950 to-slate-950 p-6 text-white text-center">
                 <div class="w-24 h-24 rounded-2xl mx-auto flex items-center justify-center mb-3 bg-[#141414] border-2 border-amber-400/50 shadow-xl overflow-hidden">
-                    <svg viewBox="0 0 220 170" class="w-20 h-16" xmlns="http://www.w3.org/2000/svg" aria-label="AJ Logo">
-                        <defs>
-                            <linearGradient id="ajGoldLogin" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stop-color="#F7E396"/>
-                                <stop offset="45%" stop-color="#D4AF37"/>
-                                <stop offset="75%" stop-color="#B88A2E"/>
-                                <stop offset="100%" stop-color="#F3D678"/>
-                            </linearGradient>
-                        </defs>
-                        <g fill="url(#ajGoldLogin)">
-                            <path d="M42,126 L75,30 C77,25 82,25 84,30 L114,126 L99,126 L91,100 L63,100 L54,126 Z M67,88 L87,88 L77,54 Z"/>
-                            <path d="M113,27 L149,27 L149,33 L138,35 L138,108 C138,133 121,148 103,152 C100,152 99,149 102,147 C115,139 123,125 123,106 L123,35 L113,33 Z"/>
-                            <path d="M24,84 Q72,108 118,82 Q158,60 198,84 Q158,71 118,93 Q72,118 24,84 Z"/>
-                            <path d="M56,105 Q92,112 126,95 Q144,86 158,90 Q140,92 122,102 Q88,118 56,105 Z"/>
-                        </g>
-                    </svg>
+                    <span class="text-3xl font-black text-amber-300">AJ</span>
                 </div>
                 <h1 class="text-2xl font-black tracking-tight text-amber-300">AJ Production Tracking</h1>
                 <p class="text-blue-200 text-xs mt-1 font-bold">نظام إدارة تصنيع الأبواب ومتابعة الإنتاج</p>
@@ -109,29 +94,15 @@
         <header class="bg-gradient-to-l from-slate-950 via-blue-950 to-slate-950 text-white shadow-lg sticky top-0 z-30 no-print">
             <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-11 rounded-xl bg-[#141414] border border-amber-400/50 flex items-center justify-center shadow-md shrink-0">
-                        <svg viewBox="0 0 220 170" class="w-10 h-9" xmlns="http://www.w3.org/2000/svg" aria-label="AJ Header Logo">
-                            <defs>
-                                <linearGradient id="ajGoldHdr" x1="0%" y1="0%" x2="100%" y2="100%">
-                                    <stop offset="0%" stop-color="#F7E396"/>
-                                    <stop offset="50%" stop-color="#D4AF37"/>
-                                    <stop offset="100%" stop-color="#B88A2E"/>
-                                </linearGradient>
-                            </defs>
-                            <g fill="url(#ajGoldHdr)">
-                                <path d="M42,126 L75,30 C77,25 82,25 84,30 L114,126 L99,126 L91,100 L63,100 L54,126 Z M67,88 L87,88 L77,54 Z"/>
-                                <path d="M113,27 L149,27 L149,33 L138,35 L138,108 C138,133 121,148 103,152 C100,152 99,149 102,147 C115,139 123,125 123,106 L123,35 L113,33 Z"/>
-                                <path d="M24,84 Q72,108 118,82 Q158,60 198,84 Q158,71 118,93 Q72,118 24,84 Z"/>
-                                <path d="M56,105 Q92,112 126,95 Q144,86 158,90 Q140,92 122,102 Q88,118 56,105 Z"/>
-                            </g>
-                        </svg>
+                    <div class="w-12 h-11 rounded-xl bg-[#141414] border border-amber-400/50 flex items-center justify-center shadow-md shrink-0 font-black text-amber-300">
+                        AJ
                     </div>
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
                             <h1 class="text-base sm:text-xl font-black text-amber-300">AJ Production Tracking</h1>
                             <span id="sync-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 font-bold flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                                <span id="sync-text">جاري الاتصال بالخادم السحابي...</span>
+                                <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span id="sync-text">مزامنة سحابية فورية</span>
                             </span>
                         </div>
                     </div>
@@ -180,7 +151,7 @@
         </header>
 
         <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
-            <!-- KPI Summary Row -->
+            <!-- KPI Row -->
             <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 no-print">
                 <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex items-center justify-between">
                     <div><p class="text-[11px] font-bold text-slate-500">قيد التصنيع</p><p id="kpi-active" class="text-xl sm:text-2xl font-black text-slate-900">0</p></div>
@@ -200,7 +171,7 @@
                 </div>
             </section>
 
-            <!-- ==================== TAB 1: PRODUCTION ==================== -->
+            <!-- TAB 1: PRODUCTION -->
             <section id="sec-production" class="space-y-3.5">
                 <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <div id="prod-admin-actions" class="flex flex-wrap items-center gap-2">
@@ -262,13 +233,12 @@
                 </div>
             </section>
 
-            <!-- ==================== TAB 2: CLIENTS ==================== -->
+            <!-- TAB 2: CLIENTS -->
             <section id="sec-clients" class="hidden space-y-4">
                 <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
                     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                         <div>
-                            <h2 class="text-lg font-extrabold text-slate-900">قاعدة بيانات العملاء (العملاء)</h2>
-                            <p class="text-xs text-slate-500">سجل العملاء المسجلين وتعديل المقاسات أو حذف السجلات وإرسالها للتصنيع</p>
+                            <h2 class="text-lg font-extrabold text-slate-900">قاعدة بيانات العملاء</h2>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <div class="flex rounded-xl bg-slate-100 p-1 border border-slate-200">
@@ -287,7 +257,7 @@
                                 <tr class="bg-slate-800 text-white text-xs font-bold">
                                     <th class="py-3 px-3">رقم الملف</th><th class="py-3 px-4 text-right">اسم العميل</th><th class="py-3 px-3">اللون</th>
                                     <th class="py-3 px-3">فلات</th><th class="py-3 px-3">مولدينج U</th><th class="py-3 px-3">الإجمالي</th>
-                                    <th class="py-3 px-3">الحلق</th><th class="py-3 px-3">البرواز</th><th class="py-3 px-4">إجراء</th>
+                                    <th class="py-3 px-4">إجراء</th>
                                 </tr>
                             </thead>
                             <tbody id="clients-tbody" class="divide-y divide-slate-200 text-sm font-semibold"></tbody>
@@ -296,7 +266,7 @@
                 </div>
             </section>
 
-            <!-- ==================== TAB 3: DAILY REPORT ==================== -->
+            <!-- TAB 3: DAILY REPORT -->
             <section id="sec-report" class="hidden space-y-4">
                 <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
                     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -336,13 +306,12 @@
                 </div>
             </section>
 
-            <!-- ==================== TAB 4: WAREHOUSE ==================== -->
+            <!-- TAB 4: WAREHOUSE -->
             <section id="sec-warehouse" class="hidden space-y-4">
                 <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
                     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                         <div>
-                            <h2 class="text-lg font-extrabold text-slate-900">سجل المستودع والتسليمات (مستودع)</h2>
-                            <p class="text-xs text-slate-500">الدفعات المستعجلة (عاجل) والطلبات المكتملة (تم)</p>
+                            <h2 class="text-lg font-extrabold text-slate-900">سجل المستودع والتسليمات</h2>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 no-print">
                             <div class="flex rounded-xl bg-slate-100 p-1 border border-slate-200">
@@ -368,7 +337,7 @@
                 </div>
             </section>
 
-            <!-- ==================== TAB 5: USERS ==================== -->
+            <!-- TAB 5: USERS -->
             <section id="sec-users" class="hidden space-y-4">
                 <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
                     <div class="xl:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm h-fit">
@@ -451,4 +420,1228 @@
                 </div>
                 <div><label class="block text-xs font-bold mb-1">اسم العميل *</label><input type="text" id="ord-client" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"></div>
                 <div class="grid grid-cols-2 gap-3">
-                    <div><label class="block text-xs font-bold mb-1">أبواب فلات (العدد / المقاس)</label><input type="number" min="0" id="ord-flat" value="0" class="w-full px-3 py
+                    <div><label class="block text-xs font-bold mb-1">أبواب فلات</label><input type="number" min="0" id="ord-flat" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"></div>
+                    <div><label class="block text-xs font-bold mb-1">مولدينج U</label><input type="number" min="0" id="ord-u" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"></div>
+                </div>
+                <label id="ord-send-wrap" class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="ord-send" checked class="w-4 h-4"><span>إرسال مباشرة إلى العملاء تحت التصنيع</span></label>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="window.closeOrderModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 font-bold text-sm">إلغاء</button>
+                    <button type="submit" id="ord-submit-btn" class="flex-1 py-2.5 rounded-xl bg-blue-700 text-white font-extrabold text-sm">حفظ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== CORE APPLICATION ==================== -->
+    <script>
+        (function () {
+            const PERM_GROUPS = [
+                {
+                    title: 'صلاحيات تعديل المراحل',
+                    items: [
+                        { key: 'remF', label: 'منشار F' },
+                        { key: 'remG', label: 'منشار U' },
+                        { key: 'remH', label: 'شريط' },
+                        { key: 'remI', label: 'صنفرة' },
+                        { key: 'remJ', label: 'تلبيس أبواب' },
+                        { key: 'remK', label: 'الحلق' },
+                        { key: 'remL', label: 'البرواز' },
+                        { key: 'remM', label: 'مولدينج U' },
+                        { key: 'remN', label: 'التشييك والتقفيل' },
+                        { key: 'notes_actions', label: 'ملاحظات والإجراء (عاجل/تم)' },
+                        { key: 'manage_orders', label: 'إضافة/تعديل/حذف طلبات' }
+                    ]
+                },
+                {
+                    title: 'صلاحيات القوائم الإضافية',
+                    items: [
+                        { key: 'tab_clients', label: 'العملاء' },
+                        { key: 'tab_report', label: 'تقرير الإنتاج' },
+                        { key: 'tab_warehouse', label: 'مستودع' },
+                        { key: 'canChangePassword', label: 'تغيير كلمة المرور الخاصة به' }
+                    ]
+                }
+            ];
+
+            const ALL_PERMS = ['tab_production', ...PERM_GROUPS.flatMap(g => g.items.map(i => i.key))];
+            const PERM_LABELS = Object.fromEntries([
+                ['tab_production', 'العملاء تحت التصنيع'],
+                ...PERM_GROUPS.flatMap(g => g.items.map(i => [i.key, i.label]))
+            ]);
+
+            const STAGES = {
+                remF: { title: 'منشار F', next: 'شريط' },
+                remG: { title: 'منشار U', next: 'صنفرة' },
+                remH: { title: 'شريط', next: 'صنفرة' },
+                remI: { title: 'صنفرة', next: 'تلبيس أبواب' },
+                remJ: { title: 'تلبيس أبواب', next: 'مولدينج U / التشييك' },
+                remK: { title: 'المتبقي الحلق', next: 'إنجاز الحلق' },
+                remL: { title: 'المتبقي البرواز', next: 'إنجاز البرواز' },
+                remM: { title: 'المتبقي مولدينج U', next: 'التشييك والتقفيل' },
+                remN: { title: 'المتبقي التشييك والتقفيل', next: 'جاهز (100%)' }
+            };
+            const STAGE_KEYS = ['remF', 'remG', 'remH', 'remI', 'remJ', 'remK', 'remL', 'remM', 'remN'];
+
+            const DEFAULT_USERS = [
+                { id: 'u_admin', username: 'admin', password: '1234', name: 'المدير العام', isSuperAdmin: true, permissions: [...ALL_PERMS] },
+                { id: 'u_saw', username: 'saw', password: '1234', name: 'فني التقطيع', isSuperAdmin: false, permissions: ['remF', 'remG', 'canChangePassword'] },
+                { id: 'u_finish', username: 'finish', password: '1234', name: 'فني التشطيب', isSuperAdmin: false, permissions: ['remH', 'remI', 'remJ', 'remK', 'remL', 'remM', 'remN', 'canChangePassword'] }
+            ];
+
+            const todayStr = () => {
+                const d = new Date();
+                return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+            };
+            const dayNameAr = (d = new Date()) => ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d.getDay()];
+
+            function defaultData() {
+                return {
+                    users: DEFAULT_USERS.map(u => ({ ...u, permissions: [...u.permissions] })),
+                    clients: [
+                        { id: 'cli_185', fileNo: '185', clientName: 'مؤسسة البناء الحديث', color: '205', flatDoors: 94, uDoors: 4 },
+                        { id: 'cli_273', fileNo: '273', clientName: 'علي حسن الزهراني', color: '102', flatDoors: 4, uDoors: 6 }
+                    ],
+                    production: [
+                        {
+                            id: 'ord_185', fileNo: '185', clientName: 'مؤسسة البناء الحديث', color: '205',
+                            flatDoors: 94, uDoors: 4, remF: 3, remG: 4, remH: 91, remI: 0, remJ: 0,
+                            remK: 245, remL: 490, remM: 0, remN: 0, uInI: 0, uInJ: 0, uDoneCheck: 0,
+                            sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0, notes: '',
+                            createdAt: Date.now() - (4 * 86400000) - 3600000
+                        }
+                    ],
+                    report: [],
+                    warehouse: []
+                };
+            }
+
+            const STORAGE_KEY = 'aj_prod_tracking_v6';
+            const SESSION_KEY = 'aj_prod_session_v6';
+
+            let state = (() => {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === 'object') {
+                            return Object.assign(defaultData(), parsed);
+                        }
+                    }
+                } catch (e) {}
+                return defaultData();
+            })();
+
+            let currentUser = null;
+            let activeTab = 'production';
+            let layouts = { production: 'cards', clients: 'cards', report: 'cards', warehouse: 'cards' };
+            let openStageBox = null;
+            let openNoteBox = null;
+            let pendingStepValues = {};
+
+            function saveLocal() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {}
+            }
+
+            function saveSession(userObj) {
+                try {
+                    if (userObj && userObj.username) {
+                        localStorage.setItem(SESSION_KEY, JSON.stringify({ username: userObj.username }));
+                    }
+                } catch (e) {}
+            }
+
+            function clearSession() {
+                try {
+                    localStorage.removeItem(SESSION_KEY);
+                } catch (e) {}
+            }
+
+            async function syncDoc(colName, item) {
+                saveLocal();
+                if (typeof window.__ajSyncDoc === 'function') {
+                    await window.__ajSyncDoc(colName, item);
+                }
+            }
+
+            async function removeDoc(colName, id) {
+                saveLocal();
+                if (typeof window.__ajRemoveDoc === 'function') {
+                    await window.__ajRemoveDoc(colName, id);
+                }
+            }
+
+            // Live Firestore snapshot receiver
+            window.__ajApplyCloudSnapshot = function (colName, docs) {
+                if (!Array.isArray(docs)) return;
+                if (colName === 'users' && docs.length === 0) return;
+                state[colName] = docs;
+                saveLocal();
+                if (currentUser && currentUser.username) {
+                    const refreshed = state.users.find(u => String(u.username).trim().toLowerCase() === String(currentUser.username).trim().toLowerCase());
+                    if (refreshed) {
+                        activateUserSession(refreshed, true);
+                        return;
+                    }
+                }
+                renderAll();
+            };
+
+            window.__ajGetInitialState = () => state;
+
+            window.__ajSetSyncStatus = function (connected, text) {
+                const badge = document.getElementById('sync-badge');
+                const dot = document.getElementById('sync-dot');
+                const txt = document.getElementById('sync-text');
+                if (!badge || !dot || !txt) return;
+                txt.textContent = text;
+                if (connected) {
+                    badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 font-bold flex items-center gap-1.5';
+                    dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                } else {
+                    badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40 font-bold flex items-center gap-1.5';
+                    dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                }
+            };
+
+            function toast(msg, type = 'ok') {
+                const box = document.getElementById('toast-box');
+                if (!box) return;
+                const el = document.createElement('div');
+                const bg = type === 'err' ? 'bg-red-600' : type === 'warn' ? 'bg-amber-600' : 'bg-emerald-600';
+                el.className = `${bg} text-white px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-extrabold flex items-center gap-2 pointer-events-auto`;
+                el.innerHTML = `<i class="fa-solid ${type === 'err' ? 'fa-circle-xmark' : 'fa-circle-check'}"></i><span>${msg}</span>`;
+                box.appendChild(el);
+                setTimeout(() => { try { el.remove(); } catch (e) {} }, 2800);
+            }
+
+            function askConfirm(msg) {
+                return new Promise(res => {
+                    const m = document.getElementById('confirm-modal');
+                    document.getElementById('confirm-msg').textContent = msg;
+                    m.classList.remove('hidden');
+                    const done = val => {
+                        m.classList.add('hidden');
+                        res(val);
+                    };
+                    document.getElementById('confirm-yes').onclick = () => done(true);
+                    document.getElementById('confirm-no').onclick = () => done(false);
+                });
+            }
+
+            const hasPerm = key => Boolean(currentUser && (currentUser.isSuperAdmin === true || (Array.isArray(currentUser.permissions) && currentUser.permissions.includes(key))));
+            const canManageOrders = () => Boolean(currentUser && (currentUser.isSuperAdmin === true || hasPerm('manage_orders')));
+
+            function calcOrderStats(o) {
+                const tot = (Number(o.flatDoors) || 0) + (Number(o.uDoors) || 0);
+                const remWork = ((o.remF || 0) * 4) + ((o.remG || 0) * 4) + ((o.remH || 0) * 3.5) + ((o.remI || 0) * 3) + ((o.remJ || 0) * 2) + ((o.remM || 0) * 1.5) + ((o.remN || 0) * 1) + (o.remK || 0) + (o.remL || 0);
+                const totWork = (tot * 5) + ((Number(o.flatDoors) || 0) * 0.5) + (tot * 2.5) + (tot * 5) + ((Number(o.uDoors) || 0) * 1.5);
+                const done = (o.remF || 0) <= 0 && (o.remG || 0) <= 0 && (o.remH || 0) <= 0 && (o.remI || 0) <= 0 && (o.remJ || 0) <= 0 && (o.remK || 0) <= 0 && (o.remL || 0) <= 0 && (o.remM || 0) <= 0 && (o.remN || 0) <= 0;
+                let pct = done ? 100 : (totWork > 0 ? Math.round(((totWork - remWork) / totWork) * 100) : 0);
+                if (pct < 0) pct = 0;
+                if (!done && pct >= 100) pct = 99;
+                const daysOld = Math.floor((Date.now() - (o.createdAt || Date.now())) / 86400000);
+                const isDelayed = !done && daysOld > 3 && !(o.notes && String(o.notes).trim());
+                return { tot, pct, done, daysOld, isDelayed };
+            }
+
+            function getUserPool() {
+                const pool = DEFAULT_USERS.map(d => ({ ...d, permissions: [...d.permissions] }));
+                if (Array.isArray(state.users)) {
+                    state.users.forEach(su => {
+                        if (!su || !su.username) return;
+                        const norm = String(su.username).trim().toLowerCase();
+                        const idx = pool.findIndex(x => String(x.username).trim().toLowerCase() === norm);
+                        if (idx >= 0) {
+                            pool[idx] = { ...pool[idx], ...su };
+                        } else {
+                            pool.push(su);
+                        }
+                    });
+                }
+                return pool;
+            }
+
+            function activateUserSession(found, silent = false) {
+                const isAdminUser = Boolean(found.isSuperAdmin === true || String(found.username).trim().toLowerCase() === 'admin');
+                currentUser = {
+                    ...found,
+                    isSuperAdmin: isAdminUser,
+                    isAdmin: isAdminUser,
+                    permissions: isAdminUser ? [...ALL_PERMS] : (Array.isArray(found.permissions) ? [...found.permissions] : [])
+                };
+                saveSession(currentUser);
+
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('app-shell').classList.remove('hidden');
+
+                document.getElementById('hdr-avatar').textContent = (currentUser.name || 'U').charAt(0);
+                document.getElementById('hdr-name').textContent = currentUser.name;
+                document.getElementById('hdr-role').textContent = isAdminUser
+                    ? 'كامل الصلاحيات (Admin)'
+                    : `صلاحيات مخصصة (${currentUser.permissions.filter(k => STAGE_KEYS.includes(k)).length})`;
+                document.getElementById('btn-self-pwd').classList.toggle('hidden', !hasPerm('canChangePassword'));
+
+                const canTabClients = isAdminUser || hasPerm('tab_clients');
+                const canTabReport = isAdminUser || hasPerm('tab_report');
+                const canTabWarehouse = isAdminUser || hasPerm('tab_warehouse');
+                const hasExtraTabs = canTabClients || canTabReport || canTabWarehouse;
+
+                const navBar = document.getElementById('mainNavTabs');
+                if (navBar) {
+                    navBar.classList.toggle('hidden', !isAdminUser && !hasExtraTabs);
+                }
+
+                const setTabBtnVisible = (tabName, visible) => {
+                    const btn = document.querySelector(`[data-tab="${tabName}"]`);
+                    const sec = document.getElementById(`sec-${tabName}`);
+                    if (btn) btn.classList.toggle('hidden', !visible);
+                    if (!visible && sec) sec.classList.add('hidden');
+                };
+
+                setTabBtnVisible('production', true);
+                setTabBtnVisible('clients', canTabClients);
+                setTabBtnVisible('report', canTabReport);
+                setTabBtnVisible('warehouse', canTabWarehouse);
+                setTabBtnVisible('users', isAdminUser);
+
+                document.getElementById('prod-admin-actions').classList.toggle('hidden', !canManageOrders());
+                document.getElementById('prod-toggle-wrap').classList.toggle('hidden', !isAdminUser);
+                if (!isAdminUser) layouts.production = 'cards';
+
+                window.switchTab(activeTab || 'production');
+                if (!silent) toast(`مرحباً بك، ${currentUser.name}`);
+            }
+
+            window.doLogin = function (uIn, pIn) {
+                const u = String(uIn || '').trim().toLowerCase();
+                const p = String(pIn || '').trim();
+                const errEl = document.getElementById('login-err');
+
+                if (!u || !p) {
+                    if (errEl) {
+                        errEl.textContent = 'يرجى إدخال اسم المستخدم وكلمة المرور!';
+                        errEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                const found = getUserPool().find(x => String(x.username).trim().toLowerCase() === u && String(x.password).trim() === p);
+                if (!found) {
+                    if (errEl) {
+                        errEl.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة!';
+                        errEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                if (errEl) errEl.classList.add('hidden');
+                activateUserSession(found, false);
+            };
+
+            window.handleLoginSubmit = function (e) {
+                if (e && e.preventDefault) e.preventDefault();
+                window.doLogin(
+                    document.getElementById('login-user')?.value || '',
+                    document.getElementById('login-pass')?.value || ''
+                );
+            };
+
+            window.doLogout = function () {
+                currentUser = null;
+                openStageBox = null;
+                pendingStepValues = {};
+                clearSession();
+                if (document.getElementById('login-pass')) document.getElementById('login-pass').value = '';
+                document.getElementById('app-shell').classList.add('hidden');
+                document.getElementById('login-screen').classList.remove('hidden');
+            };
+
+            window.stepStage = function (orderId, field, delta, maxVal) {
+                const key = `${orderId}:${field}`;
+                const inp = document.getElementById(`inp_${orderId}_${field}`);
+                const cur = inp ? (Number(inp.value) || 0) : (pendingStepValues[key] || 0);
+                const next = Math.max(0, Math.min(Number(maxVal) || 0, Number((cur + Number(delta)).toFixed(2))));
+                pendingStepValues[key] = next;
+                if (inp) inp.value = next;
+            };
+
+            window.setPresetStage = function (orderId, field, val, maxVal) {
+                const key = `${orderId}:${field}`;
+                const next = Math.max(0, Math.min(Number(maxVal) || 0, Number(val) || 0));
+                pendingStepValues[key] = next;
+                const inp = document.getElementById(`inp_${orderId}_${field}`);
+                if (inp) inp.value = next;
+            };
+
+            window.syncInputStage = function (orderId, field, rawVal, maxVal) {
+                const key = `${orderId}:${field}`;
+                let num = Number(rawVal);
+                if (isNaN(num) || num < 0) num = 0;
+                if (num > Number(maxVal)) num = Number(maxVal);
+                pendingStepValues[key] = num;
+            };
+
+            window.toggleAdminStage = function (orderId, field) {
+                const key = `${orderId}:${field}`;
+                openStageBox = openStageBox === key ? null : key;
+                if (openStageBox) pendingStepValues[key] = 0;
+                window.renderProduction();
+            };
+
+            window.commitStage = async function (orderId, field) {
+                const o = state.production.find(x => x.id === orderId);
+                if (!o) return;
+                const key = `${orderId}:${field}`;
+                const inp = document.getElementById(`inp_${orderId}_${field}`);
+                const rawQty = inp ? Number(inp.value) : Number(pendingStepValues[key] || 0);
+                const rem = Number(o[field]) || 0;
+                const qty = Math.max(0, Math.min(rem, rawQty || 0));
+
+                if (qty <= 0) {
+                    toast('أدخل كمية منجزة أكبر من صفر', 'warn');
+                    return;
+                }
+
+                o[field] = Number((rem - qty).toFixed(2));
+
+                if (field === 'remF') {
+                    o.remH = Number(((o.remH || 0) + qty).toFixed(2));
+                } else if (field === 'remG') {
+                    o.remI = Number(((o.remI || 0) + qty).toFixed(2));
+                    o.uInI = Number(((o.uInI || 0) + qty).toFixed(2));
+                } else if (field === 'remH') {
+                    o.remI = Number(((o.remI || 0) + qty).toFixed(2));
+                } else if (field === 'remI') {
+                    const uMove = Math.min(o.uInI || 0, qty);
+                    o.uInI = Number(((o.uInI || 0) - uMove).toFixed(2));
+                    o.uInJ = Number(((o.uInJ || 0) + uMove).toFixed(2));
+                    o.remJ = Number(((o.remJ || 0) + qty).toFixed(2));
+                } else if (field === 'remJ') {
+                    const uMove = Math.min(o.uInJ || 0, qty);
+                    o.uInJ = Number(((o.uInJ || 0) - uMove).toFixed(2));
+                    const flatMove = qty - uMove;
+                    if (uMove > 0) o.remM = Number(((o.remM || 0) + uMove).toFixed(2));
+                    if (flatMove > 0) o.remN = Number(((o.remN || 0) + flatMove).toFixed(2));
+                } else if (field === 'remM') {
+                    o.remN = Number(((o.remN || 0) + qty).toFixed(2));
+                    o.uDoneCheck = Number(((o.uDoneCheck || 0) + qty).toFixed(2));
+                }
+
+                const dStr = todayStr();
+                let rep = state.report.find(r => r.fileNo === o.fileNo && r.dateStr === dStr);
+                if (!rep) {
+                    rep = {
+                        id: `rep_${o.fileNo}_${dStr.replace(/\//g, '-')}`,
+                        dateStr: dStr, dayName: dayNameAr(), fileNo: o.fileNo,
+                        clientName: o.clientName, color: o.color,
+                        cutFlat: 0, cutU: 0, doneSharit: 0, doneSanfara: 0, doneTalbees: 0,
+                        doneHaluq: 0, doneBarwaz: 0, doneU: 0, doneCheck: 0
+                    };
+                    state.report.push(rep);
+                }
+                if (field === 'remF') rep.cutFlat = Number(((rep.cutFlat || 0) + qty).toFixed(2));
+                if (field === 'remG') rep.cutU = Number(((rep.cutU || 0) + qty).toFixed(2));
+                if (field === 'remH') rep.doneSharit = Number(((rep.doneSharit || 0) + qty).toFixed(2));
+                if (field === 'remI') rep.doneSanfara = Number(((rep.doneSanfara || 0) + qty).toFixed(2));
+                if (field === 'remJ') rep.doneTalbees = Number(((rep.doneTalbees || 0) + qty).toFixed(2));
+                if (field === 'remK') rep.doneHaluq = Number(((rep.doneHaluq || 0) + qty).toFixed(2));
+                if (field === 'remL') rep.doneBarwaz = Number(((rep.doneBarwaz || 0) + qty).toFixed(2));
+                if (field === 'remM') rep.doneU = Number(((rep.doneU || 0) + qty).toFixed(2));
+                if (field === 'remN') rep.doneCheck = Number(((rep.doneCheck || 0) + qty).toFixed(2));
+
+                pendingStepValues[key] = 0;
+                openStageBox = null;
+                renderAll();
+                toast(`تم إنجاز (${qty}) في ${STAGES[field].title}`);
+                await Promise.all([syncDoc('production', o), syncDoc('report', rep)]);
+            };
+
+            window.handleDispatch = async function (orderId, type) {
+                const o = state.production.find(x => x.id === orderId);
+                if (!o) return;
+                const st = calcOrderStats(o);
+                if (type === 'ajil') {
+                    const doneFlat = Math.max(0, ((Number(o.flatDoors) || 0) - o.remF) - (o.sentFlat || 0));
+                    const doneU = Math.max(0, Math.min(Number(o.uDoors) || 0, o.uDoneCheck || 0) - (o.sentU || 0));
+                    const doneH = Math.max(0, ((st.tot * 2.5) - o.remK) - (o.sentHaluq || 0));
+                    const doneB = Math.max(0, ((st.tot * 5) - o.remL) - (o.sentBarwaz || 0));
+                    if (doneFlat + doneU + doneH + doneB <= 0) {
+                        toast('لا توجد كميات منجزة جديدة للإرسال العاجل', 'warn');
+                        return;
+                    }
+                    if (!(await askConfirm(`إرسال دفعة عاجلة للمستودع لملف #${o.fileNo}؟`))) return;
+                    o.sentFlat = (o.sentFlat || 0) + doneFlat;
+                    o.sentU = (o.sentU || 0) + doneU;
+                    o.sentHaluq = (o.sentHaluq || 0) + doneH;
+                    o.sentBarwaz = (o.sentBarwaz || 0) + doneB;
+                    const whItem = {
+                        id: `wh_${Date.now()}`, fileNo: o.fileNo, clientName: o.clientName, color: o.color,
+                        flatQty: doneFlat, uQty: doneU, haluq: doneH, barwaz: doneB, totalDoors: doneFlat + doneU,
+                        type: 'عاجل (جزئي)', dateStr: todayStr(), dayName: dayNameAr()
+                    };
+                    state.warehouse.unshift(whItem);
+                    renderAll();
+                    toast('تم إرسال الدفعة العاجلة إلى المستودع');
+                    await Promise.all([syncDoc('production', o), syncDoc('warehouse', whItem)]);
+                } else if (type === 'tamm') {
+                    if (!st.done) {
+                        toast('الطلب لم يكتمل 100% بعد!', 'err');
+                        return;
+                    }
+                    if (!(await askConfirm(`إنهاء الطلب #${o.fileNo} ونقله إلى المستودع؟`))) return;
+                    const remFlat = Math.max(0, (Number(o.flatDoors) || 0) - (o.sentFlat || 0));
+                    const remU = Math.max(0, (Number(o.uDoors) || 0) - (o.sentU || 0));
+                    const remH = Math.max(0, (st.tot * 2.5) - (o.sentHaluq || 0));
+                    const remB = Math.max(0, (st.tot * 5) - (o.sentBarwaz || 0));
+                    const whItem = {
+                        id: `wh_${Date.now()}`, fileNo: o.fileNo, clientName: o.clientName, color: o.color,
+                        flatQty: remFlat, uQty: remU, haluq: remH, barwaz: remB, totalDoors: remFlat + remU,
+                        type: 'تم (مكتمل)', dateStr: todayStr(), dayName: dayNameAr()
+                    };
+                    state.warehouse.unshift(whItem);
+                    state.production = state.production.filter(x => x.id !== orderId);
+                    renderAll();
+                    toast('تم إغلاق الطلب ونقله للمستودع بنجاح');
+                    await Promise.all([syncDoc('warehouse', whItem), removeDoc('production', orderId)]);
+                }
+            };
+
+            window.openNoteEditor = function (orderId) {
+                openNoteBox = orderId;
+                window.renderProduction();
+            };
+
+            window.cancelNoteEditor = function () {
+                openNoteBox = null;
+                window.renderProduction();
+            };
+
+            window.saveNoteEditor = async function (orderId) {
+                const o = state.production.find(x => x.id === orderId);
+                if (!o) return;
+                const inp = document.getElementById(`note-inp-${orderId}`);
+                o.notes = inp ? inp.value.trim() : '';
+                openNoteBox = null;
+                window.renderProduction();
+                toast('تم حفظ الملاحظة');
+                await syncDoc('production', o);
+            };
+
+            window.switchTab = function (tab) {
+                const isAdminUser = Boolean(currentUser && (currentUser.isSuperAdmin === true || currentUser.isAdmin === true));
+                const allowedTabs = {
+                    production: true,
+                    clients: isAdminUser || hasPerm('tab_clients'),
+                    report: isAdminUser || hasPerm('tab_report'),
+                    warehouse: isAdminUser || hasPerm('tab_warehouse'),
+                    users: isAdminUser
+                };
+                if (!allowedTabs[tab]) tab = 'production';
+                activeTab = tab;
+                ['production', 'clients', 'report', 'warehouse', 'users'].forEach(t => {
+                    const secEl = document.getElementById(`sec-${t}`);
+                    const btn = document.querySelector(`[data-tab="${t}"]`);
+                    if (!allowedTabs[t]) {
+                        if (secEl) secEl.classList.add('hidden');
+                        if (btn) btn.classList.add('hidden');
+                        return;
+                    }
+                    if (secEl) secEl.classList.toggle('hidden', t !== tab);
+                    if (btn) {
+                        btn.className = t === tab
+                            ? 'nav-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap flex items-center gap-2 bg-blue-700 text-white shadow'
+                            : 'nav-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap flex items-center gap-2 text-slate-300 hover:bg-white/10';
+                    }
+                });
+                renderAll();
+            };
+
+            window.setLayout = function (sec, mode) {
+                layouts[sec] = mode;
+                document.querySelectorAll(`[data-layout^="${sec}:"]`).forEach(b => {
+                    const active = b.getAttribute('data-layout') === `${sec}:${mode}`;
+                    b.className = `layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1 ${active ? 'bg-blue-700 text-white' : 'text-slate-600'}`;
+                });
+                if (sec === 'production') {
+                    document.getElementById('prod-cards').classList.toggle('hidden', mode === 'table');
+                    document.getElementById('prod-table-wrap').classList.toggle('hidden', mode !== 'table');
+                } else if (sec === 'clients') {
+                    document.getElementById('clients-cards').classList.toggle('hidden', mode === 'table');
+                    document.getElementById('clients-table-wrap').classList.toggle('hidden', mode !== 'table');
+                } else if (sec === 'report') {
+                    document.getElementById('report-cards-wrap').classList.toggle('hidden', mode === 'table');
+                    document.getElementById('report-table-wrap').classList.toggle('hidden', mode !== 'table');
+                } else if (sec === 'warehouse') {
+                    document.getElementById('wh-cards').classList.toggle('hidden', mode === 'table');
+                    document.getElementById('wh-table-wrap').classList.toggle('hidden', mode !== 'table');
+                }
+            };
+
+            window.pushClientToProduction = async function (cid) {
+                const c = state.clients.find(x => x.id === cid);
+                if (!c) return;
+                const tot = (Number(c.flatDoors) || 0) + (Number(c.uDoors) || 0);
+                const ord = {
+                    id: `ord_${c.fileNo}_${Date.now()}`, fileNo: c.fileNo, clientName: c.clientName, color: c.color,
+                    flatDoors: c.flatDoors, uDoors: c.uDoors, remF: c.flatDoors, remG: c.uDoors,
+                    remH: 0, remI: 0, remJ: 0, remK: tot * 2.5, remL: tot * 5, remM: 0, remN: 0,
+                    uInI: 0, uInJ: 0, uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0,
+                    notes: '', createdAt: Date.now()
+                };
+                state.production.unshift(ord);
+                window.switchTab('production');
+                toast(`تم إرسال ملف #${c.fileNo} للتصنيع`);
+                await syncDoc('production', ord);
+            };
+
+            window.handleQuickFetch = async function (e) {
+                e.preventDefault();
+                const fNo = document.getElementById('quick-file-input').value.trim();
+                if (!fNo) return;
+                if (state.production.some(o => o.fileNo === fNo)) {
+                    toast('هذا الملف موجود بالفعل تحت التصنيع', 'warn');
+                    return;
+                }
+                const c = state.clients.find(x => x.fileNo === fNo);
+                if (!c) {
+                    toast('رقم الملف غير مسجل في قاعدة العملاء', 'err');
+                    return;
+                }
+                document.getElementById('quick-file-input').value = '';
+                await window.pushClientToProduction(c.id);
+            };
+
+            window.openOrderModal = function (clientId = null) {
+                document.getElementById('order-form').reset();
+                document.getElementById('edit-cli-id').value = '';
+                document.getElementById('edit-old-file-no').value = '';
+                document.getElementById('ord-send').checked = true;
+                document.getElementById('ord-send-wrap').classList.remove('hidden');
+
+                if (clientId) {
+                    const c = state.clients.find(x => x.id === clientId);
+                    if (c) {
+                        document.getElementById('order-modal-title').textContent = `تعديل بيانات العميل (ملف #${c.fileNo})`;
+                        document.getElementById('ord-submit-btn').textContent = 'تحديث البيانات';
+                        document.getElementById('edit-cli-id').value = c.id;
+                        document.getElementById('edit-old-file-no').value = c.fileNo;
+                        document.getElementById('ord-file').value = c.fileNo;
+                        document.getElementById('ord-color').value = c.color;
+                        document.getElementById('ord-client').value = c.clientName;
+                        document.getElementById('ord-flat').value = c.flatDoors;
+                        document.getElementById('ord-u').value = c.uDoors;
+                        document.getElementById('ord-send-wrap').classList.add('hidden');
+                    }
+                } else {
+                    document.getElementById('order-modal-title').textContent = 'إضافة طلب عميل جديد';
+                    document.getElementById('ord-submit-btn').textContent = 'حفظ';
+                }
+                document.getElementById('order-modal').classList.remove('hidden');
+            };
+
+            window.editClientByFileNo = function (fileNo) {
+                const c = state.clients.find(x => String(x.fileNo) === String(fileNo));
+                if (c) {
+                    window.openOrderModal(c.id);
+                    return;
+                }
+                const ord = state.production.find(o => String(o.fileNo) === String(fileNo));
+                if (!ord) return;
+                const newCli = {
+                    id: `cli_${ord.fileNo}_${Date.now()}`,
+                    fileNo: ord.fileNo,
+                    clientName: ord.clientName,
+                    color: ord.color,
+                    flatDoors: ord.flatDoors,
+                    uDoors: ord.uDoors
+                };
+                state.clients.unshift(newCli);
+                saveLocal();
+                window.openOrderModal(newCli.id);
+            };
+
+            window.deleteClient = async function (clientId) {
+                const c = state.clients.find(x => x.id === clientId);
+                if (!c) return;
+                if (!(await askConfirm(`حذف العميل "${c.clientName}" (ملف #${c.fileNo})؟`))) return;
+                const matchingOrds = state.production.filter(o => String(o.fileNo) === String(c.fileNo));
+                state.clients = state.clients.filter(x => x.id !== clientId);
+                state.production = state.production.filter(o => String(o.fileNo) !== String(c.fileNo));
+                renderAll();
+                toast(`تم حذف العميل (ملف #${c.fileNo})`);
+                await Promise.all([
+                    removeDoc('clients', clientId),
+                    ...matchingOrds.map(mo => removeDoc('production', mo.id))
+                ]);
+            };
+
+            window.deleteClientByFileNo = async function (fileNo) {
+                const c = state.clients.find(x => String(x.fileNo) === String(fileNo));
+                if (c) return window.deleteClient(c.id);
+                const ord = state.production.find(o => String(o.fileNo) === String(fileNo));
+                if (!ord) return;
+                if (!(await askConfirm(`حذف الطلب (ملف #${ord.fileNo}) من التصنيع؟`))) return;
+                state.production = state.production.filter(o => String(o.fileNo) !== String(fileNo));
+                renderAll();
+                toast(`تم حذف ملف #${fileNo}`);
+                await removeDoc('production', ord.id);
+            };
+
+            window.closeOrderModal = () => document.getElementById('order-modal').classList.add('hidden');
+            window.openPwdModal = () => document.getElementById('pwd-modal').classList.remove('hidden');
+            window.closePwdModal = () => document.getElementById('pwd-modal').classList.add('hidden');
+
+            window.handleOrderSubmit = async function (e) {
+                e.preventDefault();
+                const editId = document.getElementById('edit-cli-id').value;
+                const oldFileNo = document.getElementById('edit-old-file-no').value;
+                const fileNo = document.getElementById('ord-file').value.trim();
+                const color = document.getElementById('ord-color').value.trim();
+                const clientName = document.getElementById('ord-client').value.trim();
+                const flatDoors = Math.max(0, Number(document.getElementById('ord-flat').value) || 0);
+                const uDoors = Math.max(0, Number(document.getElementById('ord-u').value) || 0);
+                const sendNow = document.getElementById('ord-send').checked;
+
+                if (editId) {
+                    const existing = state.clients.find(x => x.id === editId);
+                    const prevFlat = existing ? (Number(existing.flatDoors) || 0) : 0;
+                    const prevU = existing ? (Number(existing.uDoors) || 0) : 0;
+                    const updatedCli = { id: editId, fileNo, clientName, color, flatDoors, uDoors };
+                    state.clients = state.clients.filter(x => x.id !== editId && String(x.fileNo) !== String(fileNo));
+                    state.clients.unshift(updatedCli);
+
+                    const tasks = [syncDoc('clients', updatedCli)];
+                    const prodOrder = state.production.find(o => String(o.fileNo) === String(oldFileNo) || String(o.fileNo) === String(fileNo));
+                    if (prodOrder) {
+                        const prevTot = prevFlat + prevU;
+                        const newTot = flatDoors + uDoors;
+                        prodOrder.fileNo = fileNo;
+                        prodOrder.clientName = clientName;
+                        prodOrder.color = color;
+                        prodOrder.flatDoors = flatDoors;
+                        prodOrder.uDoors = uDoors;
+                        prodOrder.remF = Math.max(0, Number(((prodOrder.remF || 0) + (flatDoors - prevFlat)).toFixed(2)));
+                        prodOrder.remG = Math.max(0, Number(((prodOrder.remG || 0) + (uDoors - prevU)).toFixed(2)));
+                        prodOrder.remK = Math.max(0, Number(((prodOrder.remK || 0) + ((newTot - prevTot) * 2.5)).toFixed(2)));
+                        prodOrder.remL = Math.max(0, Number(((prodOrder.remL || 0) + ((newTot - prevTot) * 5)).toFixed(2)));
+                        tasks.push(syncDoc('production', prodOrder));
+                    }
+
+                    e.target.reset();
+                    window.closeOrderModal();
+                    renderAll();
+                    toast(`تم تحديث ملف #${fileNo}`);
+                    await Promise.all(tasks);
+                    return;
+                }
+
+                const cli = { id: `cli_${fileNo}_${Date.now()}`, fileNo, clientName, color, flatDoors, uDoors };
+                state.clients = state.clients.filter(x => String(x.fileNo) !== String(fileNo));
+                state.clients.unshift(cli);
+                const tasks = [syncDoc('clients', cli)];
+
+                if (sendNow) {
+                    const tot = flatDoors + uDoors;
+                    const ord = {
+                        id: `ord_${fileNo}_${Date.now()}`, fileNo, clientName, color, flatDoors, uDoors,
+                        remF: flatDoors, remG: uDoors, remH: 0, remI: 0, remJ: 0, remK: tot * 2.5, remL: tot * 5,
+                        remM: 0, remN: 0, uInI: 0, uInJ: 0, uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0,
+                        notes: '', createdAt: Date.now()
+                    };
+                    state.production.unshift(ord);
+                    tasks.push(syncDoc('production', ord));
+                }
+                e.target.reset();
+                document.getElementById('ord-send').checked = true;
+                window.closeOrderModal();
+                renderAll();
+                toast('تم حفظ الطلب بنجاح');
+                await Promise.all(tasks);
+            };
+
+            window.toggleAllPerms = function (checked) {
+                document.querySelectorAll('.perm-chk').forEach(c => { c.checked = checked; });
+            };
+
+            window.editUser = function (uid) {
+                const u = state.users.find(x => x.id === uid);
+                if (!u) return;
+                document.getElementById('edit-usr-id').value = u.id;
+                document.getElementById('usr-name').value = u.name;
+                document.getElementById('usr-username').value = u.username;
+                document.getElementById('usr-password').value = u.password;
+                document.getElementById('usr-form-title').textContent = `تعديل: ${u.name}`;
+                document.getElementById('btn-cancel-usr').classList.remove('hidden');
+                document.querySelectorAll('.perm-chk').forEach(chk => {
+                    chk.checked = Boolean(u.isSuperAdmin) || (Array.isArray(u.permissions) && u.permissions.includes(chk.value));
+                });
+            };
+
+            window.deleteUser = async function (uid) {
+                if (await askConfirm('حذف هذا المستخدم؟')) {
+                    state.users = state.users.filter(x => x.id !== uid);
+                    renderUsers();
+                    toast('تم حذف المستخدم');
+                    await removeDoc('users', uid);
+                }
+            };
+
+            window.resetUserForm = function () {
+                document.getElementById('usr-form').reset();
+                document.getElementById('edit-usr-id').value = '';
+                document.getElementById('usr-form-title').textContent = 'إضافة مستخدم وصلاحيات متعددة';
+                document.getElementById('btn-cancel-usr').classList.add('hidden');
+            };
+
+            window.handleUserSubmit = async function (e) {
+                e.preventDefault();
+                if (!currentUser || !currentUser.isSuperAdmin) return;
+                const editId = document.getElementById('edit-usr-id').value;
+                const name = document.getElementById('usr-name').value.trim();
+                const username = document.getElementById('usr-username').value.trim();
+                const password = document.getElementById('usr-password').value.trim();
+                const checkedPerms = Array.from(document.querySelectorAll('.perm-chk:checked'))
+                    .map(c => c.value)
+                    .filter(k => k !== 'tab_users');
+                const perms = Array.from(new Set(['tab_production', ...checkedPerms]));
+
+                let targetUser;
+                if (editId) {
+                    const u = state.users.find(x => x.id === editId);
+                    if (u) {
+                        u.name = name; u.username = username; u.password = password;
+                        if (!u.isSuperAdmin) u.permissions = perms;
+                        targetUser = u;
+                    }
+                } else {
+                    targetUser = { id: `u_${Date.now()}`, name, username, password, isSuperAdmin: false, permissions: perms };
+                    state.users.push(targetUser);
+                }
+                window.resetUserForm();
+                renderUsers();
+                toast('تم حفظ المستخدم');
+                if (targetUser) await syncDoc('users', targetUser);
+            };
+
+            window.handleSelfPwdSubmit = async function (e) {
+                e.preventDefault();
+                if (!currentUser) return;
+                if (document.getElementById('old-pwd').value !== currentUser.password) {
+                    toast('كلمة المرور الحالية غير صحيحة', 'err');
+                    return;
+                }
+                currentUser.password = document.getElementById('new-pwd').value.trim();
+                const idx = state.users.findIndex(x => x.id === currentUser.id);
+                if (idx >= 0) state.users[idx] = currentUser; else state.users.push(currentUser);
+                e.target.reset();
+                window.closePwdModal();
+                toast('تم تحديث كلمة المرور');
+                await syncDoc('users', currentUser);
+            };
+
+            window.exportCSV = function () {
+                const rows = [['م', 'رقم الملف', 'اسم العميل', 'اللون', 'قص فلات', 'قص U', 'شريط', 'صنفرة', 'تلبيس أبواب', 'الحلق', 'البرواز', 'مولدينج U', 'التشييك والتقفيل', 'التاريخ', 'اليوم']];
+                state.report.forEach((r, i) => rows.push([
+                    i + 1, r.fileNo, r.clientName, r.color,
+                    r.cutFlat || 0, r.cutU || 0, r.doneSharit || 0, r.doneSanfara || 0, r.doneTalbees || 0,
+                    r.doneHaluq || 0, r.doneBarwaz || 0, r.doneU || 0, r.doneCheck || 0,
+                    r.dateStr, r.dayName
+                ]));
+                const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+                a.download = `AJ_Production_Report_${todayStr().replace(/\//g, '-')}.csv`;
+                a.click();
+            };
+
+            function renderStepperControl(orderId, field, remVal) {
+                const key = `${orderId}:${field}`;
+                const curVal = pendingStepValues[key] || 0;
+                return `
+                <div class="mt-2.5 pt-2.5 border-t border-amber-300/80 space-y-2" onclick="event.stopPropagation()">
+                    <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-600">
+                        <span>الكمية المنجزة الآن (من ${remVal}):</span>
+                        <span class="text-blue-700">← ${STAGES[field].next}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="window.stepStage('${orderId}','${field}',-1,${remVal})" class="w-11 h-11 rounded-xl bg-red-600 text-white font-black text-xl">−</button>
+                        <input id="inp_${orderId}_${field}" type="number" min="0" max="${remVal}" step="0.5" value="${curVal}" oninput="window.syncInputStage('${orderId}','${field}',this.value,${remVal})" class="flex-1 h-11 rounded-xl border-2 border-blue-600 bg-white text-center text-lg font-black text-slate-900 outline-none">
+                        <button type="button" onclick="window.stepStage('${orderId}','${field}',1,${remVal})" class="w-11 h-11 rounded-xl bg-slate-900 text-white font-black text-xl">+</button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="window.stepStage('${orderId}','${field}',5,${remVal})" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-extrabold">+5</button>
+                            <button type="button" onclick="window.setPresetStage('${orderId}','${field}',${remVal},${remVal})" class="px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-extrabold">الكل (${remVal})</button>
+                        </div>
+                        <button type="button" onclick="window.commitStage('${orderId}','${field}')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-extrabold text-xs sm:text-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-check"></i><span>موافق / OK</span>
+                        </button>
+                    </div>
+                </div>`;
+            }
+
+            window.renderProduction = function () {
+                const q = (document.getElementById('prod-search').value || '').trim().toLowerCase();
+                const flt = document.getElementById('prod-filter').value;
+                const list = state.production.filter(o => {
+                    if (q && !String(o.fileNo).toLowerCase().includes(q) && !String(o.clientName).toLowerCase().includes(q)) return false;
+                    const st = calcOrderStats(o);
+                    if (flt === 'active' && st.done) return false;
+                    if (flt === 'ready' && !st.done) return false;
+                    if (flt === 'delayed' && !st.isDelayed) return false;
+                    return true;
+                });
+
+                const cardsEl = document.getElementById('prod-cards');
+                const tbodyEl = document.getElementById('prod-tbody');
+                const isAdminUser = Boolean(currentUser && currentUser.isSuperAdmin);
+                const canNotesActions = isAdminUser || hasPerm('notes_actions');
+                const canEditDelete = isAdminUser || canManageOrders();
+
+                cardsEl.innerHTML = list.map(o => {
+                    const st = calcOrderStats(o);
+                    const allowedTiles = STAGE_KEYS.filter(k => isAdminUser || hasPerm(k));
+                    const tilesHtml = allowedTiles.map(field => {
+                        const val = Number(o[field]) || 0;
+                        const isOpen = openStageBox === `${o.id}:${field}`;
+                        const activeCls = val > 0 ? 'bg-amber-50 border-amber-300 text-slate-900' : 'bg-emerald-50 border-emerald-200 text-emerald-800';
+                        return `
+                        <div class="rounded-xl border p-2.5 ${activeCls}">
+                            <div class="flex items-center justify-between gap-1 cursor-pointer" onclick="window.toggleAdminStage('${o.id}','${field}')">
+                                <span class="text-xs font-extrabold">${STAGES[field].title}</span>
+                                <span class="text-sm font-black">${val}</span>
+                            </div>
+                            ${isOpen && val > 0 ? renderStepperControl(o.id, field, val) : ''}
+                        </div>`;
+                    }).join('');
+
+                    const noteBlock = openNoteBox === o.id ? `
+                        <div class="mt-2 flex gap-1.5">
+                            <input id="note-inp-${o.id}" type="text" value="${o.notes || ''}" class="flex-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold">
+                            <button type="button" onclick="window.saveNoteEditor('${o.id}')" class="px-3 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-bold">حفظ</button>
+                            <button type="button" onclick="window.cancelNoteEditor()" class="px-2.5 py-1.5 rounded-lg bg-slate-200 text-xs font-bold">إلغاء</button>
+                        </div>` : `
+                        <div class="mt-2 text-xs text-slate-600 flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded-xl">
+                            <span>ملاحظة: <strong>${o.notes || 'لا توجد'}</strong></span>
+                            ${canNotesActions ? `<button type="button" onclick="window.openNoteEditor('${o.id}')" class="text-blue-700 font-bold">تعديل</button>` : ''}
+                        </div>`;
+
+                    const actionBlock = canNotesActions ? `
+                        <div class="mt-2.5 flex gap-2">
+                            <button type="button" onclick="window.handleDispatch('${o.id}','ajil')" class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs">عاجل</button>
+                            <button type="button" onclick="window.handleDispatch('${o.id}','tamm')" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs">تم</button>
+                        </div>` : '';
+
+                    const adminBtns = canEditDelete ? `
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="window.editClientByFileNo('${o.fileNo}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">تعديل</button>
+                            <button type="button" onclick="window.deleteClientByFileNo('${o.fileNo}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-bold">حذف</button>
+                        </div>` : '';
+
+                    return `
+                    <div class="bg-white rounded-2xl p-4 border-2 ${st.isDelayed ? 'card-delay-blink border-red-500' : 'border-slate-200'} shadow-sm space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-slate-900 text-amber-300">#${o.fileNo}</span>
+                                <h3 class="text-base font-black text-slate-900 mt-1">${o.clientName}</h3>
+                                <p class="text-xs text-slate-500 font-bold">اللون: ${o.color} | فلات: ${o.flatDoors || 0} | U: ${o.uDoors || 0}</p>
+                            </div>
+                            <div class="text-left">
+                                <span class="text-lg font-black text-blue-700">${st.pct}%</span>
+                                ${adminBtns}
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${tilesHtml}</div>
+                        ${noteBlock}
+                        ${actionBlock}
+                    </div>`;
+                }).join('') || '<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-500 font-bold">لا توجد طلبات مطابقة</div>';
+
+                tbodyEl.innerHTML = list.map(o => {
+                    const st = calcOrderStats(o);
+                    const stageCells = STAGE_KEYS.map(k => `<td class="py-2.5 px-2 font-black">${Number(o[k]) || 0}</td>`).join('');
+                    return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-2.5 font-black">#${o.fileNo}</td>
+                        <td class="py-2.5 px-3 text-right font-extrabold">${o.clientName}</td>
+                        <td class="py-2.5 px-2">${o.color}</td>
+                        <td class="py-2.5 px-2">${o.flatDoors || 0}</td>
+                        <td class="py-2.5 px-2">${o.uDoors || 0}</td>
+                        ${stageCells}
+                        <td class="py-2.5 px-2 font-black text-blue-700">${st.pct}%</td>
+                        <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-xs font-extrabold ${st.done ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${st.done ? 'جاهز' : 'قيد التنفيذ'}</span></td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">
+                            <button type="button" onclick="window.handleDispatch('${o.id}','ajil')" class="px-2 py-1 rounded bg-amber-500 text-white text-xs font-bold">عاجل</button>
+                            <button type="button" onclick="window.handleDispatch('${o.id}','tamm')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs font-bold">تم</button>
+                        </td>
+                        <td class="py-2.5 px-3 text-xs">${o.notes || '-'}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">
+                            <button type="button" onclick="window.editClientByFileNo('${o.fileNo}')" class="px-2 py-1 rounded bg-blue-100 text-blue-800 text-xs font-bold">تعديل</button>
+                            <button type="button" onclick="window.deleteClientByFileNo('${o.fileNo}')" class="px-2 py-1 rounded bg-red-100 text-red-800 text-xs font-bold">حذف</button>
+                        </td>
+                    </tr>`;
+                }).join('');
+            };
+
+            function renderClients() {
+                const cards = document.getElementById('clients-cards');
+                const tbody = document.getElementById('clients-tbody');
+                cards.innerHTML = state.clients.map(c => {
+                    const tot = (Number(c.flatDoors) || 0) + (Number(c.uDoors) || 0);
+                    return `
+                    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-full bg-slate-900 text-amber-300 text-xs font-black">#${c.fileNo}</span>
+                            <span class="text-xs font-extrabold text-slate-500">الإجمالي: ${tot}</span>
+                        </div>
+                        <h3 class="text-base font-black text-slate-900">${c.clientName}</h3>
+                        <p class="text-xs font-bold text-slate-600">اللون: ${c.color} | فلات: ${c.flatDoors || 0} | U: ${c.uDoors || 0}</p>
+                        <div class="flex gap-2 pt-1">
+                            <button type="button" onclick="window.pushClientToProduction('${c.id}')" class="flex-1 py-2 rounded-xl bg-blue-700 text-white text-xs font-extrabold">إرسال للتصنيع</button>
+                            <button type="button" onclick="window.openOrderModal('${c.id}')" class="px-3 py-2 rounded-xl bg-white border text-xs font-bold">تعديل</button>
+                            <button type="button" onclick="window.deleteClient('${c.id}')" class="px-3 py-2 rounded-xl bg-red-50 text-red-700 text-xs font-bold">حذف</button>
+                        </div>
+                    </div>`;
+                }).join('') || '<div class="col-span-full text-center text-slate-500 py-6 font-bold">لا يوجد عملاء</div>';
+
+                tbody.innerHTML = state.clients.map(c => {
+                    const tot = (Number(c.flatDoors) || 0) + (Number(c.uDoors) || 0);
+                    return `
+                    <tr>
+                        <td class="py-2.5 px-3 font-black">#${c.fileNo}</td>
+                        <td class="py-2.5 px-4 text-right font-extrabold">${c.clientName}</td>
+                        <td class="py-2.5 px-3">${c.color}</td>
+                        <td class="py-2.5 px-3">${c.flatDoors || 0}</td>
+                        <td class="py-2.5 px-3">${c.uDoors || 0}</td>
+                        <td class="py-2.5 px-3 font-black">${tot}</td>
+                        <td class="py-2.5 px-4 whitespace-nowrap">
+                            <button type="button" onclick="window.pushClientToProduction('${c.id}')" class="px-2.5 py-1 rounded bg-blue-700 text-white text-xs font-bold">تصنيع</button>
+                            <button type="button" onclick="window.openOrderModal('${c.id}')" class="px-2 py-1 rounded bg-slate-200 text-xs font-bold">تعديل</button>
+                            <button type="button" onclick="window.deleteClient('${c.id}')" class="px-2 py-1 rounded bg-red-100 text-red-700 text-xs font-bold">حذف</button>
+                        </td>
+                    </tr>`;
+                }).join('');
+            }
+
+            function renderReport() {
+                document.getElementById('report-subtitle').textContent = `تاريخ اليوم: ${todayStr()} (${dayNameAr()})`;
+                const sum = state.report.reduce((a, r) => {
+                    a.cutFlat += Number(r.cutFlat) || 0;
+                    a.cutU += Number(r.cutU) || 0;
+                    a.doneSharit += Number(r.doneSharit) || 0;
+                    a.doneSanfara += Number(r.doneSanfara) || 0;
+                    a.doneTalbees += Number(r.doneTalbees) || 0;
+                    a.doneHaluq += Number(r.doneHaluq) || 0;
+                    a.doneBarwaz += Number(r.doneBarwaz) || 0;
+                    a.doneU += Number(r.doneU) || 0;
+                    a.doneCheck += Number(r.doneCheck) || 0;
+                    return a;
+                }, { cutFlat: 0, cutU: 0, doneSharit: 0, doneSanfara: 0, doneTalbees: 0, doneHaluq: 0, doneBarwaz: 0, doneU: 0, doneCheck: 0 });
+
+                document.getElementById('report-summary-card').innerHTML = `
+                    <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2 bg-slate-50 p-3 rounded-2xl border text-center text-xs">
+                        <div><div class="text-slate-500 font-bold">قص فلات</div><div class="text-base font-black">${sum.cutFlat}</div></div>
+                        <div><div class="text-slate-500 font-bold">قص U</div><div class="text-base font-black">${sum.cutU}</div></div>
+                        <div><div class="text-slate-500 font-bold">شريط</div><div class="text-base font-black">${sum.doneSharit}</div></div>
+                        <div><div class="text-slate-500 font-bold">صنفرة</div><div class="text-base font-black">${sum.doneSanfara}</div></div>
+                        <div><div class="text-slate-500 font-bold">تلبيس</div><div class="text-base font-black">${sum.doneTalbees}</div></div>
+                        <div><div class="text-slate-500 font-bold">الحلق</div><div class="text-base font-black">${sum.doneHaluq}</div></div>
+                        <div><div class="text-slate-500 font-bold">البرواز</div><div class="text-base font-black">${sum.doneBarwaz}</div></div>
+                        <div><div class="text-slate-500 font-bold">مولدينج U</div><div class="text-base font-black">${sum.doneU}</div></div>
+                        <div><div class="text-slate-500 font-bold">التشييك</div><div class="text-base font-black">${sum.doneCheck}</div></div>
+                    </div>`;
+
+                document.getElementById('report-cards').innerHTML = state.report.map(r => `
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2 text-xs">
+                        <div class="flex justify-between font-black"><span>#${r.fileNo} - ${r.clientName}</span><span class="text-slate-500">${r.dateStr}</span></div>
+                        <div class="grid grid-cols-3 gap-1.5 bg-slate-50 p-2 rounded-xl font-bold">
+                            <div>فلات: ${r.cutFlat || 0}</div><div>U: ${r.cutU || 0}</div><div>شريط: ${r.doneSharit || 0}</div>
+                            <div>صنفرة: ${r.doneSanfara || 0}</div><div>تلبيس: ${r.doneTalbees || 0}</div><div>حلق: ${r.doneHaluq || 0}</div>
+                            <div>برواز: ${r.doneBarwaz || 0}</div><div>مولدينج: ${r.doneU || 0}</div><div>تشييك: ${r.doneCheck || 0}</div>
+                        </div>
+                    </div>`).join('') || '<div class="col-span-full text-center text-slate-500 py-6 font-bold">لا توجد بيانات إنتاج مسجلة اليوم</div>';
+
+                document.getElementById('report-tbody').innerHTML = state.report.map((r, i) => `
+                    <tr>
+                        <td class="py-2 px-2">${i + 1}</td><td class="py-2 px-2.5 font-black">#${r.fileNo}</td>
+                        <td class="py-2 px-3 text-right font-extrabold">${r.clientName}</td><td class="py-2 px-2">${r.color}</td>
+                        <td class="py-2 px-2">${r.cutFlat || 0}</td><td class="py-2 px-2">${r.cutU || 0}</td>
+                        <td class="py-2 px-2">${r.doneSharit || 0}</td><td class="py-2 px-2">${r.doneSanfara || 0}</td><td class="py-2 px-2">${r.doneTalbees || 0}</td>
+                        <td class="py-2 px-2">${r.doneHaluq || 0}</td><td class="py-2 px-2">${r.doneBarwaz || 0}</td>
+                        <td class="py-2 px-2">${r.doneU || 0}</td><td class="py-2 px-2">${r.doneCheck || 0}</td>
+                        <td class="py-2 px-2.5">${r.dateStr}</td><td class="py-2 px-2.5">${r.dayName}</td>
+                    </tr>`).join('');
+
+                document.getElementById('report-tfoot').innerHTML = `
+                    <tr>
+                        <td colspan="4" class="py-2.5 px-3 text-right">الإجمالي</td>
+                        <td>${sum.cutFlat}</td><td>${sum.cutU}</td><td>${sum.doneSharit}</td><td>${sum.doneSanfara}</td><td>${sum.doneTalbees}</td>
+                        <td>${sum.doneHaluq}</td><td>${sum.doneBarwaz}</td><td>${sum.doneU}</td><td>${sum.doneCheck}</td>
+                        <td colspan="2"></td>
+                    </tr>`;
+            }
+
+            function renderWarehouse() {
+                document.getElementById('wh-cards').innerHTML = state.warehouse.map(w => `
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2 text-xs">
+                        <div class="flex justify-between items-center">
+                            <span class="font-black text-sm">#${w.fileNo} - ${w.clientName}</span>
+                            <span class="px-2.5 py-0.5 rounded-full font-extrabold ${w.type.includes('عاجل') ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${w.type}</span>
+                        </div>
+                        <p class="font-bold text-slate-600">اللون: ${w.color} | فلات: ${w.flatQty || 0} | U: ${w.uQty || 0} | حلق: ${w.haluq || 0} | برواز: ${w.barwaz || 0}</p>
+                        <p class="text-slate-400 font-bold">${w.dateStr} - ${w.dayName}</p>
+                    </div>`).join('') || '<div class="col-span-full text-center text-slate-500 py-6 font-bold">المستودع فارغ حالياً</div>';
+
+                document.getElementById('wh-tbody').innerHTML = state.warehouse.map((w, i) => `
+                    <tr>
+                        <td class="py-2 px-2">${i + 1}</td><td class="py-2 px-3 font-black">#${w.fileNo}</td>
+                        <td class="py-2 px-4 text-right font-extrabold">${w.clientName}</td><td class="py-2 px-2">${w.color}</td>
+                        <td class="py-2 px-3">${w.flatQty || 0}</td><td class="py-2 px-3">${w.uQty || 0}</td>
+                        <td class="py-2 px-3">${w.haluq || 0}</td><td class="py-2 px-3">${w.barwaz || 0}</td>
+                        <td class="py-2 px-3 font-black">${w.totalDoors || 0}</td><td class="py-2 px-3">${w.type}</td>
+                        <td class="py-2 px-3">${w.dateStr}</td><td class="py-2 px-3">${w.dayName}</td>
+                    </tr>`).join('');
+            }
+
+            function renderUsers() {
+                const box = document.getElementById('usr-perms-box');
+                if (box && !box.dataset.built) {
+                    box.dataset.built = '1';
+                    box.innerHTML = PERM_GROUPS.map(grp => `
+                        <div class="space-y-1.5">
+                            <div class="text-[11px] font-black text-blue-900">${grp.title}</div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                ${grp.items.map(it => `
+                                    <label class="flex items-center gap-1.5 bg-white p-2 rounded-xl border text-xs font-bold cursor-pointer">
+                                        <input type="checkbox" value="${it.key}" class="perm-chk w-4 h-4">
+                                        <span>${it.label}</span>
+                                    </label>`).join('')}
+                            </div>
+                        </div>`).join('');
+                }
+
+                const tbody = document.getElementById('usr-tbody');
+                const pool = getUserPool();
+                tbody.innerHTML = pool.map(u => {
+                    const permsText = u.isSuperAdmin
+                        ? '<span class="text-emerald-700 font-black">كامل الصلاحيات</span>'
+                        : ((u.permissions || []).map(p => PERM_LABELS[p] || p).join('، ') || '-');
+                    return `
+                    <tr>
+                        <td class="py-2.5 px-3 text-right font-extrabold">${u.name}</td>
+                        <td class="py-2.5 px-2 font-mono" dir="ltr">${u.username}</td>
+                        <td class="py-2.5 px-2 font-mono" dir="ltr">${u.password}</td>
+                        <td class="py-2.5 px-3 text-right text-xs">${permsText}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">
+                            <button type="button" onclick="window.editUser('${u.id}')" class="px-2.5 py-1 rounded bg-blue-100 text-blue-800 text-xs font-bold">تعديل</button>
+                            ${!u.isSuperAdmin ? `<button type="button" onclick="window.deleteUser('${u.id}')" class="px-2.5 py-1 rounded bg-red-100 text-red-800 text-xs font-bold">حذف</button>` : ''}
+                        </td>
+                    </tr>`;
+                }).join('');
+            }
+
+            function updateKPIs() {
+                const activeCount = state.production.length;
+                const totalDoors = state.production.reduce((s, o) => s + (Number(o.flatDoors) || 0) + (Number(o.uDoors) || 0), 0);
+                const readyCount = state.production.filter(o => calcOrderStats(o).done).length;
+                const whCount = state.warehouse.length;
+
+                document.getElementById('kpi-active').textContent = activeCount;
+                document.getElementById('kpi-doors').textContent = totalDoors;
+                document.getElementById('kpi-ready').textContent = readyCount;
+                document.getElementById('kpi-wh').textContent = whCount;
+
+                document.getElementById('cnt-production').textContent = activeCount;
+                document.getElementById('cnt-clients').textContent = state.clients.length;
+                document.getElementById('cnt-warehouse').textContent = whCount;
+            }
+
+            function renderAll() {
+                updateKPIs();
+                window.renderProduction();
+                renderClients();
+                renderReport();
+                renderWarehouse();
+                renderUsers();
+            }
+
+            document.addEventListener('DOMContentLoaded', () => {
+                try {
+                    const raw = localStorage.getItem(SESSION_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && parsed.username) {
+                            const found = getUserPool().find(x => String(x.username).trim().toLowerCase() === String(parsed.username).trim().toLowerCase());
+                            if (found) activateUserSession(found, true);
+                        }
+                    }
+                } catch (e) {}
+                renderAll();
+            });
+        })();
+    </script>
+
+    <!-- ==================== REAL-TIME FIREBASE FIRESTORE SYNC ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import {
+            getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // ضع بيانات مشروع Firebase الخاص بك هنا
+        const FIREBASE_CONFIG = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        const COLS = ['users', 'clients', 'production', 'report', 'warehouse'];
+
+        if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY") {
+            const app = initializeApp(FIREBASE_CONFIG);
+            const auth = getAuth(app);
+            const db = getFirestore(app);
+
+            window.__ajSyncDoc = async function (colName, item) {
+                if (!item || !item.id) return;
+                await setDoc(doc(db, colName, String(item.id)), item, { merge: true });
+            };
+
+            window.__ajRemoveDoc = async function (colName, id) {
+                if (!id) return;
+                await deleteDoc(doc(db, colName, String(id)));
+            };
+
+            function startListeners() {
+                window.__ajSetSyncStatus?.(true, 'متصل بـ Firestore - مزامنة فورية');
+                COLS.forEach(colName => {
+                    onSnapshot(collection(db, colName), snap => {
+                        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                        window.__ajApplyCloudSnapshot?.(colName, docs);
+                    }, () => {
+                        window.__ajSetSyncStatus?.(false, 'تحقق من قواعد Firestore');
+                    });
+                });
+            }
+
+            onAuthStateChanged(auth, user => {
+                if (user) {
+                    startListeners();
+                } else {
+                    signInAnonymously(auth).catch(() => {
+                        startListeners();
+                    });
+                }
+            });
+        } else {
+            window.__ajSetSyncStatus?.(false, 'أضف FIREBASE_CONFIG للمزامنة السحابية');
+        }
+    </script>
+</body>
+</html>
