@@ -323,6 +323,18 @@
                             <tfoot id="report-tfoot" class="bg-slate-100 font-extrabold text-slate-900 border-t-2 border-slate-400 text-sm"></tfoot>
                         </table>
                     </div>
+
+                    <!-- Report Supervisor Signature Block (Shown on Screen & Print) -->
+                    <div id="report-signature-box" class="mt-8 pt-6 border-t-2 border-dashed border-slate-300 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6">
+                        <div class="space-y-1">
+                            <div class="text-sm font-black text-slate-900">مشرف التقرير اليومي</div>
+                            <div class="text-xs font-bold text-slate-500">الاسم: .................................</div>
+                        </div>
+                        <div class="w-full sm:w-64 space-y-2">
+                            <div class="h-12 border-b-2 border-slate-800"></div>
+                            <div class="text-xs font-extrabold text-slate-700 text-center">التوقيع (Signature)</div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -437,7 +449,6 @@
                     <div><label class="block text-xs font-bold mb-1">أبواب فلات</label><input type="number" min="0" id="ord-flat" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"></div>
                     <div><label class="block text-xs font-bold mb-1">مولدينج U</label><input type="number" min="0" id="ord-u" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"></div>
                 </div>
-                <label id="ord-send-wrap" class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="ord-send" checked class="w-4 h-4"><span>إرسال مباشرة إلى العملاء تحت التصنيع</span></label>
                 <div class="flex gap-2 pt-2">
                     <button type="button" onclick="window.closeOrderModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 font-bold text-sm">إلغاء</button>
                     <button type="submit" id="ord-submit-btn" class="flex-1 py-2.5 rounded-xl bg-blue-700 text-white font-extrabold text-sm">حفظ</button>
@@ -1030,6 +1041,7 @@
                 }
             };
 
+            // Move client from Clients list directly into Production
             window.pushClientToProduction = async function (cid) {
                 const c = state.clients.find(x => x.id === cid);
                 if (!c) return;
@@ -1042,9 +1054,10 @@
                     notes: '', createdAt: Date.now()
                 };
                 state.production.unshift(ord);
+                state.clients = state.clients.filter(x => x.id !== cid);
                 window.switchTab('production');
                 toast(`تم إرسال ملف #${c.fileNo} للتصنيع`);
-                await syncDoc('production', ord);
+                await Promise.all([syncDoc('production', ord), removeDoc('clients', cid)]);
             };
 
             window.handleQuickFetch = async function (e) {
@@ -1068,8 +1081,6 @@
                 document.getElementById('order-form').reset();
                 document.getElementById('edit-cli-id').value = '';
                 document.getElementById('edit-old-file-no').value = '';
-                document.getElementById('ord-send').checked = true;
-                document.getElementById('ord-send-wrap').classList.remove('hidden');
 
                 if (clientId) {
                     const c = state.clients.find(x => x.id === clientId);
@@ -1083,7 +1094,6 @@
                         document.getElementById('ord-client').value = c.clientName;
                         document.getElementById('ord-flat').value = c.flatDoors;
                         document.getElementById('ord-u').value = c.uDoors;
-                        document.getElementById('ord-send-wrap').classList.add('hidden');
                     }
                 } else {
                     document.getElementById('order-modal-title').textContent = 'إضافة طلب عميل جديد';
@@ -1153,7 +1163,6 @@
                 const clientName = document.getElementById('ord-client').value.trim();
                 const flatDoors = Math.max(0, Number(document.getElementById('ord-flat').value) || 0);
                 const uDoors = Math.max(0, Number(document.getElementById('ord-u').value) || 0);
-                const sendNow = document.getElementById('ord-send').checked;
 
                 if (editId) {
                     const existing = state.clients.find(x => x.id === editId);
@@ -1191,25 +1200,11 @@
                 const cli = { id: `cli_${fileNo}_${Date.now()}`, fileNo, clientName, color, flatDoors, uDoors };
                 state.clients = state.clients.filter(x => String(x.fileNo) !== String(fileNo));
                 state.clients.unshift(cli);
-                const tasks = [syncDoc('clients', cli)];
-
-                if (sendNow) {
-                    const tot = flatDoors + uDoors;
-                    const ord = {
-                        id: `ord_${fileNo}_${Date.now()}`, fileNo, clientName, color, flatDoors, uDoors,
-                        remF: flatDoors, remG: uDoors, remH: 0, remI: 0, remJ: 0, remK: tot * 2.5, remL: tot * 5,
-                        remM: 0, remN: 0, uInI: 0, uInJ: 0, uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0,
-                        notes: '', createdAt: Date.now()
-                    };
-                    state.production.unshift(ord);
-                    tasks.push(syncDoc('production', ord));
-                }
                 e.target.reset();
-                document.getElementById('ord-send').checked = true;
                 window.closeOrderModal();
                 renderAll();
-                toast('تم حفظ الطلب بنجاح');
-                await Promise.all(tasks);
+                toast('تم حفظ الطلب في العملاء بنجاح');
+                await syncDoc('clients', cli);
             };
 
             window.toggleAllPerms = function (checked) {
