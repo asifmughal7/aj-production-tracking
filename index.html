@@ -89,7 +89,7 @@
             <form id="login-form" onsubmit="window.handleLoginSubmit(event)" class="p-6 space-y-4">
                 <div>
                     <label for="login-user" class="block text-xs font-extrabold text-slate-700 mb-1">اسم المستخدم (User ID)</label>
-                    <input type="text" id="login-user" autocomplete="username" placeholder="admin" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none text-base font-bold" dir="ltr">
+                    <input type="text" id="login-user" autocomplete="username" placeholder="اسم المستخدم" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none text-base font-bold" dir="ltr">
                 </div>
                 <div>
                     <label for="login-pass" class="block text-xs font-extrabold text-slate-700 mb-1">كلمة المرور (Password)</label>
@@ -101,24 +101,6 @@
                 <button type="submit" class="w-full py-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 active:scale-[0.99] text-white font-extrabold text-base shadow-lg transition">
                     تسجيل الدخول <i class="fa-solid fa-arrow-left mr-1"></i>
                 </button>
-
-                <div class="pt-3 border-t border-slate-100 space-y-2">
-                    <p class="text-[11px] font-bold text-slate-400 text-center">دخول سريع بضغطة واحدة:</p>
-                    <button type="button" onclick="window.quickLogin('admin')" class="w-full p-3 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-300 flex items-center justify-between transition">
-                        <span class="text-sm font-black text-blue-950">دخول سريع: admin (1234)</span>
-                        <span class="text-xs px-2.5 py-0.5 rounded-lg bg-blue-700 text-white font-bold">المدير العام</span>
-                    </button>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="window.quickLogin('saw')" class="p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-center transition">
-                            <div class="text-xs font-black text-amber-950">دخول سريع: saw</div>
-                            <div class="text-[11px] text-amber-700 font-bold">(فني التقطيع)</div>
-                        </button>
-                        <button type="button" onclick="window.quickLogin('finish')" class="p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-center transition">
-                            <div class="text-xs font-black text-emerald-950">دخول سريع: finish</div>
-                            <div class="text-[11px] text-emerald-700 font-bold">(فني التشطيب)</div>
-                        </button>
-                    </div>
-                </div>
             </form>
         </div>
     </div>
@@ -581,6 +563,8 @@
             }
 
             const STORAGE_KEY = 'aj_prod_tracking_v5';
+            const SESSION_KEY = 'aj_prod_session_v5';
+
             let state = (() => {
                 try {
                     const raw = localStorage.getItem(STORAGE_KEY);
@@ -607,6 +591,20 @@
                 } catch (e) {}
             }
 
+            function saveSession(userObj) {
+                try {
+                    if (userObj && userObj.username) {
+                        localStorage.setItem(SESSION_KEY, JSON.stringify({ username: userObj.username }));
+                    }
+                } catch (e) {}
+            }
+
+            function clearSession() {
+                try {
+                    localStorage.removeItem(SESSION_KEY);
+                } catch (e) {}
+            }
+
             async function syncDoc(colName, item) {
                 saveLocal();
                 if (typeof window.__ajSyncDoc === 'function') {
@@ -629,15 +627,13 @@
                 if (!Array.isArray(docs) || docs.length === 0) return;
                 state[colName] = docs;
                 saveLocal();
-                if (currentUser) {
-                    if (currentUser.username) {
-                        const refreshed = state.users.find(u => String(u.username).trim().toLowerCase() === String(currentUser.username).trim().toLowerCase());
-                        if (refreshed) {
-                            const isAdm = Boolean(refreshed.isSuperAdmin === true || String(refreshed.username).trim().toLowerCase() === 'admin');
-                            currentUser = { ...refreshed, isSuperAdmin: isAdm, isAdmin: isAdm };
-                        }
+                if (currentUser && currentUser.username) {
+                    const refreshed = state.users.find(u => String(u.username).trim().toLowerCase() === String(currentUser.username).trim().toLowerCase());
+                    if (refreshed) {
+                        activateUserSession(refreshed, true);
+                    } else {
+                        renderAll();
                     }
-                    renderAll();
                 }
             };
 
@@ -686,20 +682,7 @@
                 return { tot, pct, done, daysOld, isDelayed };
             }
 
-            // ==================== AUTHENTICATION ====================
-            window.doLogin = function (uIn, pIn) {
-                const u = String(uIn || '').trim().toLowerCase();
-                const p = String(pIn || '').trim();
-                const errEl = document.getElementById('login-err');
-
-                if (!u || !p) {
-                    if (errEl) {
-                        errEl.textContent = 'يرجى إدخال اسم المستخدم وكلمة المرور!';
-                        errEl.classList.remove('hidden');
-                    }
-                    return;
-                }
-
+            function getUserPool() {
                 const pool = DEFAULT_USERS.map(d => ({ ...d, permissions: [...d.permissions] }));
                 if (Array.isArray(state.users)) {
                     state.users.forEach(su => {
@@ -713,17 +696,10 @@
                         }
                     });
                 }
+                return pool;
+            }
 
-                const found = pool.find(x => String(x.username).trim().toLowerCase() === u && String(x.password).trim() === p);
-                if (!found) {
-                    if (errEl) {
-                        errEl.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة!';
-                        errEl.classList.remove('hidden');
-                    }
-                    return;
-                }
-
-                if (errEl) errEl.classList.add('hidden');
+            function activateUserSession(found, silent = false) {
                 const isAdminUser = Boolean(found.isSuperAdmin === true || String(found.username).trim().toLowerCase() === 'admin');
                 currentUser = {
                     ...found,
@@ -731,6 +707,7 @@
                     isAdmin: isAdminUser,
                     permissions: isAdminUser ? [...ALL_PERMS] : (Array.isArray(found.permissions) ? [...found.permissions] : [])
                 };
+                saveSession(currentUser);
 
                 document.getElementById('login-screen').classList.add('hidden');
                 document.getElementById('app-shell').classList.remove('hidden');
@@ -783,7 +760,35 @@
                 if (!isAdminUser) layouts.production = 'cards';
 
                 window.switchTab('production');
-                toast(`مرحباً بك، ${currentUser.name}`);
+                if (!silent) toast(`مرحباً بك، ${currentUser.name}`);
+            }
+
+            // ==================== AUTHENTICATION ====================
+            window.doLogin = function (uIn, pIn) {
+                const u = String(uIn || '').trim().toLowerCase();
+                const p = String(pIn || '').trim();
+                const errEl = document.getElementById('login-err');
+
+                if (!u || !p) {
+                    if (errEl) {
+                        errEl.textContent = 'يرجى إدخال اسم المستخدم وكلمة المرور!';
+                        errEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                const pool = getUserPool();
+                const found = pool.find(x => String(x.username).trim().toLowerCase() === u && String(x.password).trim() === p);
+                if (!found) {
+                    if (errEl) {
+                        errEl.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة!';
+                        errEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                if (errEl) errEl.classList.add('hidden');
+                activateUserSession(found, false);
             };
 
             window.handleLoginSubmit = function (e) {
@@ -793,20 +798,29 @@
                 window.doLogin(uVal, pVal);
             };
 
-            window.quickLogin = function (u) {
-                if (document.getElementById('login-user')) document.getElementById('login-user').value = u;
-                if (document.getElementById('login-pass')) document.getElementById('login-pass').value = '1234';
-                window.doLogin(u, '1234');
-            };
-
             window.doLogout = function () {
                 currentUser = null;
                 openStageBox = null;
                 pendingStepValues = {};
+                clearSession();
                 if (document.getElementById('login-pass')) document.getElementById('login-pass').value = '';
                 document.getElementById('app-shell').classList.add('hidden');
                 document.getElementById('login-screen').classList.remove('hidden');
             };
+
+            function restoreSession() {
+                try {
+                    const raw = localStorage.getItem(SESSION_KEY);
+                    if (!raw) return;
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || !parsed.username) return;
+                    const norm = String(parsed.username).trim().toLowerCase();
+                    const found = getUserPool().find(x => String(x.username).trim().toLowerCase() === norm);
+                    if (found) {
+                        activateUserSession(found, true);
+                    }
+                } catch (e) {}
+            }
 
             // ==================== STAGE STEPPER & ROUTING ====================
             window.stepStage = function (orderId, field, delta, maxVal) {
@@ -1808,6 +1822,8 @@
                 renderWarehouse();
                 renderUsers();
             }
+
+            restoreSession();
         })();
     </script>
 
