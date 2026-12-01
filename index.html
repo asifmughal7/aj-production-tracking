@@ -41,7 +41,8 @@
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
-    <div id="toast-box" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+    <!-- Top Toast Box -->
+    <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4"></div>
 
     <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200">
@@ -125,13 +126,7 @@
                         </svg>
                     </div>
                     <div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h1 class="text-base sm:text-xl font-black text-amber-300">AJ Production Tracking</h1>
-                            <span id="sync-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40 font-bold flex items-center gap-1.5">
-                                <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-                                <span id="sync-text">جاري الاتصال بالسحابة...</span>
-                            </span>
-                        </div>
+                        <h1 class="text-base sm:text-xl font-black text-amber-300">AJ Production Tracking</h1>
                     </div>
                 </div>
 
@@ -139,7 +134,12 @@
                     <div class="bg-white/10 border border-white/15 rounded-xl px-2.5 py-1.5 flex items-center gap-2">
                         <div id="hdr-avatar" class="w-8 h-8 rounded-lg bg-amber-400 text-slate-950 font-black flex items-center justify-center text-sm">A</div>
                         <div>
-                            <div id="hdr-name" class="text-xs sm:text-sm font-extrabold leading-tight">المدير العام</div>
+                            <div class="flex items-center gap-1.5">
+                                <span id="hdr-name" class="text-xs sm:text-sm font-extrabold leading-tight">المدير العام</span>
+                                <span id="sync-tick" title="حالة الاتصال" class="w-4 h-4 rounded-full bg-amber-500/20 text-amber-300 flex items-center justify-center text-[10px]">
+                                    <i class="fa-solid fa-circle-notch fa-spin"></i>
+                                </span>
+                            </div>
                             <div id="hdr-role" class="text-[10px] text-amber-300 font-bold">كامل الصلاحيات</div>
                         </div>
                     </div>
@@ -595,6 +595,32 @@
                 return Array.isArray(state.users) ? state.users.filter(Boolean) : [];
             }
 
+            function dedupeReportList(list) {
+                const map = new Map();
+                (list || []).forEach(r => {
+                    if (!r) return;
+                    const key = `${String(r.fileNo || '').trim()}__${String(r.dateStr || '').trim()}`;
+                    if (!map.has(key)) {
+                        map.set(key, { ...r });
+                    } else {
+                        const prev = map.get(key);
+                        map.set(key, {
+                            ...prev,
+                            cutFlat: Math.max(Number(prev.cutFlat) || 0, Number(r.cutFlat) || 0),
+                            cutU: Math.max(Number(prev.cutU) || 0, Number(r.cutU) || 0),
+                            doneSharit: Math.max(Number(prev.doneSharit) || 0, Number(r.doneSharit) || 0),
+                            doneSanfara: Math.max(Number(prev.doneSanfara) || 0, Number(r.doneSanfara) || 0),
+                            doneTalbees: Math.max(Number(prev.doneTalbees) || 0, Number(r.doneTalbees) || 0),
+                            doneHaluq: Math.max(Number(prev.doneHaluq) || 0, Number(r.doneHaluq) || 0),
+                            doneBarwaz: Math.max(Number(prev.doneBarwaz) || 0, Number(r.doneBarwaz) || 0),
+                            doneU: Math.max(Number(prev.doneU) || 0, Number(r.doneU) || 0),
+                            doneCheck: Math.max(Number(prev.doneCheck) || 0, Number(r.doneCheck) || 0)
+                        });
+                    }
+                });
+                return Array.from(map.values());
+            }
+
             window.__ajGetDefaultSeed = function () {
                 return defaultData();
             };
@@ -604,6 +630,8 @@
                 if (colName === 'users') {
                     state.users = docs;
                     state.usersInitialized = true;
+                } else if (colName === 'report') {
+                    state.report = dedupeReportList(docs);
                 } else {
                     state[colName] = docs;
                 }
@@ -619,17 +647,15 @@
             };
 
             window.__ajSetSyncStatus = function (connected, text) {
-                const badge = document.getElementById('sync-badge');
-                const dot = document.getElementById('sync-dot');
-                const txt = document.getElementById('sync-text');
-                if (!badge || !dot || !txt) return;
-                txt.textContent = text;
+                const tick = document.getElementById('sync-tick');
+                if (!tick) return;
+                tick.title = text || '';
                 if (connected) {
-                    badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 font-bold flex items-center gap-1.5';
-                    dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                    tick.className = 'w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] shadow';
+                    tick.innerHTML = '<i class="fa-solid fa-check"></i>';
                 } else {
-                    badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40 font-bold flex items-center gap-1.5';
-                    dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                    tick.className = 'w-4 h-4 rounded-full bg-amber-500/20 text-amber-300 flex items-center justify-center text-[10px]';
+                    tick.innerHTML = '<i class="fa-solid fa-exclamation"></i>';
                 }
             };
 
@@ -638,7 +664,7 @@
                 if (!box) return;
                 const el = document.createElement('div');
                 const bg = type === 'err' ? 'bg-red-600' : type === 'warn' ? 'bg-amber-600' : 'bg-emerald-600';
-                el.className = `${bg} text-white px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-extrabold flex items-center gap-2 pointer-events-auto`;
+                el.className = `${bg} text-white px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 pointer-events-auto`;
                 el.innerHTML = `<i class="fa-solid ${type === 'err' ? 'fa-circle-xmark' : 'fa-circle-check'}"></i><span>${msg}</span>`;
                 box.appendChild(el);
                 setTimeout(() => { try { el.remove(); } catch (e) {} }, 2500);
@@ -841,17 +867,21 @@
                 }
 
                 const dStr = todayStr();
-                let rep = state.report.find(r => r.fileNo === o.fileNo && r.dateStr === dStr);
-                if (!rep) {
-                    rep = {
-                        id: `rep_${o.fileNo}_${dStr.replace(/\//g, '-')}`,
-                        dateStr: dStr, dayName: dayNameAr(), fileNo: o.fileNo,
-                        clientName: o.clientName, color: o.color,
-                        cutFlat: 0, cutU: 0, doneSharit: 0, doneSanfara: 0, doneTalbees: 0,
-                        doneHaluq: 0, doneBarwaz: 0, doneU: 0, doneCheck: 0
-                    };
-                    state.report.push(rep);
-                }
+                const cleanFile = String(o.fileNo).trim();
+                const canonicalId = `rep_${cleanFile}_${dStr.replace(/\//g, '-')}`;
+                const matchingReps = state.report.filter(r => String(r.fileNo).trim() === cleanFile && r.dateStr === dStr);
+
+                let rep = matchingReps[0] || {
+                    id: canonicalId,
+                    dateStr: dStr, dayName: dayNameAr(), fileNo: cleanFile,
+                    clientName: o.clientName, color: o.color,
+                    cutFlat: 0, cutU: 0, doneSharit: 0, doneSanfara: 0, doneTalbees: 0,
+                    doneHaluq: 0, doneBarwaz: 0, doneU: 0, doneCheck: 0
+                };
+                rep.id = canonicalId;
+                rep.clientName = o.clientName;
+                rep.color = o.color;
+
                 if (field === 'remF') rep.cutFlat = Number(((rep.cutFlat || 0) + qty).toFixed(2));
                 if (field === 'remG') rep.cutU = Number(((rep.cutU || 0) + qty).toFixed(2));
                 if (field === 'remH') rep.doneSharit = Number(((rep.doneSharit || 0) + qty).toFixed(2));
@@ -862,11 +892,21 @@
                 if (field === 'remM') rep.doneU = Number(((rep.doneU || 0) + qty).toFixed(2));
                 if (field === 'remN') rep.doneCheck = Number(((rep.doneCheck || 0) + qty).toFixed(2));
 
+                const extraIds = matchingReps.map(r => r.id).filter(id => id && id !== canonicalId);
+                state.report = dedupeReportList([
+                    ...state.report.filter(r => !(String(r.fileNo).trim() === cleanFile && r.dateStr === dStr)),
+                    rep
+                ]);
+
                 pendingStepValues[key] = 0;
                 openStageBox = null;
                 renderAll();
                 toast(`تم إنجاز (${qty}) في ${STAGES[field].title}`);
-                await Promise.all([syncDoc('production', o), syncDoc('report', rep)]);
+                await Promise.all([
+                    syncDoc('production', o),
+                    syncDoc('report', rep),
+                    ...extraIds.map(eid => removeDoc('report', eid))
+                ]);
             };
 
             window.handleDispatch = async function (orderId, type) {
@@ -874,19 +914,19 @@
                 if (!o) return;
                 const st = calcOrderStats(o);
                 if (type === 'ajil') {
-                    const doneFlat = Math.max(0, ((Number(o.flatDoors) || 0) - o.remF) - (o.sentFlat || 0));
-                    const doneU = Math.max(0, Math.min(Number(o.uDoors) || 0, o.uDoneCheck || 0) - (o.sentU || 0));
-                    const doneH = Math.max(0, ((st.tot * 2.5) - o.remK) - (o.sentHaluq || 0));
-                    const doneB = Math.max(0, ((st.tot * 5) - o.remL) - (o.sentBarwaz || 0));
+                    const doneFlat = Math.max(0, ((Number(o.flatDoors) || 0) - (Number(o.remF) || 0)) - (Number(o.sentFlat) || 0));
+                    const doneU = Math.max(0, Math.min(Number(o.uDoors) || 0, Number(o.uDoneCheck) || 0) - (Number(o.sentU) || 0));
+                    const doneH = Math.max(0, ((st.tot * 2.5) - (Number(o.remK) || 0)) - (Number(o.sentHaluq) || 0));
+                    const doneB = Math.max(0, ((st.tot * 5) - (Number(o.remL) || 0)) - (Number(o.sentBarwaz) || 0));
                     if (doneFlat + doneU + doneH + doneB <= 0) {
                         toast('لا توجد كميات منجزة جديدة للإرسال العاجل', 'warn');
                         return;
                     }
                     if (!(await askConfirm(`إرسال دفعة عاجلة للمستودع لملف #${o.fileNo}؟`))) return;
-                    o.sentFlat = (o.sentFlat || 0) + doneFlat;
-                    o.sentU = (o.sentU || 0) + doneU;
-                    o.sentHaluq = (o.sentHaluq || 0) + doneH;
-                    o.sentBarwaz = (o.sentBarwaz || 0) + doneB;
+                    o.sentFlat = Number(((o.sentFlat || 0) + doneFlat).toFixed(2));
+                    o.sentU = Number(((o.sentU || 0) + doneU).toFixed(2));
+                    o.sentHaluq = Number(((o.sentHaluq || 0) + doneH).toFixed(2));
+                    o.sentBarwaz = Number(((o.sentBarwaz || 0) + doneB).toFixed(2));
                     const whItem = {
                         id: `wh_${Date.now()}`, fileNo: o.fileNo, clientName: o.clientName, color: o.color,
                         flatQty: doneFlat, uQty: doneU, haluq: doneH, barwaz: doneB, totalDoors: doneFlat + doneU,
@@ -902,10 +942,10 @@
                         return;
                     }
                     if (!(await askConfirm(`إنهاء الطلب #${o.fileNo} ونقله إلى المستودع؟`))) return;
-                    const remFlat = Math.max(0, (Number(o.flatDoors) || 0) - (o.sentFlat || 0));
-                    const remU = Math.max(0, (Number(o.uDoors) || 0) - (o.sentU || 0));
-                    const remH = Math.max(0, (st.tot * 2.5) - (o.sentHaluq || 0));
-                    const remB = Math.max(0, (st.tot * 5) - (o.sentBarwaz || 0));
+                    const remFlat = Math.max(0, (Number(o.flatDoors) || 0) - (Number(o.sentFlat) || 0));
+                    const remU = Math.max(0, (Number(o.uDoors) || 0) - (Number(o.sentU) || 0));
+                    const remH = Math.max(0, (st.tot * 2.5) - (Number(o.sentHaluq) || 0));
+                    const remB = Math.max(0, (st.tot * 5) - (Number(o.sentBarwaz) || 0));
                     const whItem = {
                         id: `wh_${Date.now()}`, fileNo: o.fileNo, clientName: o.clientName, color: o.color,
                         flatQty: remFlat, uQty: remU, haluq: remH, barwaz: remB, totalDoors: remFlat + remU,
@@ -1272,7 +1312,7 @@
 
             window.exportCSV = function () {
                 const rows = [['م', 'رقم الملف', 'اسم العميل', 'اللون', 'قص فلات', 'قص U', 'شريط', 'صنفرة', 'تلبيس أبواب', 'الحلق', 'البرواز', 'مولدينج U', 'التشييك والتقفيل', 'التاريخ', 'اليوم']];
-                state.report.forEach((r, i) => rows.push([
+                dedupeReportList(state.report).forEach((r, i) => rows.push([
                     i + 1, r.fileNo, r.clientName, r.color,
                     r.cutFlat || 0, r.cutU || 0, r.doneSharit || 0, r.doneSanfara || 0, r.doneTalbees || 0,
                     r.doneHaluq || 0, r.doneBarwaz || 0, r.doneU || 0, r.doneCheck || 0,
@@ -1456,7 +1496,8 @@
 
             function renderReport() {
                 document.getElementById('report-subtitle').textContent = `تاريخ اليوم: ${todayStr()} (${dayNameAr()})`;
-                const sum = state.report.reduce((a, r) => {
+                const cleanReport = dedupeReportList(state.report);
+                const sum = cleanReport.reduce((a, r) => {
                     a.cutFlat += Number(r.cutFlat) || 0;
                     a.cutU += Number(r.cutU) || 0;
                     a.doneSharit += Number(r.doneSharit) || 0;
@@ -1482,7 +1523,7 @@
                         <div><div class="text-slate-500 font-bold">التشييك</div><div class="text-base font-black">${sum.doneCheck}</div></div>
                     </div>`;
 
-                document.getElementById('report-cards').innerHTML = state.report.map(r => `
+                document.getElementById('report-cards').innerHTML = cleanReport.map(r => `
                     <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2 text-xs">
                         <div class="flex justify-between font-black"><span>#${r.fileNo} - ${r.clientName}</span><span class="text-slate-500">${r.dateStr}</span></div>
                         <div class="grid grid-cols-3 gap-1.5 bg-slate-50 p-2 rounded-xl font-bold">
@@ -1492,7 +1533,7 @@
                         </div>
                     </div>`).join('') || '<div class="col-span-full text-center text-slate-500 py-6 font-bold">لا توجد بيانات إنتاج مسجلة اليوم</div>';
 
-                document.getElementById('report-tbody').innerHTML = state.report.map((r, i) => `
+                document.getElementById('report-tbody').innerHTML = cleanReport.map((r, i) => `
                     <tr>
                         <td class="py-2 px-2">${i + 1}</td><td class="py-2 px-2.5 font-black">#${r.fileNo}</td>
                         <td class="py-2 px-3 text-right font-extrabold">${r.clientName}</td><td class="py-2 px-2">${r.color}</td>
