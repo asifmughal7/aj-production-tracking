@@ -1629,10 +1629,15 @@
 
         const COLS = ['users', 'clients', 'production', 'report', 'warehouse'];
 
-        if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY") {
-            const app = initializeApp(FIREBASE_CONFIG);
-            const auth = getAuth(app);
-            const db = getFirestore(app);
+        if const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCamSNgU3Tj6pxf25oZmVjmGcGxdfopAKw",
+  authDomain: "aj-production-f97b9.firebaseapp.com",
+  projectId: "aj-production-f97b9",
+  storageBucket: "aj-production-f97b9.firebasestorage.app",
+  messagingSenderId: "510781622759",
+  appId: "1:510781622759:web:874a9a687280e1fb751542",
+  measurementId: "G-HR3DHHRD74"
+};
 
             window.__ajSyncDoc = async function (colName, item) {
                 if (!item || !item.id) return;
