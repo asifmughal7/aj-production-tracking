@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AJ Production Tracking - نظام إدارة تصنيع الأبواب</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .table-scroll::-webkit-scrollbar {
+            height: 7px;
+            width: 7px;
+        }
+        .table-scroll::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 8px;
+        }
+        @keyframes delayPulse {
+            0%, 100% {
+                border-color: #ef4444;
+                box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
+            }
+            50% {
+                border-color: #991b1b;
+                box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.45);
+            }
+        }
+        .card-delay-blink {
+            animation: delayPulse 1.2s infinite ease-in-out;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-box" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Custom Confirmation Modal (no native alert/confirm) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200">
+            <h3 class="text-lg font-black text-slate-900 mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-circle-question text-amber-500"></i>
+                <span>تأكيد الإجراء</span>
+            </h3>
+            <p id="confirm-msg" class="text-sm text-slate-600 font-semibold mb-6"></p>
+            <div class="flex justify-end gap-2">
+                <button type="button" id="confirm-no" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">إلغاء</button>
+                <button type="button" id="confirm-yes" class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm">نعم، موافق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== LOGIN SCREEN ==================== -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-gradient-to-l from-slate-950 via-blue-950 to-slate-950 p-6 text-white text-center">
+                <!-- Custom Black & Gold AJ Monogram Logo -->
+                <div class="w-24 h-24 rounded-2xl mx-auto flex items-center justify-center mb-3 bg-[#141414] border-2 border-amber-400/50 shadow-xl overflow-hidden">
+                    <svg viewBox="0 0 220 170" class="w-20 h-16" xmlns="http://www.w3.org/2000/svg" aria-label="AJ Logo">
+                        <defs>
+                            <linearGradient id="ajGoldLogin" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#F7E396"/>
+                                <stop offset="45%" stop-color="#D4AF37"/>
+                                <stop offset="75%" stop-color="#B88A2E"/>
+                                <stop offset="100%" stop-color="#F3D678"/>
+                            </linearGradient>
+                        </defs>
+                        <g fill="url(#ajGoldLogin)">
+                            <path d="M42,126 L75,30 C77,25 82,25 84,30 L114,126 L99,126 L91,100 L63,100 L54,126 Z M67,88 L87,88 L77,54 Z"/>
+                            <path d="M113,27 L149,27 L149,33 L138,35 L138,108 C138,133 121,148 103,152 C100,152 99,149 102,147 C115,139 123,125 123,106 L123,35 L113,33 Z"/>
+                            <path d="M24,84 Q72,108 118,82 Q158,60 198,84 Q158,71 118,93 Q72,118 24,84 Z"/>
+                            <path d="M56,105 Q92,112 126,95 Q144,86 158,90 Q140,92 122,102 Q88,118 56,105 Z"/>
+                        </g>
+                    </svg>
+                </div>
+                <h1 class="text-2xl font-black tracking-tight text-amber-300">AJ Production Tracking</h1>
+                <p class="text-blue-200 text-xs mt-1 font-bold">نظام إدارة تصنيع الأبواب ومتابعة الإنتاج</p>
+            </div>
+
+            <form id="login-form" onsubmit="window.handleLoginSubmit(event)" class="p-6 space-y-4">
+                <div>
+                    <label for="login-user" class="block text-xs font-extrabold text-slate-700 mb-1">اسم المستخدم (User ID)</label>
+                    <input type="text" id="login-user" autocomplete="username" placeholder="admin" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none text-base font-bold" dir="ltr">
+                </div>
+                <div>
+                    <label for="login-pass" class="block text-xs font-extrabold text-slate-700 mb-1">كلمة المرور (Password)</label>
+                    <input type="password" id="login-pass" autocomplete="current-password" placeholder="••••" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none text-base font-bold" dir="ltr">
+                </div>
+                <div id="login-err" class="hidden text-xs font-extrabold text-red-700 bg-red-50 border border-red-300 p-3 rounded-xl">
+                    اسم المستخدم أو كلمة المرور غير صحيحة!
+                </div>
+                <button type="submit" class="w-full py-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 active:scale-[0.99] text-white font-extrabold text-base shadow-lg transition">
+                    تسجيل الدخول <i class="fa-solid fa-arrow-left mr-1"></i>
+                </button>
+
+                <div class="pt-3 border-t border-slate-100 space-y-2">
+                    <p class="text-[11px] font-bold text-slate-400 text-center">دخول سريع بضغطة واحدة:</p>
+                    <button type="button" onclick="window.quickLogin('admin')" class="w-full p-3 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-300 flex items-center justify-between transition">
+                        <span class="text-sm font-black text-blue-950">دخول سريع: admin (1234)</span>
+                        <span class="text-xs px-2.5 py-0.5 rounded-lg bg-blue-700 text-white font-bold">المدير العام</span>
+                    </button>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="window.quickLogin('saw')" class="p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-center transition">
+                            <div class="text-xs font-black text-amber-950">دخول سريع: saw</div>
+                            <div class="text-[11px] text-amber-700 font-bold">(فني التقطيع)</div>
+                        </button>
+                        <button type="button" onclick="window.quickLogin('finish')" class="p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-center transition">
+                            <div class="text-xs font-black text-emerald-950">دخول سريع: finish</div>
+                            <div class="text-[11px] text-emerald-700 font-bold">(فني التشطيب)</div>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APP SHELL ==================== -->
+    <div id="app-shell" class="hidden flex-1 flex flex-col">
+        <header class="bg-gradient-to-l from-slate-950 via-blue-950 to-slate-950 text-white shadow-lg sticky top-0 z-30 no-print">
+            <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                    <!-- Header Custom Black & Gold AJ Monogram Logo -->
+                    <div class="w-12 h-11 rounded-xl bg-[#141414] border border-amber-400/50 flex items-center justify-center shadow-md shrink-0">
+                        <svg viewBox="0 0 220 170" class="w-10 h-9" xmlns="http://www.w3.org/2000/svg" aria-label="AJ Header Logo">
+                            <defs>
+                                <linearGradient id="ajGoldHdr" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#F7E396"/>
+                                    <stop offset="50%" stop-color="#D4AF37"/>
+                                    <stop offset="100%" stop-color="#B88A2E"/>
+                                </linearGradient>
+                            </defs>
+                            <g fill="url(#ajGoldHdr)">
+                                <path d="M42,126 L75,30 C77,25 82,25 84,30 L114,126 L99,126 L91,100 L63,100 L54,126 Z M67,88 L87,88 L77,54 Z"/>
+                                <path d="M113,27 L149,27 L149,33 L138,35 L138,108 C138,133 121,148 103,152 C100,152 99,149 102,147 C115,139 123,125 123,106 L123,35 L113,33 Z"/>
+                                <path d="M24,84 Q72,108 118,82 Q158,60 198,84 Q158,71 118,93 Q72,118 24,84 Z"/>
+                                <path d="M56,105 Q92,112 126,95 Q144,86 158,90 Q140,92 122,102 Q88,118 56,105 Z"/>
+                            </g>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="text-base sm:text-xl font-black text-amber-300">AJ Production Tracking</h1>
+                            <span id="sync-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 font-bold flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span id="sync-text">متصل بالخادم السحابي - مزامنة فورية</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <div class="bg-white/10 border border-white/15 rounded-xl px-2.5 py-1.5 flex items-center gap-2">
+                        <div id="hdr-avatar" class="w-8 h-8 rounded-lg bg-amber-400 text-slate-950 font-black flex items-center justify-center text-sm">A</div>
+                        <div>
+                            <div id="hdr-name" class="text-xs sm:text-sm font-extrabold leading-tight">المدير العام</div>
+                            <div id="hdr-role" class="text-[10px] text-amber-300 font-bold">كامل الصلاحيات</div>
+                        </div>
+                    </div>
+                    <button type="button" id="btn-self-pwd" onclick="window.openPwdModal()" class="hidden px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold text-xs" title="تغيير كلمة المرور">
+                        <i class="fa-solid fa-key"></i>
+                    </button>
+                    <button type="button" onclick="window.doLogout()" class="px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center gap-1.5">
+                        <i class="fa-solid fa-right-from-bracket"></i><span>خروج</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div id="mainNavTabs" class="bg-slate-900/80 border-t border-white/10">
+                <div class="max-w-[1600px] mx-auto px-3 sm:px-6 flex overflow-x-auto gap-1.5 py-2">
+                    <button type="button" data-tab="production" onclick="window.switchTab('production')" class="nav-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap flex items-center gap-2">
+                        <i class="fa-solid fa-industry"></i><span>العملاء تحت التصنيع</span>
+                        <span id="cnt-production" class="px-2 py-0.5 text-xs rounded-full bg-amber-400 text-slate-950 font-black">0</span>
+                    </button>
+                    <button type="button" data-tab="clients" onclick="window.switchTab('clients')" class="nav-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap flex items-center gap-2">
+                        <i class="fa-solid fa-users"></i><span>العملاء</span>
+                        <span id="cnt-clients" class="px-2 py-0.5 text-xs rounded-full bg-slate-700 text-slate-200 font-bold">0</span>
+                    </button>
+                    <button type="button" data-tab="report" onclick="window.switchTab('report')" class="nav-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap flex items-center gap-2">
+                        <i class="fa-solid fa-chart-column"></i><span>تقرير الإنتاج اليومي</span>
+                    </button>
+                    <button type="button" data-tab="warehouse" onclick="window.switchTab('warehouse')" class="nav-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap flex items-center gap-2">
+                        <i class="fa-solid fa-warehouse"></i><span>مستودع</span>
+                        <span id="cnt-warehouse" class="px-2 py-0.5 text-xs rounded-full bg-red-500 text-white font-black">0</span>
+                    </button>
+                    <button type="button" data-tab="users" onclick="window.switchTab('users')" class="nav-tab hidden px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap flex items-center gap-2">
+                        <i class="fa-solid fa-user-shield"></i><span>إدارة المستخدمين</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
+            <!-- KPI Summary Row -->
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 no-print">
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div><p class="text-[11px] font-bold text-slate-500">قيد التصنيع</p><p id="kpi-active" class="text-xl sm:text-2xl font-black text-slate-900">0</p></div>
+                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-gears"></i></div>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div><p class="text-[11px] font-bold text-slate-500">إجمالي الأبواب</p><p id="kpi-doors" class="text-xl sm:text-2xl font-black text-amber-600">0</p></div>
+                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-door-closed"></i></div>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div><p class="text-[11px] font-bold text-slate-500">طلبات جاهزة</p><p id="kpi-ready" class="text-xl sm:text-2xl font-black text-emerald-600">0</p></div>
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-circle-check"></i></div>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div><p class="text-[11px] font-bold text-slate-500">دفعات المستودع</p><p id="kpi-wh" class="text-xl sm:text-2xl font-black text-red-600">0</p></div>
+                    <div class="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center"><i class="fa-solid fa-truck-ramp-box"></i></div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 1: PRODUCTION ==================== -->
+            <section id="sec-production" class="space-y-3.5">
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div id="prod-admin-actions" class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="window.openOrderModal()" class="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs sm:text-sm shadow-sm flex items-center gap-2">
+                            <i class="fa-solid fa-plus"></i><span>+ إضافة طلب جديد</span>
+                        </button>
+                        <form onsubmit="window.handleQuickFetch(event)" class="flex items-center gap-1.5">
+                            <input type="text" id="quick-file-input" placeholder="جلب برقم الملف..." class="w-36 sm:w-44 px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold outline-none">
+                            <button type="submit" class="px-3.5 py-2.5 rounded-xl bg-slate-800 text-white font-bold text-xs sm:text-sm">جلب</button>
+                        </form>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="prod-search" oninput="window.renderProduction()" placeholder="بحث بالملف أو العميل..." class="w-full sm:w-48 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold outline-none">
+                        <select id="prod-filter" onchange="window.renderProduction()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold bg-white outline-none">
+                            <option value="all">الكل</option>
+                            <option value="active">قيد التصنيع</option>
+                            <option value="ready">جاهز (100%)</option>
+                            <option value="delayed">متأخر (&gt; 3 أيام)</option>
+                        </select>
+                        <div id="prod-toggle-wrap" class="flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                            <button type="button" data-layout="production:cards" onclick="window.setLayout('production','cards')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-700 text-white flex items-center gap-1"><i class="fa-solid fa-grip"></i><span>بطاقات</span></button>
+                            <button type="button" data-layout="production:table" onclick="window.setLayout('production','table')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 flex items-center gap-1"><i class="fa-solid fa-table"></i><span>جدول</span></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="prod-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+                <div id="prod-table-wrap" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto table-scroll">
+                        <table class="w-full text-center border-collapse min-w-[1540px]">
+                            <thead>
+                                <tr class="bg-slate-900 text-white text-xs font-bold">
+                                    <th class="py-3 px-2.5">ملف</th>
+                                    <th class="py-3 px-3 text-right">اسم العميل</th>
+                                    <th class="py-3 px-2">اللون</th>
+                                    <th class="py-3 px-2">فلات</th>
+                                    <th class="py-3 px-2">مولدينج U</th>
+                                    <th class="py-3 px-2 bg-blue-950">منشار F</th>
+                                    <th class="py-3 px-2 bg-blue-950">منشار U</th>
+                                    <th class="py-3 px-2 bg-blue-950">شريط</th>
+                                    <th class="py-3 px-2 bg-blue-950">صنفرة</th>
+                                    <th class="py-3 px-2 bg-blue-950">تلبيس أبواب</th>
+                                    <th class="py-3 px-2 bg-indigo-950">الحلق</th>
+                                    <th class="py-3 px-2 bg-indigo-950">البرواز</th>
+                                    <th class="py-3 px-2 bg-indigo-950">المتبقي مولدينج U</th>
+                                    <th class="py-3 px-2 bg-indigo-950">التشييك والتقفيل</th>
+                                    <th class="py-3 px-2">الإنجاز</th>
+                                    <th class="py-3 px-2">الحالة</th>
+                                    <th class="py-3 px-3">الإجراء</th>
+                                    <th class="py-3 px-3 min-w-[180px]">ملاحظات</th>
+                                    <th class="py-3 px-3">تحكم</th>
+                                </tr>
+                            </thead>
+                            <tbody id="prod-tbody" class="text-sm divide-y divide-slate-200 font-semibold"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 2: CLIENTS ==================== -->
+            <section id="sec-clients" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900">قاعدة بيانات العملاء (العملاء)</h2>
+                            <p class="text-xs text-slate-500">سجل العملاء المسجلين وتعديل المقاسات أو حذف السجلات وإرسالها للتصنيع</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                                <button type="button" data-layout="clients:cards" onclick="window.setLayout('clients','cards')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-700 text-white flex items-center gap-1"><i class="fa-solid fa-grip"></i><span>بطاقات</span></button>
+                                <button type="button" data-layout="clients:table" onclick="window.setLayout('clients','table')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 flex items-center gap-1"><i class="fa-solid fa-table"></i><span>جدول</span></button>
+                            </div>
+                            <button type="button" onclick="window.openOrderModal()" class="px-4 py-2 rounded-xl bg-blue-700 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i><span>+ إضافة عميل</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="clients-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+                    <div id="clients-table-wrap" class="hidden overflow-x-auto">
+                        <table class="w-full text-center border-collapse min-w-[780px]">
+                            <thead>
+                                <tr class="bg-slate-800 text-white text-xs font-bold">
+                                    <th class="py-3 px-3">رقم الملف</th><th class="py-3 px-4 text-right">اسم العميل</th><th class="py-3 px-3">اللون</th>
+                                    <th class="py-3 px-3">فلات</th><th class="py-3 px-3">مولدينج U</th><th class="py-3 px-3">الإجمالي</th>
+                                    <th class="py-3 px-3">الحلق</th><th class="py-3 px-3">البرواز</th><th class="py-3 px-4">إجراء</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clients-tbody" class="divide-y divide-slate-200 text-sm font-semibold"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 3: DAILY REPORT ==================== -->
+            <section id="sec-report" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900">تقرير الإنتاج اليومي</h2>
+                            <p id="report-subtitle" class="text-xs text-slate-500 font-bold"></p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 no-print">
+                            <div class="flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                                <button type="button" data-layout="report:cards" onclick="window.setLayout('report','cards')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-700 text-white flex items-center gap-1"><i class="fa-solid fa-grip"></i><span>بطاقات</span></button>
+                                <button type="button" data-layout="report:table" onclick="window.setLayout('report','table')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 flex items-center gap-1"><i class="fa-solid fa-table"></i><span>جدول</span></button>
+                            </div>
+                            <button type="button" onclick="window.exportCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center gap-1.5"><i class="fa-solid fa-file-excel"></i><span>CSV</span></button>
+                            <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs flex items-center gap-1.5"><i class="fa-solid fa-print"></i><span>طباعة</span></button>
+                        </div>
+                    </div>
+                    <div id="report-cards-wrap" class="space-y-4">
+                        <div id="report-summary-card"></div>
+                        <div id="report-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+                    </div>
+                    <div id="report-table-wrap" class="hidden overflow-x-auto">
+                        <table class="w-full text-center border-collapse min-w-[1120px]">
+                            <thead>
+                                <tr class="bg-blue-950 text-white text-xs font-bold">
+                                    <th class="py-3 px-2">م</th><th class="py-3 px-2.5">رقم الملف</th><th class="py-3 px-3 text-right">اسم العميل</th><th class="py-3 px-2">اللون</th>
+                                    <th class="py-3 px-2 bg-blue-900">قص فلات</th><th class="py-3 px-2 bg-blue-900">قص U</th>
+                                    <th class="py-3 px-2 bg-cyan-900">شريط</th><th class="py-3 px-2 bg-cyan-900">صنفرة</th><th class="py-3 px-2 bg-cyan-900">تلبيس أبواب</th>
+                                    <th class="py-3 px-2 bg-indigo-900">الحلق</th><th class="py-3 px-2 bg-indigo-900">البرواز</th>
+                                    <th class="py-3 px-2 bg-emerald-900">مولدينج U</th><th class="py-3 px-2 bg-emerald-900">التشييك والتقفيل</th>
+                                    <th class="py-3 px-2.5">التاريخ</th><th class="py-3 px-2.5">اليوم</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-tbody" class="divide-y divide-slate-200 text-sm font-semibold"></tbody>
+                            <tfoot id="report-tfoot" class="bg-slate-100 font-extrabold text-slate-900 border-t-2 border-slate-400 text-sm"></tfoot>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 4: WAREHOUSE ==================== -->
+            <section id="sec-warehouse" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900">سجل المستودع والتسليمات (مستودع)</h2>
+                            <p class="text-xs text-slate-500">الدفعات المستعجلة (عاجل) والطلبات المكتملة (تم)</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 no-print">
+                            <div class="flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                                <button type="button" data-layout="warehouse:cards" onclick="window.setLayout('warehouse','cards')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-700 text-white flex items-center gap-1"><i class="fa-solid fa-grip"></i><span>بطاقات</span></button>
+                                <button type="button" data-layout="warehouse:table" onclick="window.setLayout('warehouse','table')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 flex items-center gap-1"><i class="fa-solid fa-table"></i><span>جدول</span></button>
+                            </div>
+                            <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs flex items-center gap-1.5"><i class="fa-solid fa-print"></i><span>طباعة</span></button>
+                        </div>
+                    </div>
+                    <div id="wh-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+                    <div id="wh-table-wrap" class="hidden overflow-x-auto">
+                        <table class="w-full text-center border-collapse min-w-[840px]">
+                            <thead>
+                                <tr class="bg-emerald-900 text-white text-xs font-bold">
+                                    <th class="py-3 px-2">م</th><th class="py-3 px-3">رقم الملف</th><th class="py-3 px-4 text-right">اسم العميل</th><th class="py-3 px-2">اللون</th>
+                                    <th class="py-3 px-3">فلات</th><th class="py-3 px-3">مولدينج U</th><th class="py-3 px-3">الحلق</th><th class="py-3 px-3">البرواز</th>
+                                    <th class="py-3 px-3">الإجمالي</th><th class="py-3 px-3">النوع</th><th class="py-3 px-3">التاريخ</th><th class="py-3 px-3">اليوم</th>
+                                </tr>
+                            </thead>
+                            <tbody id="wh-tbody" class="divide-y divide-slate-200 text-sm font-semibold"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 5: USERS ==================== -->
+            <section id="sec-users" class="hidden space-y-4">
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+                    <div class="xl:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm h-fit">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 id="usr-form-title" class="text-base font-extrabold text-slate-900">إضافة مستخدم وصلاحيات متعددة</h3>
+                            <button type="button" id="btn-cancel-usr" onclick="window.resetUserForm()" class="hidden text-xs font-bold text-red-600">إلغاء التعديل</button>
+                        </div>
+                        <form id="usr-form" onsubmit="window.handleUserSubmit(event)" class="space-y-3">
+                            <input type="hidden" id="edit-usr-id">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">الاسم المعروض</label>
+                                <input type="text" id="usr-name" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">اسم الدخول</label>
+                                    <input type="text" id="usr-username" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" dir="ltr">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
+                                    <input type="text" id="usr-password" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" dir="ltr">
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold text-slate-800">الصلاحيات:</span>
+                                <div class="flex gap-1">
+                                    <button type="button" onclick="window.toggleAllPerms(true)" class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[11px] font-bold">الكل</button>
+                                    <button type="button" onclick="window.toggleAllPerms(false)" class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-bold">مسح</button>
+                                </div>
+                            </div>
+                            <div id="usr-perms-box" class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2.5 max-h-[340px] overflow-y-auto"></div>
+                            <button type="submit" class="w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-sm shadow">حفظ المستخدم</button>
+                        </form>
+                    </div>
+                    <div class="xl:col-span-7 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm overflow-x-auto">
+                        <h3 class="text-base font-extrabold text-slate-900 mb-3">المستخدمون المسجلون</h3>
+                        <table class="w-full text-center border-collapse min-w-[580px]">
+                            <thead>
+                                <tr class="bg-slate-800 text-white text-xs font-bold">
+                                    <th class="py-2.5 px-3 text-right">الاسم</th><th class="py-2.5 px-2">الدخول</th><th class="py-2.5 px-2">المرور</th>
+                                    <th class="py-2.5 px-3 text-right">الصلاحيات</th><th class="py-2.5 px-3">إجراء</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usr-tbody" class="divide-y divide-slate-200 text-sm font-semibold"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Self Password Modal -->
+    <div id="pwd-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 border border-slate-200">
+            <h3 class="text-base font-extrabold text-slate-900 mb-4">تغيير كلمة المرور الخاصة بك</h3>
+            <form id="self-pwd-form" onsubmit="window.handleSelfPwdSubmit(event)" class="space-y-3">
+                <input type="password" id="old-pwd" required placeholder="كلمة المرور الحالية" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" dir="ltr">
+                <input type="text" id="new-pwd" required placeholder="كلمة المرور الجديدة" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" dir="ltr">
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="window.closePwdModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 font-bold text-sm">إلغاء</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-700 text-white font-bold text-sm">تحديث</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add / Edit Client Order Modal -->
+    <div id="order-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                <h3 id="order-modal-title" class="text-base font-extrabold">إضافة طلب عميل جديد</h3>
+                <button type="button" onclick="window.closeOrderModal()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="order-form" onsubmit="window.handleOrderSubmit(event)" class="p-6 space-y-3.5">
+                <input type="hidden" id="edit-cli-id">
+                <input type="hidden" id="edit-old-file-no">
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-bold mb-1">رقم الملف *</label><input type="text" id="ord-file" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"></div>
+                    <div><label class="block text-xs font-bold mb-1">اللون *</label><input type="text" id="ord-color" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"></div>
+                </div>
+                <div><label class="block text-xs font-bold mb-1">اسم العميل *</label><input type="text" id="ord-client" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="block text-xs font-bold mb-1">أبواب فلات (العدد / المقاس)</label><input type="number" min="0" id="ord-flat" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"></div>
+                    <div><label class="block text-xs font-bold mb-1">مولدينج U (العدد)</label><input type="number" min="0" id="ord-u" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"></div>
+                </div>
+                <label id="ord-send-wrap" class="flex items-center gap-2 text-xs font-bold"><input type="checkbox" id="ord-send" checked class="w-4 h-4"><span>إرسال مباشرة إلى العملاء تحت التصنيع</span></label>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="window.closeOrderModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 font-bold text-sm">إلغاء</button>
+                    <button type="submit" id="ord-submit-btn" class="flex-1 py-2.5 rounded-xl bg-blue-700 text-white font-extrabold text-sm">حفظ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== CORE APPLICATION & FAIL-SAFE AUTH ==================== -->
+    <script>
+        (function () {
+            const PERM_GROUPS = [
+                {
+                    title: 'صلاحيات تعديل المراحل',
+                    items: [
+                        { key: 'remF', label: 'منشار F' },
+                        { key: 'remG', label: 'منشار U' },
+                        { key: 'remH', label: 'شريط' },
+                        { key: 'remI', label: 'صنفرة' },
+                        { key: 'remJ', label: 'تلبيس أبواب' },
+                        { key: 'remK', label: 'الحلق' },
+                        { key: 'remL', label: 'البرواز' },
+                        { key: 'remM', label: 'مولدينج U' },
+                        { key: 'remN', label: 'التشييك والتقفيل' },
+                        { key: 'notes_actions', label: 'ملاحظات والإجراء (عاجل/تم)' },
+                        { key: 'manage_orders', label: 'إضافة/تعديل/حذف طلبات' }
+                    ]
+                },
+                {
+                    title: 'صلاحيات القوائم الإضافية (اختياري)',
+                    items: [
+                        { key: 'tab_clients', label: 'العملاء' },
+                        { key: 'tab_report', label: 'تقرير الإنتاج' },
+                        { key: 'tab_warehouse', label: 'مستودع' },
+                        { key: 'canChangePassword', label: 'السماح بتغيير كلمة المرور الخاصة به' }
+                    ]
+                }
+            ];
+
+            const ALL_PERMS = ['tab_production', ...PERM_GROUPS.flatMap(g => g.items.map(i => i.key))];
+            const PERM_LABELS = Object.fromEntries([
+                ['tab_production', 'العملاء تحت التصنيع'],
+                ...PERM_GROUPS.flatMap(g => g.items.map(i => [i.key, i.label]))
+            ]);
+
+            const STAGES = {
+                remF: { title: 'منشار F', next: 'شريط' },
+                remG: { title: 'منشار U', next: 'صنفرة' },
+                remH: { title: 'شريط', next: 'صنفرة' },
+                remI: { title: 'صنفرة', next: 'تلبيس أبواب' },
+                remJ: { title: 'تلبيس أبواب', next: 'مولدينج U / التشييك' },
+                remK: { title: 'المتبقي الحلق', next: 'إنجاز الحلق' },
+                remL: { title: 'المتبقي البرواز', next: 'إنجاز البرواز' },
+                remM: { title: 'المتبقي مولدينج U', next: 'التشييك والتقفيل' },
+                remN: { title: 'المتبقي التشييك والتقفيل', next: 'جاهز (100%)' }
+            };
+            const STAGE_KEYS = ['remF', 'remG', 'remH', 'remI', 'remJ', 'remK', 'remL', 'remM', 'remN'];
+
+            const DEFAULT_USERS = [
+                { id: 'u_admin', username: 'admin', password: '1234', name: 'المدير العام', isSuperAdmin: true, permissions: [...ALL_PERMS] },
+                { id: 'u_saw', username: 'saw', password: '1234', name: 'فني التقطيع', isSuperAdmin: false, permissions: ['remF', 'remG', 'canChangePassword'] },
+                { id: 'u_finish', username: 'finish', password: '1234', name: 'فني التشطيب', isSuperAdmin: false, permissions: ['remH', 'remI', 'remJ', 'remK', 'remL', 'remM', 'remN', 'canChangePassword'] }
+            ];
+
+            const todayStr = () => {
+                const d = new Date();
+                return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+            };
+            const dayNameAr = (d = new Date()) => ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d.getDay()];
+
+            function defaultData() {
+                return {
+                    users: DEFAULT_USERS.map(u => ({ ...u, permissions: [...u.permissions] })),
+                    clients: [
+                        { id: 'cli_185', fileNo: '185', clientName: 'مؤسسة البناء الحديث', color: '205', flatDoors: 94, uDoors: 4 },
+                        { id: 'cli_273', fileNo: '273', clientName: 'علي حسن الزهراني', color: '102', flatDoors: 4, uDoors: 6 }
+                    ],
+                    production: [
+                        {
+                            id: 'ord_185', fileNo: '185', clientName: 'مؤسسة البناء الحديث', color: '205',
+                            flatDoors: 94, uDoors: 4, remF: 3, remG: 4, remH: 91, remI: 0, remJ: 0,
+                            remK: 245, remL: 490, remM: 0, remN: 0, uInI: 0, uInJ: 0, uDoneCheck: 0,
+                            sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0, notes: '',
+                            createdAt: Date.now() - (4 * 86400000) - 3600000
+                        },
+                        {
+                            id: 'ord_273', fileNo: '273', clientName: 'علي حسن الزهراني', color: '102',
+                            flatDoors: 4, uDoors: 6, remF: 4, remG: 6, remH: 0, remI: 0, remJ: 0,
+                            remK: 25, remL: 50, remM: 0, remN: 0, uInI: 0, uInJ: 0, uDoneCheck: 0,
+                            sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0, notes: '',
+                            createdAt: Date.now() - 86400000
+                        }
+                    ],
+                    report: [
+                        {
+                            id: 'rep_185', dateStr: todayStr(), dayName: dayNameAr(), fileNo: '185',
+                            clientName: 'مؤسسة البناء الحديث', color: '205',
+                            cutFlat: 91, cutU: 0, doneSharit: 0, doneSanfara: 0, doneTalbees: 0,
+                            doneHaluq: 0, doneBarwaz: 0, doneU: 0, doneCheck: 0
+                        }
+                    ],
+                    warehouse: []
+                };
+            }
+
+            const STORAGE_KEY = 'aj_prod_tracking_v5';
+            let state = (() => {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && Array.isArray(parsed.production)) {
+                            return Object.assign(defaultData(), parsed);
+                        }
+                    }
+                } catch (e) {}
+                return defaultData();
+            })();
+
+            let currentUser = null;
+            let activeTab = 'production';
+            let layouts = { production: 'cards', clients: 'cards', report: 'cards', warehouse: 'cards' };
+            let openStageBox = null;
+            let openNoteBox = null;
+            let pendingStepValues = {};
+
+            function saveLocal() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {}
+            }
+
+            async function syncDoc(colName, item) {
+                saveLocal();
+                if (typeof window.__ajSyncDoc === 'function') {
+                    try {
+                        await window.__ajSyncDoc(colName, item);
+                    } catch (e) {}
+                }
+            }
+
+            async function removeDoc(colName, id) {
+                saveLocal();
+                if (typeof window.__ajRemoveDoc === 'function') {
+                    try {
+                        await window.__ajRemoveDoc(colName, id);
+                    } catch (e) {}
+                }
+            }
+
+            window.__ajApplyCloudSnapshot = function (colName, docs) {
+                if (!Array.isArray(docs) || docs.length === 0) return;
+                state[colName] = docs;
+                saveLocal();
+                if (currentUser) {
+                    if (currentUser.username) {
+                        const refreshed = state.users.find(u => String(u.username).trim().toLowerCase() === String(currentUser.username).trim().toLowerCase());
+                        if (refreshed) {
+                            const isAdm = Boolean(refreshed.isSuperAdmin === true || String(refreshed.username).trim().toLowerCase() === 'admin');
+                            currentUser = { ...refreshed, isSuperAdmin: isAdm, isAdmin: isAdm };
+                        }
+                    }
+                    renderAll();
+                }
+            };
+
+            window.__ajGetInitialState = function () {
+                return state;
+            };
+
+            function toast(msg, type = 'ok') {
+                const box = document.getElementById('toast-box');
+                if (!box) return;
+                const el = document.createElement('div');
+                const bg = type === 'err' ? 'bg-red-600' : type === 'warn' ? 'bg-amber-600' : 'bg-emerald-600';
+                el.className = `${bg} text-white px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-extrabold flex items-center gap-2 pointer-events-auto`;
+                el.innerHTML = `<i class="fa-solid ${type === 'err' ? 'fa-circle-xmark' : 'fa-circle-check'}"></i><span>${msg}</span>`;
+                box.appendChild(el);
+                setTimeout(() => { try { el.remove(); } catch (e) {} }, 3200);
+            }
+
+            function askConfirm(msg) {
+                return new Promise(res => {
+                    const m = document.getElementById('confirm-modal');
+                    document.getElementById('confirm-msg').textContent = msg;
+                    m.classList.remove('hidden');
+                    const done = val => {
+                        m.classList.add('hidden');
+                        res(val);
+                    };
+                    document.getElementById('confirm-yes').onclick = () => done(true);
+                    document.getElementById('confirm-no').onclick = () => done(false);
+                });
+            }
+
+            const hasPerm = key => Boolean(currentUser && (currentUser.isSuperAdmin === true || (Array.isArray(currentUser.permissions) && currentUser.permissions.includes(key))));
+            const canManageOrders = () => Boolean(currentUser && (currentUser.isSuperAdmin === true || hasPerm('manage_orders')));
+
+            function calcOrderStats(o) {
+                const tot = (Number(o.flatDoors) || 0) + (Number(o.uDoors) || 0);
+                const remWork = (o.remF * 4) + (o.remG * 4) + (o.remH * 3.5) + (o.remI * 3) + (o.remJ * 2) + (o.remM * 1.5) + (o.remN * 1) + o.remK + o.remL;
+                const totWork = (tot * 5) + ((Number(o.flatDoors) || 0) * 0.5) + (tot * 2.5) + (tot * 5) + ((Number(o.uDoors) || 0) * 1.5);
+                const done = o.remF <= 0 && o.remG <= 0 && o.remH <= 0 && o.remI <= 0 && o.remJ <= 0 && o.remK <= 0 && o.remL <= 0 && o.remM <= 0 && o.remN <= 0;
+                let pct = done ? 100 : (totWork > 0 ? Math.round(((totWork - remWork) / totWork) * 100) : 0);
+                if (pct < 0) pct = 0;
+                if (!done && pct >= 100) pct = 99;
+                const daysOld = Math.floor((Date.now() - (o.createdAt || Date.now())) / 86400000);
+                const isDelayed = !done && daysOld > 3 && !(o.notes && String(o.notes).trim());
+                return { tot, pct, done, daysOld, isDelayed };
+            }
+
+            // ==================== AUTHENTICATION ====================
+            window.doLogin = function (uIn, pIn) {
+                const u = String(uIn || '').trim().toLowerCase();
+                const p = String(pIn || '').trim();
+                const errEl = document.getElementById('login-err');
+
+                if (!u || !p) {
+                    if (errEl) {
+                        errEl.textContent = 'يرجى إدخال اسم المستخدم وكلمة المرور!';
+                        errEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                const pool = DEFAULT_USERS.map(d => ({ ...d, permissions: [...d.permissions] }));
+                if (Array.isArray(state.users)) {
+                    state.users.forEach(su => {
+                        if (!su || !su.username) return;
+                        const norm = String(su.username).trim().toLowerCase();
+                        const idx = pool.findIndex(x => String(x.username).trim().toLowerCase() === norm);
+                        if (idx >= 0) {
+                            pool[idx] = { ...pool[idx], ...su };
+                        } else {
+                            pool.push(su);
+                        }
+                    });
+                }
+
+                const found = pool.find(x => String(x.username).trim().toLowerCase() === u && String(x.password).trim() === p);
+                if (!found) {
+                    if (errEl) {
+                        errEl.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة!';
+                        errEl.classList.remove('hidden');
+                    }
+                    return;
+                }
+
+                if (errEl) errEl.classList.add('hidden');
+                const isAdminUser = Boolean(found.isSuperAdmin === true || String(found.username).trim().toLowerCase() === 'admin');
+                currentUser = {
+                    ...found,
+                    isSuperAdmin: isAdminUser,
+                    isAdmin: isAdminUser,
+                    permissions: isAdminUser ? [...ALL_PERMS] : (Array.isArray(found.permissions) ? [...found.permissions] : [])
+                };
+
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('app-shell').classList.remove('hidden');
+
+                document.getElementById('hdr-avatar').textContent = (currentUser.name || 'U').charAt(0);
+                document.getElementById('hdr-name').textContent = currentUser.name;
+                document.getElementById('hdr-role').textContent = isAdminUser
+                    ? 'كامل الصلاحيات (Admin)'
+                    : `صلاحيات مخصصة (${currentUser.permissions.filter(k => STAGE_KEYS.includes(k)).length})`;
+                document.getElementById('btn-self-pwd').classList.toggle('hidden', !hasPerm('canChangePassword'));
+
+                activeTab = 'production';
+                const canTabClients = isAdminUser || hasPerm('tab_clients');
+                const canTabReport = isAdminUser || hasPerm('tab_report');
+                const canTabWarehouse = isAdminUser || hasPerm('tab_warehouse');
+                const hasExtraTabs = canTabClients || canTabReport || canTabWarehouse;
+
+                const navBar = document.getElementById('mainNavTabs');
+                if (navBar) {
+                    if (!isAdminUser && !hasExtraTabs) {
+                        navBar.classList.add('hidden');
+                        navBar.style.display = 'none';
+                    } else {
+                        navBar.classList.remove('hidden');
+                        navBar.style.display = '';
+                    }
+                }
+
+                const setTabBtnVisible = (tabName, visible) => {
+                    const btn = document.querySelector(`[data-tab="${tabName}"]`);
+                    const sec = document.getElementById(`sec-${tabName}`);
+                    if (btn) {
+                        btn.classList.toggle('hidden', !visible);
+                        btn.style.display = visible ? '' : 'none';
+                    }
+                    if (!visible && sec) {
+                        sec.classList.add('hidden');
+                        sec.style.display = 'none';
+                    }
+                };
+
+                setTabBtnVisible('production', true);
+                setTabBtnVisible('clients', canTabClients);
+                setTabBtnVisible('report', canTabReport);
+                setTabBtnVisible('warehouse', canTabWarehouse);
+                setTabBtnVisible('users', isAdminUser);
+
+                document.getElementById('prod-admin-actions').classList.toggle('hidden', !canManageOrders());
+                document.getElementById('prod-toggle-wrap').classList.toggle('hidden', !isAdminUser);
+                if (!isAdminUser) layouts.production = 'cards';
+
+                window.switchTab('production');
+                toast(`مرحباً بك، ${currentUser.name}`);
+            };
+
+            window.handleLoginSubmit = function (e) {
+                if (e && e.preventDefault) e.preventDefault();
+                const uVal = document.getElementById('login-user') ? document.getElementById('login-user').value : '';
+                const pVal = document.getElementById('login-pass') ? document.getElementById('login-pass').value : '';
+                window.doLogin(uVal, pVal);
+            };
+
+            window.quickLogin = function (u) {
+                if (document.getElementById('login-user')) document.getElementById('login-user').value = u;
+                if (document.getElementById('login-pass')) document.getElementById('login-pass').value = '1234';
+                window.doLogin(u, '1234');
+            };
+
+            window.doLogout = function () {
+                currentUser = null;
+                openStageBox = null;
+                pendingStepValues = {};
+                if (document.getElementById('login-pass')) document.getElementById('login-pass').value = '';
+                document.getElementById('app-shell').classList.add('hidden');
+                document.getElementById('login-screen').classList.remove('hidden');
+            };
+
+            // ==================== STAGE STEPPER & ROUTING ====================
+            window.stepStage = function (orderId, field, delta, maxVal) {
+                const key = `${orderId}:${field}`;
+                const inp = document.getElementById(`inp_${orderId}_${field}`);
+                const cur = inp ? (Number(inp.value) || 0) : (pendingStepValues[key] || 0);
+                const next = Math.max(0, Math.min(Number(maxVal) || 0, Number((cur + Number(delta)).toFixed(2))));
+                pendingStepValues[key] = next;
+                if (inp) inp.value = next;
+            };
+
+            window.setPresetStage = function (orderId, field, val, maxVal) {
+                const key = `${orderId}:${field}`;
+                const next = Math.max(0, Math.min(Number(maxVal) || 0, Number(val) || 0));
+                pendingStepValues[key] = next;
+                const inp = document.getElementById(`inp_${orderId}_${field}`);
+                if (inp) inp.value = next;
+            };
+
+            window.syncInputStage = function (orderId, field, rawVal, maxVal) {
+                const key = `${orderId}:${field}`;
+                let num = Number(rawVal);
+                if (isNaN(num) || num < 0) num = 0;
+                if (num > Number(maxVal)) num = Number(maxVal);
+                pendingStepValues[key] = num;
+            };
+
+            window.toggleAdminStage = function (orderId, field) {
+                const key = `${orderId}:${field}`;
+                if (openStageBox === key) {
+                    openStageBox = null;
+                } else {
+                    openStageBox = key;
+                    pendingStepValues[key] = 0;
+                }
+                window.renderProduction();
+            };
+
+            window.commitStage = async function (orderId, field) {
+                const o = state.production.find(x => x.id === orderId);
+                if (!o) return;
+                const key = `${orderId}:${field}`;
+                const inp = document.getElementById(`inp_${orderId}_${field}`);
+                const rawQty = inp ? Number(inp.value) : Number(pendingStepValues[key] || 0);
+                const rem = Number(o[field]) || 0;
+                const qty = Math.max(0, Math.min(rem, rawQty || 0));
+
+                if (qty <= 0) {
+                    toast('أدخل كمية منجزة أكبر من صفر', 'warn');
+                    return;
+                }
+
+                o[field] = Number((rem - qty).toFixed(2));
+
+                if (field === 'remF') {
+                    o.remH = Number(((o.remH || 0) + qty).toFixed(2));
+                } else if (field === 'remG') {
+                    o.remI = Number(((o.remI || 0) + qty).toFixed(2));
+                    o.uInI = Number(((o.uInI || 0) + qty).toFixed(2));
+                } else if (field === 'remH') {
+                    o.remI = Number(((o.remI || 0) + qty).toFixed(2));
+                } else if (field === 'remI') {
+                    const uMove = Math.min(o.uInI || 0, qty);
+                    o.uInI = Number(((o.uInI || 0) - uMove).toFixed(2));
+                    o.uInJ = Number(((o.uInJ || 0) + uMove).toFixed(2));
+                    o.remJ = Number(((o.remJ || 0) + qty).toFixed(2));
+                } else if (field === 'remJ') {
+                    const uMove = Math.min(o.uInJ || 0, qty);
+                    o.uInJ = Number(((o.uInJ || 0) - uMove).toFixed(2));
+                    const flatMove = qty - uMove;
+                    if (uMove > 0) o.remM = Number(((o.remM || 0) + uMove).toFixed(2));
+                    if (flatMove > 0) o.remN = Number(((o.remN || 0) + flatMove).toFixed(2));
+                } else if (field === 'remM') {
+                    o.remN = Number(((o.remN || 0) + qty).toFixed(2));
+                    o.uDoneCheck = Number(((o.uDoneCheck || 0) + qty).toFixed(2));
+                }
+
+                const dStr = todayStr();
+                let rep = state.report.find(r => r.fileNo === o.fileNo && r.dateStr === dStr);
+                if (!rep) {
+                    rep = {
+                        id: `rep_${o.fileNo}_${dStr.replace(/\//g, '-')}`,
+                        dateStr: dStr, dayName: dayNameAr(), fileNo: o.fileNo,
+                        clientName: o.clientName, color: o.color,
+                        cutFlat: 0, cutU: 0, doneSharit: 0, doneSanfara: 0, doneTalbees: 0,
+                        doneHaluq: 0, doneBarwaz: 0, doneU: 0, doneCheck: 0
+                    };
+                    state.report.push(rep);
+                }
+                if (field === 'remF') rep.cutFlat = Number(((rep.cutFlat || 0) + qty).toFixed(2));
+                if (field === 'remG') rep.cutU = Number(((rep.cutU || 0) + qty).toFixed(2));
+                if (field === 'remH') rep.doneSharit = Number(((rep.doneSharit || 0) + qty).toFixed(2));
+                if (field === 'remI') rep.doneSanfara = Number(((rep.doneSanfara || 0) + qty).toFixed(2));
+                if (field === 'remJ') rep.doneTalbees = Number(((rep.doneTalbees || 0) + qty).toFixed(2));
+                if (field === 'remK') rep.doneHaluq = Number(((rep.doneHaluq || 0) + qty).toFixed(2));
+                if (field === 'remL') rep.doneBarwaz = Number(((rep.doneBarwaz || 0) + qty).toFixed(2));
+                if (field === 'remM') rep.doneU = Number(((rep.doneU || 0) + qty).toFixed(2));
+                if (field === 'remN') rep.doneCheck = Number(((rep.doneCheck || 0) + qty).toFixed(2));
+
+                pendingStepValues[key] = 0;
+                openStageBox = null;
+                await syncDoc('production', o);
+                await syncDoc('report', rep);
+                renderAll();
+                toast(`تم إنجاز (${qty}) في ${STAGES[field].title} وترحيلها بنجاح`);
+            };
+
+            window.handleDispatch = async function (orderId, type) {
+                const o = state.production.find(x => x.id === orderId);
+                if (!o) return;
+                const st = calcOrderStats(o);
+                if (type === 'ajil') {
+                    const doneFlat = Math.max(0, ((Number(o.flatDoors) || 0) - o.remF) - (o.sentFlat || 0));
+                    const doneU = Math.max(0, Math.min(Number(o.uDoors) || 0, o.uDoneCheck || 0) - (o.sentU || 0));
+                    const doneH = Math.max(0, ((st.tot * 2.5) - o.remK) - (o.sentHaluq || 0));
+                    const doneB = Math.max(0, ((st.tot * 5) - o.remL) - (o.sentBarwaz || 0));
+                    if (doneFlat + doneU + doneH + doneB <= 0) {
+                        toast('لا توجد كميات منجزة جديدة للإرسال العاجل', 'warn');
+                        return;
+                    }
+                    if (!(await askConfirm(`إرسال دفعة عاجلة للمستودع لملف #${o.fileNo}؟`))) return;
+                    o.sentFlat = (o.sentFlat || 0) + doneFlat;
+                    o.sentU = (o.sentU || 0) + doneU;
+                    o.sentHaluq = (o.sentHaluq || 0) + doneH;
+                    o.sentBarwaz = (o.sentBarwaz || 0) + doneB;
+                    const whItem = {
+                        id: `wh_${Date.now()}`, fileNo: o.fileNo, clientName: o.clientName, color: o.color,
+                        flatQty: doneFlat, uQty: doneU, haluq: doneH, barwaz: doneB, totalDoors: doneFlat + doneU,
+                        type: 'عاجل (جزئي)', dateStr: todayStr(), dayName: dayNameAr()
+                    };
+                    state.warehouse.unshift(whItem);
+                    await syncDoc('production', o);
+                    await syncDoc('warehouse', whItem);
+                    renderAll();
+                    toast('تم إرسال الدفعة العاجلة إلى المستودع');
+                } else if (type === 'tamm') {
+                    if (!st.done) {
+                        toast('الطلب لم يكتمل 100% بعد!', 'err');
+                        return;
+                    }
+                    if (!(await askConfirm(`إنهاء الطلب #${o.fileNo} ونقله إلى المستودع؟`))) return;
+                    const remFlat = Math.max(0, (Number(o.flatDoors) || 0) - (o.sentFlat || 0));
+                    const remU = Math.max(0, (Number(o.uDoors) || 0) - (o.sentU || 0));
+                    const remH = Math.max(0, (st.tot * 2.5) - (o.sentHaluq || 0));
+                    const remB = Math.max(0, (st.tot * 5) - (o.sentBarwaz || 0));
+                    const whItem = {
+                        id: `wh_${Date.now()}`, fileNo: o.fileNo, clientName: o.clientName, color: o.color,
+                        flatQty: remFlat, uQty: remU, haluq: remH, barwaz: remB, totalDoors: remFlat + remU,
+                        type: 'تم (مكتمل)', dateStr: todayStr(), dayName: dayNameAr()
+                    };
+                    state.warehouse.unshift(whItem);
+                    state.production = state.production.filter(x => x.id !== orderId);
+                    await syncDoc('warehouse', whItem);
+                    await removeDoc('production', orderId);
+                    renderAll();
+                    toast('تم إغلاق الطلب ونقله للمستودع بنجاح');
+                }
+            };
+
+            window.openNoteEditor = function (orderId) {
+                openNoteBox = orderId;
+                window.renderProduction();
+            };
+
+            window.cancelNoteEditor = function () {
+                openNoteBox = null;
+                window.renderProduction();
+            };
+
+            window.saveNoteEditor = async function (orderId) {
+                const o = state.production.find(x => x.id === orderId);
+                if (!o) return;
+                const inp = document.getElementById(`note-inp-${orderId}`);
+                o.notes = inp ? inp.value.trim() : '';
+                openNoteBox = null;
+                await syncDoc('production', o);
+                window.renderProduction();
+                toast('تم حفظ الملاحظة');
+            };
+
+            window.switchTab = function (tab) {
+                const isAdminUser = Boolean(currentUser && (currentUser.isSuperAdmin === true || currentUser.isAdmin === true));
+                const allowedTabs = {
+                    production: true,
+                    clients: isAdminUser || hasPerm('tab_clients'),
+                    report: isAdminUser || hasPerm('tab_report'),
+                    warehouse: isAdminUser || hasPerm('tab_warehouse'),
+                    users: isAdminUser
+                };
+                if (!allowedTabs[tab]) {
+                    tab = 'production';
+                }
+                activeTab = tab;
+                ['production', 'clients', 'report', 'warehouse', 'users'].forEach(t => {
+                    const secEl = document.getElementById(`sec-${t}`);
+                    const btn = document.querySelector(`[data-tab="${t}"]`);
+                    if (!allowedTabs[t]) {
+                        if (secEl) { secEl.classList.add('hidden'); secEl.style.display = 'none'; }
+                        if (btn) { btn.classList.add('hidden'); btn.style.display = 'none'; }
+                        return;
+                    }
+                    if (secEl) {
+                        secEl.style.display = '';
+                        secEl.classList.toggle('hidden', t !== tab);
+                    }
+                    if (btn) {
+                        btn.style.display = '';
+                        btn.className = t === tab
+                            ? 'nav-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap flex items-center gap-2 bg-blue-700 text-white shadow'
+                            : 'nav-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap flex items-center gap-2 text-slate-300 hover:bg-white/10';
+                    }
+                });
+                renderAll();
+            };
+
+            window.setLayout = function (sec, mode) {
+                layouts[sec] = mode;
+                document.querySelectorAll(`[data-layout^="${sec}:"]`).forEach(b => {
+                    const active = b.getAttribute('data-layout') === `${sec}:${mode}`;
+                    b.className = `layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1 ${active ? 'bg-blue-700 text-white' : 'text-slate-600'}`;
+                });
+                if (sec === 'production') {
+                    document.getElementById('prod-cards').classList.toggle('hidden', mode === 'table');
+                    document.getElementById('prod-table-wrap').classList.toggle('hidden', mode !== 'table');
+                } else if (sec === 'clients') {
+                    document.getElementById('clients-cards').classList.toggle('hidden', mode === 'table');
+                    document.getElementById('clients-table-wrap').classList.toggle('hidden', mode !== 'table');
+                } else if (sec === 'report') {
+                    document.getElementById('report-cards-wrap').classList.toggle('hidden', mode === 'table');
+                    document.getElementById('report-table-wrap').classList.toggle('hidden', mode !== 'table');
+                } else if (sec === 'warehouse') {
+                    document.getElementById('wh-cards').classList.toggle('hidden', mode === 'table');
+                    document.getElementById('wh-table-wrap').classList.toggle('hidden', mode !== 'table');
+                }
+            };
+
+            window.pushClientToProduction = async function (cid) {
+                const c = state.clients.find(x => x.id === cid);
+                if (!c) return;
+                const tot = (Number(c.flatDoors) || 0) + (Number(c.uDoors) || 0);
+                const ord = {
+                    id: `ord_${c.fileNo}_${Date.now()}`, fileNo: c.fileNo, clientName: c.clientName, color: c.color,
+                    flatDoors: c.flatDoors, uDoors: c.uDoors, remF: c.flatDoors, remG: c.uDoors,
+                    remH: 0, remI: 0, remJ: 0, remK: tot * 2.5, remL: tot * 5, remM: 0, remN: 0,
+                    uInI: 0, uInJ: 0, uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0,
+                    notes: '', createdAt: Date.now()
+                };
+                state.production.unshift(ord);
+                await syncDoc('production', ord);
+                window.switchTab('production');
+                toast(`تم إرسال ملف #${c.fileNo} للتصنيع`);
+            };
+
+            window.handleQuickFetch = async function (e) {
+                e.preventDefault();
+                const fNo = document.getElementById('quick-file-input').value.trim();
+                if (!fNo) return;
+                if (state.production.some(o => o.fileNo === fNo)) {
+                    toast('هذا الملف موجود بالفعل تحت التصنيع', 'warn');
+                    return;
+                }
+                const c = state.clients.find(x => x.fileNo === fNo);
+                if (!c) {
+                    toast('رقم الملف غير مسجل في قاعدة العملاء', 'err');
+                    return;
+                }
+                document.getElementById('quick-file-input').value = '';
+                await window.pushClientToProduction(c.id);
+            };
+
+            window.openOrderModal = function (clientId = null) {
+                document.getElementById('order-form').reset();
+                document.getElementById('edit-cli-id').value = '';
+                document.getElementById('edit-old-file-no').value = '';
+                document.getElementById('ord-send').checked = true;
+                document.getElementById('ord-send-wrap').classList.remove('hidden');
+
+                if (clientId) {
+                    const c = state.clients.find(x => x.id === clientId);
+                    if (c) {
+                        document.getElementById('order-modal-title').textContent = `تعديل بيانات العميل (ملف #${c.fileNo})`;
+                        document.getElementById('ord-submit-btn').textContent = 'تحديث البيانات';
+                        document.getElementById('edit-cli-id').value = c.id;
+                        document.getElementById('edit-old-file-no').value = c.fileNo;
+                        document.getElementById('ord-file').value = c.fileNo;
+                        document.getElementById('ord-color').value = c.color;
+                        document.getElementById('ord-client').value = c.clientName;
+                        document.getElementById('ord-flat').value = c.flatDoors;
+                        document.getElementById('ord-u').value = c.uDoors;
+                        document.getElementById('ord-send-wrap').classList.add('hidden');
+                    }
+                } else {
+                    document.getElementById('order-modal-title').textContent = 'إضافة طلب عميل جديد';
+                    document.getElementById('ord-submit-btn').textContent = 'حفظ';
+                }
+                document.getElementById('order-modal').classList.remove('hidden');
+            };
+
+            window.editClientByFileNo = function (fileNo) {
+                const c = state.clients.find(x => String(x.fileNo) === String(fileNo));
+                if (c) {
+                    window.openOrderModal(c.id);
+                } else {
+                    const ord = state.production.find(o => String(o.fileNo) === String(fileNo));
+                    if (!ord) return;
+                    const newCli = {
+                        id: `cli_${ord.fileNo}_${Date.now()}`,
+                        fileNo: ord.fileNo,
+                        clientName: ord.clientName,
+                        color: ord.color,
+                        flatDoors: ord.flatDoors,
+                        uDoors: ord.uDoors
+                    };
+                    state.clients.unshift(newCli);
+                    saveLocal();
+                    window.openOrderModal(newCli.id);
+                }
+            };
+
+            window.deleteClient = async function (clientId) {
+                const c = state.clients.find(x => x.id === clientId);
+                if (!c) return;
+                const msg = `هل أنت متأكد من حذف العميل "${c.clientName}" (ملف #${c.fileNo})؟ سيتم حذفه من العملاء ومن خط التصنيع إن وُجد.`;
+                if (!(await askConfirm(msg))) return;
+
+                const matchingOrds = state.production.filter(o => String(o.fileNo) === String(c.fileNo));
+                state.clients = state.clients.filter(x => x.id !== clientId);
+                state.production = state.production.filter(o => String(o.fileNo) !== String(c.fileNo));
+
+                await removeDoc('clients', clientId);
+                for (const mo of matchingOrds) {
+                    await removeDoc('production', mo.id);
+                }
+
+                renderAll();
+                toast(`تم حذف العميل (ملف #${c.fileNo}) بنجاح`);
+            };
+
+            window.deleteClientByFileNo = async function (fileNo) {
+                const c = state.clients.find(x => String(x.fileNo) === String(fileNo));
+                if (c) {
+                    await window.deleteClient(c.id);
+                    return;
+                }
+                const ord = state.production.find(o => String(o.fileNo) === String(fileNo));
+                if (!ord) return;
+                if (!(await askConfirm(`حذف الطلب (ملف #${ord.fileNo} - ${ord.clientName}) من التصنيع؟`))) return;
+                state.production = state.production.filter(o => String(o.fileNo) !== String(fileNo));
+                await removeDoc('production', ord.id);
+                renderAll();
+                toast(`تم حذف ملف #${fileNo} من التصنيع`);
+            };
+
+            window.closeOrderModal = () => document.getElementById('order-modal').classList.add('hidden');
+            window.openPwdModal = () => document.getElementById('pwd-modal').classList.remove('hidden');
+            window.closePwdModal = () => document.getElementById('pwd-modal').classList.add('hidden');
+
+            window.handleOrderSubmit = async function (e) {
+                e.preventDefault();
+                const editId = document.getElementById('edit-cli-id').value;
+                const oldFileNo = document.getElementById('edit-old-file-no').value;
+                const fileNo = document.getElementById('ord-file').value.trim();
+                const color = document.getElementById('ord-color').value.trim();
+                const clientName = document.getElementById('ord-client').value.trim();
+                const flatDoors = Math.max(0, Number(document.getElementById('ord-flat').value) || 0);
+                const uDoors = Math.max(0, Number(document.getElementById('ord-u').value) || 0);
+                const sendNow = document.getElementById('ord-send').checked;
+
+                if (editId) {
+                    const existing = state.clients.find(x => x.id === editId);
+                    const prevFlat = existing ? (Number(existing.flatDoors) || 0) : 0;
+                    const prevU = existing ? (Number(existing.uDoors) || 0) : 0;
+                    const deltaFlat = flatDoors - prevFlat;
+                    const deltaU = uDoors - prevU;
+
+                    const updatedCli = {
+                        id: editId,
+                        fileNo,
+                        clientName,
+                        color,
+                        flatDoors,
+                        uDoors
+                    };
+                    state.clients = state.clients.filter(x => x.id !== editId && String(x.fileNo) !== String(fileNo));
+                    state.clients.unshift(updatedCli);
+                    await syncDoc('clients', updatedCli);
+
+                    const prodOrder = state.production.find(o => String(o.fileNo) === String(oldFileNo) || String(o.fileNo) === String(fileNo));
+                    if (prodOrder) {
+                        const prevTot = prevFlat + prevU;
+                        const newTot = flatDoors + uDoors;
+                        prodOrder.fileNo = fileNo;
+                        prodOrder.clientName = clientName;
+                        prodOrder.color = color;
+                        prodOrder.flatDoors = flatDoors;
+                        prodOrder.uDoors = uDoors;
+                        prodOrder.remF = Math.max(0, Number(((prodOrder.remF || 0) + deltaFlat).toFixed(2)));
+                        prodOrder.remG = Math.max(0, Number(((prodOrder.remG || 0) + deltaU).toFixed(2)));
+                        prodOrder.remK = Math.max(0, Number(((prodOrder.remK || 0) + ((newTot - prevTot) * 2.5)).toFixed(2)));
+                        prodOrder.remL = Math.max(0, Number(((prodOrder.remL || 0) + ((newTot - prevTot) * 5)).toFixed(2)));
+                        await syncDoc('production', prodOrder);
+                    }
+
+                    const dStr = todayStr();
+                    const repRow = state.report.find(r => (String(r.fileNo) === String(oldFileNo) || String(r.fileNo) === String(fileNo)) && r.dateStr === dStr);
+                    if (repRow) {
+                        repRow.fileNo = fileNo;
+                        repRow.clientName = clientName;
+                        repRow.color = color;
+                        await syncDoc('report', repRow);
+                    }
+
+                    e.target.reset();
+                    window.closeOrderModal();
+                    renderAll();
+                    toast(`تم تحديث بيانات العميل (ملف #${fileNo}) بنجاح`);
+                    return;
+                }
+
+                const cli = { id: `cli_${fileNo}_${Date.now()}`, fileNo, clientName, color, flatDoors, uDoors };
+                state.clients = state.clients.filter(x => String(x.fileNo) !== String(fileNo));
+                state.clients.unshift(cli);
+                await syncDoc('clients', cli);
+
+                if (sendNow) {
+                    const tot = flatDoors + uDoors;
+                    const ord = {
+                        id: `ord_${fileNo}_${Date.now()}`, fileNo, clientName, color, flatDoors, uDoors,
+                        remF: flatDoors, remG: uDoors, remH: 0, remI: 0, remJ: 0, remK: tot * 2.5, remL: tot * 5,
+                        remM: 0, remN: 0, uInI: 0, uInJ: 0, uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0,
+                        notes: '', createdAt: Date.now()
+                    };
+                    state.production.unshift(ord);
+                    await syncDoc('production', ord);
+                }
+                e.target.reset();
+                document.getElementById('ord-send').checked = true;
+                window.closeOrderModal();
+                renderAll();
+                toast('تم حفظ الطلب بنجاح');
+            };
+
+            window.toggleAllPerms = function (checked) {
+                document.querySelectorAll('.perm-chk').forEach(c => { c.checked = checked; });
+            };
+
+            window.editUser = function (uid) {
+                const u = state.users.find(x => x.id === uid);
+                if (!u) return;
+                document.getElementById('edit-usr-id').value = u.id;
+                document.getElementById('usr-name').value = u.name;
+                document.getElementById('usr-username').value = u.username;
+                document.getElementById('usr-password').value = u.password;
+                document.getElementById('usr-form-title').textContent = `تعديل: ${u.name}`;
+                document.getElementById('btn-cancel-usr').classList.remove('hidden');
+                document.querySelectorAll('.perm-chk').forEach(chk => {
+                    chk.checked = Boolean(u.isSuperAdmin) || (Array.isArray(u.permissions) && u.permissions.includes(chk.value));
+                });
+            };
+
+            window.deleteUser = async function (uid) {
+                if (await askConfirm('حذف هذا المستخدم؟')) {
+                    state.users = state.users.filter(x => x.id !== uid);
+                    await removeDoc('users', uid);
+                    renderUsers();
+                    toast('تم حذف المستخدم');
+                }
+            };
+
+            window.resetUserForm = function () {
+                document.getElementById('usr-form').reset();
+                document.getElementById('edit-usr-id').value = '';
+                document.getElementById('usr-form-title').textContent = 'إضافة مستخدم وصلاحيات متعددة';
+                document.getElementById('btn-cancel-usr').classList.add('hidden');
+            };
+
+            window.handleUserSubmit = async function (e) {
+                e.preventDefault();
+                if (!currentUser || !currentUser.isSuperAdmin) return;
+                const editId = document.getElementById('edit-usr-id').value;
+                const name = document.getElementById('usr-name').value.trim();
+                const username = document.getElementById('usr-username').value.trim();
+                const password = document.getElementById('usr-password').value.trim();
+                const checkedPerms = Array.from(document.querySelectorAll('.perm-chk:checked'))
+                    .map(c => c.value)
+                    .filter(k => k !== 'tab_users');
+                const perms = Array.from(new Set(['tab_production', ...checkedPerms]));
+
+                if (editId) {
+                    const u = state.users.find(x => x.id === editId);
+                    if (u) {
+                        u.name = name; u.username = username; u.password = password;
+                        if (!u.isSuperAdmin) u.permissions = perms;
+                        await syncDoc('users', u);
+                    }
+                } else {
+                    const newU = { id: `u_${Date.now()}`, name, username, password, isSuperAdmin: false, permissions: perms };
+                    state.users.push(newU);
+                    await syncDoc('users', newU);
+                }
+                window.resetUserForm();
+                renderUsers();
+                toast('تم حفظ بيانات المستخدم وصلاحياته');
+            };
+
+            window.handleSelfPwdSubmit = async function (e) {
+                e.preventDefault();
+                if (!currentUser) return;
+                if (document.getElementById('old-pwd').value !== currentUser.password) {
+                    toast('كلمة المرور الحالية غير صحيحة', 'err');
+                    return;
+                }
+                currentUser.password = document.getElementById('new-pwd').value.trim();
+                const idx = state.users.findIndex(x => x.id === currentUser.id);
+                if (idx >= 0) state.users[idx] = currentUser; else state.users.push(currentUser);
+                await syncDoc('users', currentUser);
+                e.target.reset();
+                window.closePwdModal();
+                toast('تم تحديث كلمة المرور بنجاح');
+            };
+
+            window.exportCSV = function () {
+                const rows = [['م', 'رقم الملف', 'اسم العميل', 'اللون', 'قص فلات', 'قص U', 'شريط', 'صنفرة', 'تلبيس أبواب', 'الحلق', 'البرواز', 'مولدينج U', 'التشييك والتقفيل', 'التاريخ', 'اليوم']];
+                state.report.forEach((r, i) => rows.push([
+                    i + 1, r.fileNo, r.clientName, r.color,
+                    r.cutFlat || 0, r.cutU || 0, r.doneSharit || 0, r.doneSanfara || 0, r.doneTalbees || 0,
+                    r.doneHaluq || 0, r.doneBarwaz || 0, r.doneU || 0, r.doneCheck || 0,
+                    r.dateStr, r.dayName
+                ]));
+                const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+                a.download = `AJ_Production_Report_${todayStr().replace(/\//g, '-')}.csv`;
+                a.click();
+            };
+
+            // ==================== RENDERING ====================
+            function renderStepperControl(orderId, field, remVal) {
+                const key = `${orderId}:${field}`;
+                const curVal = pendingStepValues[key] || 0;
+                return `
+                <div class="mt-2.5 pt-2.5 border-t border-amber-300/80 space-y-2" onclick="event.stopPropagation()">
+                    <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-600">
+                        <span>الكمية المنجزة الآن (تُخصم من ${remVal}):</span>
+                        <span class="text-blue-700">← ${STAGES[field].next}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="window.stepStage('${orderId}','${field}',-1,${remVal})" class="w-11 h-11 rounded-xl bg-red-600 hover:bg-red-700 active:scale-95 text-white font-black text-xl shadow-sm select-none">−</button>
+                        <input id="inp_${orderId}_${field}" type="number" min="0" max="${remVal}" step="0.5" value="${curVal}" oninput="window.syncInputStage('${orderId}','${field}',this.value,${remVal})" class="flex-1 h-11 rounded-xl border-2 border-blue-600 bg-white text-center text-lg font-black text-slate-900 outline-none">
+                        <button type="button" onclick="window.stepStage('${orderId}','${field}',1,${remVal})" class="w-11 h-11 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-black text-xl shadow-sm select-none">+</button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="window.stepStage('${orderId}','${field}',5,${remVal})" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-extrabold">+5</button>
+                            <button type="button" onclick="window.stepStage('${orderId}','${field}',10,${remVal})" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-extrabold">+10</button>
+                            <button type="button" onclick="window.setPresetStage('${orderId}','${field}',${remVal},${remVal})" class="px-2.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 text-xs font-extrabold">إنهاء الكل (${remVal})</button>
+                        </div>
+                        <button type="button" onclick="window.commitStage('${orderId}','${field}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-xs sm:text-sm shadow flex items-center gap-1.5">
+                            <i class="fa-solid fa-check"></i><span>موافق / OK</span>
+                        </button>
+                    </div>
+                </div>`;
+            }
+
+            window.renderProduction = function () {
+                const q = (document.getElementById('prod-search').value || '').trim().toLowerCase();
+                const flt = document.getElementById('prod-filter').value;
+                const list = state.production.filter(o => {
+                    if (q && !String(o.fileNo).toLowerCase().includes(q) && !String(o.clientName).toLowerCase().includes(q)) return false;
+                    const st = calcOrderStats(o);
+                    if (flt === 'active' && st.done) return false;
+                    if (flt === 'ready' && !st.done) return false;
+                    if (flt === 'delayed' && !st.isDelayed) return false;
+                    return true;
+                });
+
+                const cardsEl = document.getElementById('prod-cards');
+                const tbodyEl = document.getElementById('prod-tbody');
+                const isAdmin = Boolean(currentUser && currentUser.isSuperAdmin);
+                const allowOrderMgmt = canManageOrders();
+
+                if (list.length === 0) {
+                    cardsEl.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 font-bold">لا توجد طلبات مطابقة</div>`;
+                    tbodyEl.innerHTML = `<tr><td colspan="19" class="py-8 text-slate-400 font-bold">لا توجد طلبات مطابقة</td></tr>`;
+                    return;
+                }
+
+                cardsEl.innerHTML = list.map(o => {
+                    const st = calcOrderStats(o);
+                    const visibleStages = isAdmin ? STAGE_KEYS : STAGE_KEYS.filter(k => hasPerm(k));
+
+                    const stagesHtml = visibleStages.map(k => {
+                        const val = Number(o[k]) || 0;
+                        const canEdit = hasPerm(k);
+                        if (!isAdmin) {
+                            return `
+                            <div class="col-span-2 rounded-2xl p-3.5 border-2 ${val > 0 ? 'bg-amber-50/90 border-amber-300' : 'bg-emerald-50/70 border-emerald-200'}">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="text-base font-black text-slate-900 leading-tight">${STAGES[k].title}</div>
+                                        <div class="text-[11px] font-bold text-slate-500 mt-0.5">الترحيل إلى: ${STAGES[k].next}</div>
+                                    </div>
+                                    <div class="px-3.5 py-2 rounded-2xl bg-slate-950 border-2 border-amber-400 text-center shadow-md shrink-0">
+                                        <div class="text-[10px] font-extrabold text-amber-300 leading-none mb-0.5">اللون</div>
+                                        <div class="text-xl sm:text-2xl font-black text-white leading-none tracking-wide">${o.color}</div>
+                                    </div>
+                                    <div class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-center shrink-0">
+                                        <div class="text-[10px] font-bold text-slate-500">المتبقي الحالي</div>
+                                        <div class="text-lg font-black ${val > 0 ? 'text-amber-700' : 'text-emerald-700'}">${val}</div>
+                                    </div>
+                                </div>
+                                ${val > 0 ? renderStepperControl(o.id, k, val) : `<div class="mt-2 text-xs font-extrabold text-emerald-700"><i class="fa-solid fa-circle-check"></i> مكتمل بالكامل</div>`}
+                            </div>`;
+                        }
+
+                        const isOpen = openStageBox === `${o.id}:${k}`;
+                        return `
+                        <div ${val > 0 ? `onclick="window.toggleAdminStage('${o.id}','${k}')"` : ''} class="${isOpen ? 'col-span-2 bg-amber-50 border-amber-400 ring-2 ring-amber-300 p-3' : (val > 0 ? 'bg-amber-50/70 border-amber-300 hover:border-amber-500 cursor-pointer p-2.5' : 'bg-slate-50 border-slate-200 p-2.5')} rounded-2xl border transition">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="${isOpen ? 'text-base' : 'text-xs'} font-extrabold text-slate-900 leading-tight">${STAGES[k].title}</div>
+                                    <div class="text-[10px] font-bold mt-0.5 ${val > 0 ? 'text-blue-700' : 'text-emerald-600'}">${val > 0 ? 'اضغط للتحديث' : '✓ منتهي'}</div>
+                                </div>
+                                <div class="px-2.5 py-1 rounded-xl bg-white border border-slate-300 text-center shrink-0">
+                                    <div class="text-[9px] font-bold text-slate-400">المتبقي الحالي</div>
+                                    <div class="text-sm font-black ${val > 0 ? 'text-slate-900' : 'text-slate-400'}">${val}</div>
+                                </div>
+                            </div>
+                            ${isOpen && canEdit && val > 0 ? renderStepperControl(o.id, k, val) : ''}
+                        </div>`;
+                    }).join('');
+
+                    const noteEditing = openNoteBox === o.id;
+                    const canNotes = hasPerm('notes_actions');
+
+                    return `
+                    <article class="rounded-3xl border-2 ${st.isDelayed ? 'card-delay-blink border-red-500 bg-red-50/20' : (st.done ? 'border-emerald-400 bg-emerald-50/20' : 'border-slate-200 bg-white')} shadow-sm overflow-hidden flex flex-col justify-between">
+                        <div>
+                            <div class="bg-gradient-to-l from-slate-950 via-blue-950 to-slate-950 text-white p-3.5 flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-black text-xs">ملف #${o.fileNo}</span>
+                                        <span class="px-2 py-0.5 rounded-lg bg-white/15 text-blue-100 font-bold text-xs">لون: ${o.color}</span>
+                                        ${st.isDelayed ? `<span class="px-2 py-0.5 rounded-lg bg-red-600 text-white font-black text-[11px] animate-pulse">تأخير ${st.daysOld} أيام!</span>` : ''}
+                                    </div>
+                                    <h3 class="text-base font-extrabold text-white">${o.clientName}</h3>
+                                </div>
+                                <div class="flex flex-col items-end gap-1 shrink-0">
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-black ${st.done ? 'bg-emerald-500 text-white' : 'bg-white text-slate-900'}">${st.pct}%</span>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${st.done ? 'bg-emerald-400/20 text-emerald-200' : 'bg-amber-400/20 text-amber-200'}">${st.done ? 'جاهز' : 'قيد التصنيع'}</span>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-3 divide-x divide-x-reverse divide-slate-200 bg-slate-100 border-b border-slate-200 text-center py-2">
+                                <div><div class="text-[10px] font-bold text-slate-500">إجمالي الأبواب</div><div class="text-sm font-black text-slate-900">${st.tot}</div></div>
+                                <div><div class="text-[10px] font-bold text-slate-500">فلات (Flat)</div><div class="text-sm font-black text-blue-800">${o.flatDoors}</div></div>
+                                <div><div class="text-[10px] font-bold text-slate-500">مولدينج U</div><div class="text-sm font-black text-indigo-800">${o.uDoors}</div></div>
+                            </div>
+
+                            <div class="p-3 grid grid-cols-2 gap-2">
+                                ${stagesHtml || `<div class="col-span-2 text-center text-xs text-slate-400 py-4 font-bold">لا توجد مراحل مخصصة</div>`}
+                            </div>
+                        </div>
+
+                        <div class="px-3 pb-3 space-y-2">
+                            <div class="rounded-2xl p-2.5 border ${st.isDelayed ? 'bg-red-100 border-red-400' : 'bg-slate-50 border-slate-200'}">
+                                ${noteEditing ? `
+                                    <div class="space-y-2">
+                                        <input type="text" id="note-inp-${o.id}" value="${(o.notes || '').replace(/"/g, '&quot;')}" placeholder="اكتب سبب التأخير أو الملاحظة..." class="w-full px-3 py-2 rounded-xl border border-blue-500 bg-white text-xs font-bold outline-none">
+                                        <div class="flex justify-end gap-1.5">
+                                            <button type="button" onclick="window.cancelNoteEditor()" class="px-3 py-1 rounded-lg bg-slate-200 text-xs font-bold">إلغاء</button>
+                                            <button type="button" onclick="window.saveNoteEditor('${o.id}')" class="px-3 py-1 rounded-lg bg-blue-700 text-white text-xs font-bold">حفظ الملاحظة</button>
+                                        </div>
+                                    </div>
+                                ` : `
+                                    <div ${canNotes ? `onclick="window.openNoteEditor('${o.id}')"` : ''} class="flex items-center justify-between gap-2 ${canNotes ? 'cursor-pointer' : ''}">
+                                        <div class="text-xs font-bold ${st.isDelayed ? 'text-red-800' : 'text-slate-700'}">
+                                            <i class="fa-solid fa-comment-dots ml-1"></i>
+                                            <span>${o.notes ? o.notes : (st.isDelayed ? 'مطلوب كتابة سبب التأخير!' : 'ملاحظات: اضغط لإضافة ملاحظة')}</span>
+                                        </div>
+                                        ${canNotes ? `<i class="fa-solid fa-pen text-[11px] text-slate-400"></i>` : ''}
+                                    </div>
+                                `}
+                            </div>
+
+                            ${canNotes ? `
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="window.handleDispatch('${o.id}','ajil')" class="py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs shadow-sm flex items-center justify-center gap-1">
+                                    <i class="fa-solid fa-bolt"></i><span>عاجل</span>
+                                </button>
+                                <button type="button" onclick="window.handleDispatch('${o.id}','tamm')" class="py-2 rounded-xl ${st.done ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-200 text-slate-500'} font-extrabold text-xs flex items-center justify-center gap-1">
+                                    <i class="fa-solid fa-check-double"></i><span>تم</span>
+                                </button>
+                            </div>` : ''}
+
+                            ${allowOrderMgmt ? `
+                            <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+                                <button type="button" onclick="window.editClientByFileNo('${o.fileNo}')" class="py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1">
+                                    <i class="fa-solid fa-pen-to-square"></i><span>تعديل</span>
+                                </button>
+                                <button type="button" onclick="window.deleteClientByFileNo('${o.fileNo}')" class="py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs flex items-center justify-center gap-1">
+                                    <i class="fa-solid fa-trash"></i><span>حذف</span>
+                                </button>
+                            </div>` : ''}
+                        </div>
+                    </article>`;
+                }).join('');
+
+                tbodyEl.innerHTML = list.map(o => {
+                    const st = calcOrderStats(o);
+                    return `
+                    <tr class="${st.done ? 'bg-emerald-50' : (st.isDelayed ? 'bg-red-50' : 'hover:bg-slate-50')}">
+                        <td class="py-2.5 px-2.5 font-black text-blue-800">${o.fileNo}</td>
+                        <td class="py-2.5 px-3 text-right font-bold">${o.clientName}</td>
+                        <td class="py-2.5 px-2">${o.color}</td>
+                        <td class="py-2.5 px-2">${o.flatDoors}</td>
+                        <td class="py-2.5 px-2">${o.uDoors}</td>
+                        ${STAGE_KEYS.map(k => `<td class="py-2.5 px-2 ${o[k] > 0 ? 'bg-amber-100 font-black text-slate-900' : 'text-slate-300'}">${o[k] || 0}</td>`).join('')}
+                        <td class="py-2.5 px-2 font-black">${st.pct}%</td>
+                        <td class="py-2.5 px-2 text-xs font-bold">${st.done ? 'جاهز' : 'قيد التصنيع'}</td>
+                        <td class="py-2.5 px-2">
+                            <div class="flex justify-center gap-1">
+                                <button type="button" onclick="window.handleDispatch('${o.id}','ajil')" class="px-2 py-1 rounded bg-amber-500 text-white text-xs font-bold">عاجل</button>
+                                <button type="button" onclick="window.handleDispatch('${o.id}','tamm')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs font-bold">تم</button>
+                            </div>
+                        </td>
+                        <td class="py-2.5 px-3 text-xs text-right">${o.notes || '-'}</td>
+                        <td class="py-2.5 px-2">
+                            ${allowOrderMgmt ? `
+                            <div class="flex justify-center gap-1">
+                                <button type="button" onclick="window.editClientByFileNo('${o.fileNo}')" class="px-2 py-1 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">تعديل</button>
+                                <button type="button" onclick="window.deleteClientByFileNo('${o.fileNo}')" class="px-2 py-1 rounded bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold">حذف</button>
+                            </div>` : '-'}
+                        </td>
+                    </tr>`;
+                }).join('');
+            };
+
+            function renderClients() {
+                const cards = document.getElementById('clients-cards');
+                const tbody = document.getElementById('clients-tbody');
+                const allowOrderMgmt = canManageOrders();
+
+                if (state.clients.length === 0) {
+                    cards.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 font-bold">لا يوجد عملاء</div>`;
+                    tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-slate-400">لا يوجد عملاء</td></tr>`;
+                    return;
+                }
+                cards.innerHTML = state.clients.map(c => {
+                    const tot = (Number(c.flatDoors) || 0) + (Number(c.uDoors) || 0);
+                    const active = state.production.some(o => o.fileNo === c.fileNo);
+                    return `
+                    <article class="rounded-3xl border-2 border-slate-200 bg-white shadow-sm overflow-hidden flex flex-col justify-between">
+                        <div>
+                            <div class="bg-slate-900 text-white p-3.5 flex items-start justify-between">
+                                <div>
+                                    <div class="flex gap-1.5 mb-1">
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-black text-xs">ملف #${c.fileNo}</span>
+                                        <span class="px-2 py-0.5 rounded-lg bg-white/15 text-xs font-bold">لون: ${c.color}</span>
+                                    </div>
+                                    <h3 class="text-base font-extrabold">${c.clientName}</h3>
+                                </div>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${active ? 'bg-amber-400/20 text-amber-200' : 'bg-slate-700 text-slate-200'}">${active ? 'قيد التصنيع' : 'مسجل'}</span>
+                            </div>
+                            <div class="grid grid-cols-3 divide-x divide-x-reverse divide-slate-200 bg-slate-100 text-center py-2.5 border-b border-slate-200">
+                                <div><div class="text-[10px] text-slate-500 font-bold">الإجمالي</div><div class="text-base font-black">${tot}</div></div>
+                                <div><div class="text-[10px] text-slate-500 font-bold">فلات</div><div class="text-base font-black text-blue-800">${c.flatDoors}</div></div>
+                                <div><div class="text-[10px] text-slate-500 font-bold">مولدينج U</div><div class="text-base font-black text-indigo-800">${c.uDoors}</div></div>
+                            </div>
+                            <div class="p-3 grid grid-cols-2 gap-2 text-xs font-bold">
+                                <div class="bg-slate-50 p-2.5 rounded-xl border flex justify-between"><span>الحلق:</span><span class="font-black">${tot * 2.5}</span></div>
+                                <div class="bg-slate-50 p-2.5 rounded-xl border flex justify-between"><span>البرواز:</span><span class="font-black">${tot * 5}</span></div>
+                            </div>
+                        </div>
+                        <div class="px-3 pb-3 space-y-2">
+                            ${active
+                                ? `<div class="w-full py-2 rounded-xl bg-amber-100 text-amber-900 text-center text-xs font-extrabold">موجود في خط التصنيع</div>`
+                                : `<button type="button" onclick="window.pushClientToProduction('${c.id}')" class="w-full py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold">إرسال للتصنيع ←</button>`}
+                            ${allowOrderMgmt ? `
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="window.openOrderModal('${c.id}')" class="py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-extrabold flex items-center justify-center gap-1">
+                                    <i class="fa-solid fa-pen-to-square"></i><span>تعديل</span>
+                                </button>
+                                <button type="button" onclick="window.deleteClient('${c.id}')" class="py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 text-xs font-extrabold flex items-center justify-center gap-1">
+                                    <i class="fa-solid fa-trash"></i><span>حذف</span>
+                                </button>
+                            </div>` : ''}
+                        </div>
+                    </article>`;
+                }).join('');
+
+                tbody.innerHTML = state.clients.map(c => {
+                    const tot = (Number(c.flatDoors) || 0) + (Number(c.uDoors) || 0);
+                    const active = state.production.some(o => o.fileNo === c.fileNo);
+                    return `<tr>
+                        <td class="py-3 px-3 font-black text-blue-800">${c.fileNo}</td>
+                        <td class="py-3 px-4 text-right font-bold">${c.clientName}</td>
+                        <td class="py-3 px-3">${c.color}</td><td class="py-3 px-3">${c.flatDoors}</td><td class="py-3 px-3">${c.uDoors}</td>
+                        <td class="py-3 px-3 font-black">${tot}</td><td class="py-3 px-3">${tot * 2.5}</td><td class="py-3 px-3">${tot * 5}</td>
+                        <td class="py-3 px-3">
+                            <div class="flex flex-wrap justify-center gap-1">
+                                ${active ? '<span class="px-2 py-1 rounded bg-amber-100 text-amber-800 text-xs font-bold">قيد التصنيع</span>' : `<button type="button" onclick="window.pushClientToProduction('${c.id}')" class="px-2.5 py-1 rounded-lg bg-blue-700 text-white text-xs font-bold">إرسال ←</button>`}
+                                ${allowOrderMgmt ? `
+                                    <button type="button" onclick="window.openOrderModal('${c.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-bold">تعديل</button>
+                                    <button type="button" onclick="window.deleteClient('${c.id}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold">حذف</button>
+                                ` : ''}
+                            </div>
+                        </td>
+                    </tr>`;
+                }).join('');
+            }
+
+            function renderReport() {
+                document.getElementById('report-subtitle').textContent = `تاريخ اليوم: ${todayStr()} (${dayNameAr()})`;
+                const sumCard = document.getElementById('report-summary-card');
+                const cards = document.getElementById('report-cards');
+                const tbody = document.getElementById('report-tbody');
+                const tfoot = document.getElementById('report-tfoot');
+
+                if (state.report.length === 0) {
+                    sumCard.innerHTML = '';
+                    cards.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 font-bold">لا توجد بيانات إنتاج اليوم</div>`;
+                    tbody.innerHTML = `<tr><td colspan="15" class="py-8 text-slate-400">لا توجد بيانات</td></tr>`;
+                    tfoot.innerHTML = '';
+                    return;
+                }
+                let sF = 0, sCU = 0, sSh = 0, sSa = 0, sTa = 0, sH = 0, sB = 0, sU = 0, sCh = 0;
+                state.report.forEach(r => {
+                    sF += +r.cutFlat || 0; sCU += +r.cutU || 0; sSh += +r.doneSharit || 0;
+                    sSa += +r.doneSanfara || 0; sTa += +r.doneTalbees || 0; sH += +r.doneHaluq || 0;
+                    sB += +r.doneBarwaz || 0; sU += +r.doneU || 0; sCh += +r.doneCheck || 0;
+                });
+
+                sumCard.innerHTML = `
+                <div class="rounded-2xl bg-gradient-to-l from-blue-950 to-slate-900 text-white p-3.5">
+                    <div class="text-xs font-extrabold text-amber-300 mb-2.5">الإجمالي الكلي للإنتاج اليومي (جميع الأقسام)</div>
+                    <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2 text-center">
+                        <div class="bg-white/10 rounded-xl p-2"><div class="text-[11px] text-blue-200">قص فلات</div><div class="text-lg font-black">${sF}</div></div>
+                        <div class="bg-white/10 rounded-xl p-2"><div class="text-[11px] text-blue-200">قص U</div><div class="text-lg font-black">${sCU}</div></div>
+                        <div class="bg-white/10 rounded-xl p-2"><div class="text-[11px] text-cyan-200">شريط</div><div class="text-lg font-black text-cyan-300">${sSh}</div></div>
+                        <div class="bg-white/10 rounded-xl p-2"><div class="text-[11px] text-cyan-200">صنفرة</div><div class="text-lg font-black text-cyan-300">${sSa}</div></div>
+                        <div class="bg-white/10 rounded-xl p-2"><div class="text-[11px] text-cyan-200">تلبيس أبواب</div><div class="text-lg font-black text-cyan-300">${sTa}</div></div>
+                        <div class="bg-white/10 rounded-xl p-2"><div class="text-[11px] text-indigo-200">الحلق</div><div class="text-lg font-black text-amber-300">${sH}</div></div>
+                        <div class="bg-white/10 rounded-xl p-2"><div class="text-[11px] text-indigo-200">البرواز</div><div class="text-lg font-black text-amber-300">${sB}</div></div>
+                        <div class="bg-white/10 rounded-xl p-2"><div class="text-[11px] text-emerald-200">مولدينج U</div><div class="text-lg font-black text-emerald-300">${sU}</div></div>
+                        <div class="bg-white/10 rounded-xl p-2"><div class="text-[11px] text-emerald-200">التشييك والتقفيل</div><div class="text-lg font-black text-emerald-300">${sCh}</div></div>
+                    </div>
+                </div>`;
+
+                cards.innerHTML = state.report.map((r, i) => `
+                <article class="rounded-3xl border-2 border-slate-200 bg-white shadow-sm overflow-hidden">
+                    <div class="bg-blue-950 text-white p-3.5 flex justify-between items-start">
+                        <div>
+                            <div class="flex gap-1.5 mb-1">
+                                <span class="px-2 py-0.5 rounded bg-white/15 text-xs">#${i + 1}</span>
+                                <span class="px-2.5 py-0.5 rounded bg-amber-400 text-slate-950 font-black text-xs">ملف #${r.fileNo}</span>
+                                <span class="px-2.5 py-0.5 rounded bg-slate-950 border border-amber-400 text-amber-300 font-black text-xs">لون: ${r.color}</span>
+                            </div>
+                            <h3 class="text-base font-extrabold">${r.clientName}</h3>
+                        </div>
+                        <div class="text-left text-xs"><div class="font-bold text-amber-300">${r.dayName}</div><div class="text-slate-300">${r.dateStr}</div></div>
+                    </div>
+                    <div class="p-3 grid grid-cols-3 gap-2 text-xs font-extrabold">
+                        <div class="bg-blue-50 p-2 rounded-xl border border-blue-200 flex flex-col items-center"><span class="text-[10px] text-slate-600">قص فلات</span><span class="text-blue-900 font-black text-sm">${r.cutFlat || 0}</span></div>
+                        <div class="bg-blue-50 p-2 rounded-xl border border-blue-200 flex flex-col items-center"><span class="text-[10px] text-slate-600">قص U</span><span class="text-blue-900 font-black text-sm">${r.cutU || 0}</span></div>
+                        <div class="bg-cyan-50 p-2 rounded-xl border border-cyan-200 flex flex-col items-center"><span class="text-[10px] text-slate-600">شريط</span><span class="text-cyan-900 font-black text-sm">${r.doneSharit || 0}</span></div>
+                        <div class="bg-cyan-50 p-2 rounded-xl border border-cyan-200 flex flex-col items-center"><span class="text-[10px] text-slate-600">صنفرة</span><span class="text-cyan-900 font-black text-sm">${r.doneSanfara || 0}</span></div>
+                        <div class="bg-cyan-50 p-2 rounded-xl border border-cyan-200 flex flex-col items-center"><span class="text-[10px] text-slate-600">تلبيس أبواب</span><span class="text-cyan-900 font-black text-sm">${r.doneTalbees || 0}</span></div>
+                        <div class="bg-indigo-50 p-2 rounded-xl border border-indigo-200 flex flex-col items-center"><span class="text-[10px] text-slate-600">الحلق</span><span class="text-indigo-900 font-black text-sm">${r.doneHaluq || 0}</span></div>
+                        <div class="bg-indigo-50 p-2 rounded-xl border border-indigo-200 flex flex-col items-center"><span class="text-[10px] text-slate-600">البرواز</span><span class="text-indigo-900 font-black text-sm">${r.doneBarwaz || 0}</span></div>
+                        <div class="bg-emerald-50 p-2 rounded-xl border border-emerald-200 flex flex-col items-center"><span class="text-[10px] text-slate-600">مولدينج U</span><span class="text-emerald-900 font-black text-sm">${r.doneU || 0}</span></div>
+                        <div class="bg-emerald-50 p-2 rounded-xl border border-emerald-200 flex flex-col items-center"><span class="text-[10px] text-slate-600">التشييك والتقفيل</span><span class="text-emerald-900 font-black text-sm">${r.doneCheck || 0}</span></div>
+                    </div>
+                </article>`).join('');
+
+                tbody.innerHTML = state.report.map((r, i) => `<tr>
+                    <td class="py-2.5 px-2">${i + 1}</td><td class="py-2.5 px-2.5 font-black text-blue-800">${r.fileNo}</td>
+                    <td class="py-2.5 px-3 text-right font-bold">${r.clientName}</td><td class="py-2.5 px-2 font-black">${r.color}</td>
+                    <td class="py-2.5 px-2 font-black">${r.cutFlat || 0}</td><td class="py-2.5 px-2 font-black">${r.cutU || 0}</td>
+                    <td class="py-2.5 px-2 font-black text-cyan-800">${r.doneSharit || 0}</td><td class="py-2.5 px-2 font-black text-cyan-800">${r.doneSanfara || 0}</td>
+                    <td class="py-2.5 px-2 font-black text-cyan-800">${r.doneTalbees || 0}</td><td class="py-2.5 px-2 font-black text-indigo-800">${r.doneHaluq || 0}</td>
+                    <td class="py-2.5 px-2 font-black text-indigo-800">${r.doneBarwaz || 0}</td><td class="py-2.5 px-2 font-black text-emerald-800">${r.doneU || 0}</td>
+                    <td class="py-2.5 px-2 font-black text-emerald-800">${r.doneCheck || 0}</td>
+                    <td class="py-2.5 px-2.5 text-xs">${r.dateStr}</td><td class="py-2.5 px-2.5 text-xs">${r.dayName}</td>
+                </tr>`).join('');
+                tfoot.innerHTML = `<tr><td colspan="4" class="py-2.5 px-4 text-right">الإجمالي</td><td>${sF}</td><td>${sCU}</td><td>${sSh}</td><td>${sSa}</td><td>${sTa}</td><td>${sH}</td><td>${sB}</td><td>${sU}</td><td>${sCh}</td><td colspan="2"></td></tr>`;
+            }
+
+            function renderWarehouse() {
+                const cards = document.getElementById('wh-cards');
+                const tbody = document.getElementById('wh-tbody');
+                if (state.warehouse.length === 0) {
+                    cards.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 font-bold">سجل المستودع فارغ حالياً</div>`;
+                    tbody.innerHTML = `<tr><td colspan="12" class="py-8 text-slate-400">سجل المستودع فارغ</td></tr>`;
+                    return;
+                }
+                cards.innerHTML = state.warehouse.map((w, i) => {
+                    const isAjil = String(w.type).includes('عاجل');
+                    return `
+                    <article class="rounded-3xl border-2 ${isAjil ? 'border-amber-300' : 'border-emerald-300'} bg-white shadow-sm overflow-hidden">
+                        <div class="bg-emerald-950 text-white p-3.5 flex justify-between items-start">
+                            <div>
+                                <div class="flex gap-1.5 mb-1">
+                                    <span class="px-2 py-0.5 rounded bg-white/15 text-xs">#${i + 1}</span>
+                                    <span class="px-2.5 py-0.5 rounded bg-amber-400 text-slate-950 font-black text-xs">ملف #${w.fileNo}</span>
+                                    <span class="px-2.5 py-0.5 rounded bg-white/15 text-xs">لون: ${w.color}</span>
+                                </div>
+                                <h3 class="text-base font-extrabold">${w.clientName}</h3>
+                            </div>
+                            <div class="text-left">
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${isAjil ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500 text-white'}">${w.type}</span>
+                                <div class="text-[11px] text-slate-300 mt-1">${w.dayName} • ${w.dateStr}</div>
+                            </div>
+                        </div>
+                        <div class="bg-emerald-50 px-3.5 py-2 flex justify-between items-center border-b border-emerald-200 text-xs font-extrabold">
+                            <span>إجمالي الأبواب المسلمة:</span><span class="text-base font-black text-emerald-900">${w.totalDoors}</span>
+                        </div>
+                        <div class="p-3 grid grid-cols-2 gap-2 text-xs font-bold">
+                            <div class="bg-slate-50 p-2 rounded-xl border flex justify-between"><span>فلات:</span><span class="font-black">${w.flatQty}</span></div>
+                            <div class="bg-slate-50 p-2 rounded-xl border flex justify-between"><span>مولدينج U:</span><span class="font-black">${w.uQty}</span></div>
+                            <div class="bg-slate-50 p-2 rounded-xl border flex justify-between"><span>الحلق:</span><span class="font-black">${w.haluq}</span></div>
+                            <div class="bg-slate-50 p-2 rounded-xl border flex justify-between"><span>البرواز:</span><span class="font-black">${w.barwaz}</span></div>
+                        </div>
+                    </article>`;
+                }).join('');
+
+                tbody.innerHTML = state.warehouse.map((w, i) => `<tr>
+                    <td class="py-2.5 px-2">${i + 1}</td><td class="py-2.5 px-3 font-black text-emerald-800">${w.fileNo}</td>
+                    <td class="py-2.5 px-4 text-right font-bold">${w.clientName}</td><td class="py-2.5 px-2">${w.color}</td>
+                    <td class="py-2.5 px-3">${w.flatQty}</td><td class="py-2.5 px-3">${w.uQty}</td>
+                    <td class="py-2.5 px-3">${w.haluq}</td><td class="py-2.5 px-3">${w.barwaz}</td>
+                    <td class="py-2.5 px-3 font-black bg-emerald-50">${w.totalDoors}</td>
+                    <td class="py-2.5 px-3 text-xs font-bold">${w.type}</td>
+                    <td class="py-2.5 px-3 text-xs">${w.dateStr}</td><td class="py-2.5 px-3 text-xs">${w.dayName}</td>
+                </tr>`).join('');
+            }
+
+            function renderUsers() {
+                const isAdminUser = Boolean(currentUser && (currentUser.isSuperAdmin === true || currentUser.isAdmin === true));
+                const usersSec = document.getElementById('sec-users');
+                const usersTabBtn = document.querySelector('[data-tab="users"]');
+                if (!isAdminUser) {
+                    if (usersSec) { usersSec.classList.add('hidden'); usersSec.style.display = 'none'; }
+                    if (usersTabBtn) { usersTabBtn.classList.add('hidden'); usersTabBtn.style.display = 'none'; }
+                    return;
+                }
+                const box = document.getElementById('usr-perms-box');
+                if (!box.innerHTML) {
+                    box.innerHTML = PERM_GROUPS.map(g => `
+                    <div>
+                        <div class="text-[11px] font-black text-blue-900 mb-1.5">${g.title}</div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            ${g.items.map(it => `
+                            <label class="flex items-center gap-1.5 bg-white p-2 rounded-xl border border-slate-200 text-xs font-bold cursor-pointer">
+                                <input type="checkbox" value="${it.key}" class="perm-chk w-4 h-4 rounded text-blue-600">
+                                <span>${it.label}</span>
+                            </label>`).join('')}
+                        </div>
+                    </div>`).join('');
+                }
+                const tbody = document.getElementById('usr-tbody');
+                tbody.innerHTML = state.users.map(u => `
+                <tr>
+                    <td class="py-2.5 px-3 text-right font-bold">${u.name}</td>
+                    <td class="py-2.5 px-2 font-mono text-xs">${u.username}</td>
+                    <td class="py-2.5 px-2 font-mono text-xs">${u.password}</td>
+                    <td class="py-2.5 px-3 text-right">
+                        <div class="flex flex-wrap gap-1">
+                            ${u.isSuperAdmin
+                                ? '<span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-[11px] font-bold">مدير عام (الكل)</span>'
+                                : (u.permissions || []).filter(p => p !== 'tab_users').map(p => `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">${PERM_LABELS[p] || p}</span>`).join('')}
+                        </div>
+                    </td>
+                    <td class="py-2.5 px-3">
+                        <div class="flex justify-center gap-1">
+                            <button type="button" onclick="window.editUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">تعديل</button>
+                            ${u.id !== 'u_admin' ? `<button type="button" onclick="window.deleteUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-red-100 text-red-700 text-xs font-bold">حذف</button>` : ''}
+                        </div>
+                    </td>
+                </tr>`).join('');
+            }
+
+            function renderAll() {
+                const activeCnt = state.production.filter(o => !calcOrderStats(o).done).length;
+                const readyCnt = state.production.filter(o => calcOrderStats(o).done).length;
+                const totDoors = state.production.reduce((s, o) => s + (Number(o.flatDoors) || 0) + (Number(o.uDoors) || 0), 0);
+
+                document.getElementById('cnt-production').textContent = state.production.length;
+                document.getElementById('cnt-clients').textContent = state.clients.length;
+                document.getElementById('cnt-warehouse').textContent = state.warehouse.length;
+                document.getElementById('kpi-active').textContent = activeCnt;
+                document.getElementById('kpi-doors').textContent = totDoors;
+                document.getElementById('kpi-ready').textContent = readyCnt;
+                document.getElementById('kpi-wh').textContent = state.warehouse.length;
+
+                window.renderProduction();
+                renderClients();
+                renderReport();
+                renderWarehouse();
+                renderUsers();
+            }
+        })();
+    </script>
+
+    <!-- ==================== OPTIONAL CLOUD SYNC (NON-BLOCKING) ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        let db = null;
+        let fbUser = null;
+        let appId = 'default-app-id';
+
+        window.__ajSyncDoc = async function (colName, item) {
+            if (db && fbUser && item && item.id) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', `aj_${colName}`, item.id), item);
+            }
+        };
+
+        window.__ajRemoveDoc = async function (colName, id) {
+            if (db && fbUser && id) {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `aj_${colName}`, id));
+            }
+        };
+
+        async function startCloudSync() {
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    const txt = document.getElementById('sync-text');
+                    if (txt) txt.textContent = 'وضع الحفظ المحلي التلقائي';
+                    return;
+                }
+                const cfg = JSON.parse(__firebase_config);
+                if (!cfg || !cfg.apiKey) return;
+                appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'default-app-id';
+
+                const app = initializeApp(cfg);
+                const auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    fbUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    fbUser = cred.user;
+                }
+
+                const initState = typeof window.__ajGetInitialState === 'function' ? window.__ajGetInitialState() : {};
+                const collections = ['users', 'clients', 'production', 'report', 'warehouse'];
+
+                collections.forEach(colName => {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', `aj_${colName}`);
+                    onSnapshot(colRef, snap => {
+                        if (!snap.empty) {
+                            const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                            if (typeof window.__ajApplyCloudSnapshot === 'function') {
+                                window.__ajApplyCloudSnapshot(colName, docs);
+                            }
+                        } else if (fbUser && Array.isArray(initState[colName])) {
+                            initState[colName].forEach(item => {
+                                setDoc(doc(db, 'artifacts', appId, 'public', 'data', `aj_${colName}`, item.id), item).catch(() => {});
+                            });
+                        }
+                    }, () => {});
+                });
+            } catch (e) {
+                const txt = document.getElementById('sync-text');
+                if (txt) txt.textContent = 'وضع الحفظ المحلي التلقائي';
+            }
+        }
+
+        startCloudSync();
+    </script>
+</body>
+</html>
