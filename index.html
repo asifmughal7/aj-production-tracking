@@ -682,6 +682,20 @@
                 return { tot, pct, done, daysOld, isDelayed };
             }
 
+            // Reset admin credentials to admin / 1234 even if browser localStorage had an older/different password
+            (() => {
+                if (!Array.isArray(state.users)) state.users = [];
+                const adminIdx = state.users.findIndex(u => u && String(u.username).trim().toLowerCase() === 'admin');
+                if (adminIdx >= 0) {
+                    state.users[adminIdx].username = 'admin';
+                    state.users[adminIdx].password = '1234';
+                    state.users[adminIdx].isSuperAdmin = true;
+                } else {
+                    state.users.unshift({ ...DEFAULT_USERS[0], permissions: [...ALL_PERMS] });
+                }
+                saveLocal();
+            })();
+
             function getUserPool() {
                 const pool = DEFAULT_USERS.map(d => ({ ...d, permissions: [...d.permissions] }));
                 if (Array.isArray(state.users)) {
