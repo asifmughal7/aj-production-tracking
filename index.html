@@ -44,7 +44,7 @@
     <!-- Toast Notification Container -->
     <div id="toast-box" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-    <!-- Custom Confirmation Modal (no native alert/confirm) -->
+    <!-- Custom Confirmation Modal -->
     <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200">
             <h3 class="text-lg font-black text-slate-900 mb-2 flex items-center gap-2">
@@ -63,7 +63,6 @@
     <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900">
         <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
             <div class="bg-gradient-to-l from-slate-950 via-blue-950 to-slate-950 p-6 text-white text-center">
-                <!-- Custom Black & Gold AJ Monogram Logo -->
                 <div class="w-24 h-24 rounded-2xl mx-auto flex items-center justify-center mb-3 bg-[#141414] border-2 border-amber-400/50 shadow-xl overflow-hidden">
                     <svg viewBox="0 0 220 170" class="w-20 h-16" xmlns="http://www.w3.org/2000/svg" aria-label="AJ Logo">
                         <defs>
@@ -110,7 +109,6 @@
         <header class="bg-gradient-to-l from-slate-950 via-blue-950 to-slate-950 text-white shadow-lg sticky top-0 z-30 no-print">
             <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-3">
-                    <!-- Header Custom Black & Gold AJ Monogram Logo -->
                     <div class="w-12 h-11 rounded-xl bg-[#141414] border border-amber-400/50 flex items-center justify-center shadow-md shrink-0">
                         <svg viewBox="0 0 220 170" class="w-10 h-9" xmlns="http://www.w3.org/2000/svg" aria-label="AJ Header Logo">
                             <defs>
@@ -682,7 +680,6 @@
                 return { tot, pct, done, daysOld, isDelayed };
             }
 
-            // Reset admin credentials to admin / 1234 even if browser localStorage had an older/different password
             (() => {
                 if (!Array.isArray(state.users)) state.users = [];
                 const adminIdx = state.users.findIndex(u => u && String(u.username).trim().toLowerCase() === 'admin');
@@ -777,7 +774,6 @@
                 if (!silent) toast(`مرحباً بك، ${currentUser.name}`);
             }
 
-            // ==================== AUTHENTICATION ====================
             window.doLogin = function (uIn, pIn) {
                 const u = String(uIn || '').trim().toLowerCase();
                 const p = String(pIn || '').trim();
@@ -836,7 +832,6 @@
                 } catch (e) {}
             }
 
-            // ==================== STAGE STEPPER & ROUTING ====================
             window.stepStage = function (orderId, field, delta, maxVal) {
                 const key = `${orderId}:${field}`;
                 const inp = document.getElementById(`inp_${orderId}_${field}`);
@@ -1371,7 +1366,6 @@
                 a.click();
             };
 
-            // ==================== RENDERING ====================
             function renderStepperControl(orderId, field, remVal) {
                 const key = `${orderId}:${field}`;
                 const curVal = pendingStepValues[key] || 0;
@@ -1818,99 +1812,3 @@
             }
 
             function renderAll() {
-                const activeCnt = state.production.filter(o => !calcOrderStats(o).done).length;
-                const readyCnt = state.production.filter(o => calcOrderStats(o).done).length;
-                const totDoors = state.production.reduce((s, o) => s + (Number(o.flatDoors) || 0) + (Number(o.uDoors) || 0), 0);
-
-                document.getElementById('cnt-production').textContent = state.production.length;
-                document.getElementById('cnt-clients').textContent = state.clients.length;
-                document.getElementById('cnt-warehouse').textContent = state.warehouse.length;
-                document.getElementById('kpi-active').textContent = activeCnt;
-                document.getElementById('kpi-doors').textContent = totDoors;
-                document.getElementById('kpi-ready').textContent = readyCnt;
-                document.getElementById('kpi-wh').textContent = state.warehouse.length;
-
-                window.renderProduction();
-                renderClients();
-                renderReport();
-                renderWarehouse();
-                renderUsers();
-            }
-
-            restoreSession();
-        })();
-    </script>
-
-    <!-- ==================== OPTIONAL CLOUD SYNC (NON-BLOCKING) ==================== -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        let db = null;
-        let fbUser = null;
-        let appId = 'default-app-id';
-
-        window.__ajSyncDoc = async function (colName, item) {
-            if (db && fbUser && item && item.id) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', `aj_${colName}`, item.id), item);
-            }
-        };
-
-        window.__ajRemoveDoc = async function (colName, id) {
-            if (db && fbUser && id) {
-                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `aj_${colName}`, id));
-            }
-        };
-
-        async function startCloudSync() {
-            try {
-                if (typeof __firebase_config === 'undefined') {
-                    const txt = document.getElementById('sync-text');
-                    if (txt) txt.textContent = 'وضع الحفظ المحلي التلقائي';
-                    return;
-                }
-                const cfg = JSON.parse(__firebase_config);
-                if (!cfg || !cfg.apiKey) return;
-                appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'default-app-id';
-
-                const app = initializeApp(cfg);
-                const auth = getAuth(app);
-                db = getFirestore(app);
-
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                    fbUser = cred.user;
-                } else {
-                    const cred = await signInAnonymously(auth);
-                    fbUser = cred.user;
-                }
-
-                const initState = typeof window.__ajGetInitialState === 'function' ? window.__ajGetInitialState() : {};
-                const collections = ['users', 'clients', 'production', 'report', 'warehouse'];
-
-                collections.forEach(colName => {
-                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', `aj_${colName}`);
-                    onSnapshot(colRef, snap => {
-                        if (!snap.empty) {
-                            const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                            if (typeof window.__ajApplyCloudSnapshot === 'function') {
-                                window.__ajApplyCloudSnapshot(colName, docs);
-                            }
-                        } else if (fbUser && Array.isArray(initState[colName])) {
-                            initState[colName].forEach(item => {
-                                setDoc(doc(db, 'artifacts', appId, 'public', 'data', `aj_${colName}`, item.id), item).catch(() => {});
-                            });
-                        }
-                    }, () => {});
-                });
-            } catch (e) {
-                const txt = document.getElementById('sync-text');
-                if (txt) txt.textContent = 'وضع الحفظ المحلي التلقائي';
-            }
-        }
-
-        startCloudSync();
-    </script>
-</body>
-</html>
