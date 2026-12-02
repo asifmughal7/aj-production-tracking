@@ -196,7 +196,7 @@
                     <div>
                         <p class="text-[11px] font-bold text-slate-500">قيد التصنيع</p>
                         <p id="kpi-active" class="text-xl sm:text-2xl font-black text-slate-900">0</p>
-                        <p class="text-[10px] font-bold text-blue-600 mt-0.5">اضغط للتفاصيل</p>
+                        <p id="kpi-sub-active" class="text-[10px] font-bold text-blue-600 mt-0.5">إجمالي الأبواب: 0</p>
                     </div>
                     <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-gears"></i></div>
                 </button>
@@ -205,7 +205,7 @@
                     <div>
                         <p class="text-[11px] font-bold text-slate-500">إجمالي الأبواب المتبقية</p>
                         <p id="kpi-doors" class="text-xl sm:text-2xl font-black text-amber-600">0</p>
-                        <p class="text-[10px] font-bold text-amber-600 mt-0.5">اضغط للتفاصيل</p>
+                        <p id="kpi-sub-doors" class="text-[10px] font-bold text-amber-700 mt-0.5">إجمالي الأبواب: 0</p>
                     </div>
                     <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-door-closed"></i></div>
                 </button>
@@ -214,7 +214,7 @@
                     <div>
                         <p class="text-[11px] font-bold text-slate-500">طلبات جاهزة (100%)</p>
                         <p id="kpi-ready" class="text-xl sm:text-2xl font-black text-emerald-600">0</p>
-                        <p class="text-[10px] font-bold text-emerald-600 mt-0.5">اضغط للتفاصيل</p>
+                        <p id="kpi-sub-ready" class="text-[10px] font-bold text-emerald-700 mt-0.5">إجمالي الأبواب: 0</p>
                     </div>
                     <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-circle-check"></i></div>
                 </button>
@@ -223,7 +223,7 @@
                     <div>
                         <p class="text-[11px] font-bold text-slate-500">دفعات المستودع</p>
                         <p id="kpi-wh" class="text-xl sm:text-2xl font-black text-red-600">0</p>
-                        <p class="text-[10px] font-bold text-red-600 mt-0.5">اضغط للتفاصيل</p>
+                        <p id="kpi-sub-wh" class="text-[10px] font-bold text-red-600 mt-0.5">إجمالي الأبواب: 0</p>
                     </div>
                     <div class="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-truck-ramp-box"></i></div>
                 </button>
@@ -232,7 +232,7 @@
                     <div>
                         <p class="text-[11px] font-bold text-amber-300">هدف الشهر (بعد التلبيس)</p>
                         <p id="kpi-monthly" class="text-xl sm:text-2xl font-black text-white">0</p>
-                        <p class="text-[10px] font-bold text-emerald-300 mt-0.5">بونص الأبواب الملبسة • اضغط</p>
+                        <p id="kpi-sub-monthly" class="text-[10px] font-bold text-emerald-300 mt-0.5">إجمالي الأبواب: 0</p>
                     </div>
                     <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-award"></i></div>
                 </button>
@@ -296,6 +296,30 @@
                             <tbody id="prod-tbody" class="text-sm divide-y divide-slate-200 font-semibold"></tbody>
                         </table>
                     </div>
+                </div>
+
+                <!-- Live Ready Doors & Completed Orders Strip Below Production -->
+                <div id="prod-ready-strip" class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-black">
+                                <i class="fa-solid fa-door-open"></i>
+                            </span>
+                            <div>
+                                <h3 class="text-sm sm:text-base font-black text-slate-900">الأبواب الجاهزة والطلبات المكتملة (100%)</h3>
+                                <p class="text-[11px] font-bold text-slate-500">يتم تحديث الأبواب الجاهزة تلقائياً ومع اكتمال العميل يظهر في طلبات جاهزة ويدخل المستودع عند الضغط على «تم»</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs font-black">
+                            <span class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">
+                                أبواب جاهزة: <span id="strip-ready-doors">0</span>
+                            </span>
+                            <span class="px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800">
+                                طلبات جاهزة: <span id="strip-ready-orders">0</span>
+                            </span>
+                        </div>
+                    </div>
+                    <div id="prod-ready-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
                 </div>
             </section>
 
@@ -409,7 +433,6 @@
 
             <!-- SETTINGS & USERS TAB -->
             <section id="sec-users" class="hidden space-y-4">
-                <!-- Settings: Delete Only for Warehouse & Under Production + Monthly Target -->
                 <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
                         <div>
@@ -421,7 +444,7 @@
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="px-3 py-1.5 rounded-xl bg-indigo-950 text-white text-xs font-black">
-                                هدف الشهر (بونص): <span id="usr-monthly-val" class="text-emerald-300">0</span> باب
+                                هدف الشهر (بعد التلبيس): <span id="usr-monthly-val" class="text-emerald-300">0</span> باب
                             </span>
                             <button type="button" onclick="window.resetMonthlyTarget()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs flex items-center gap-1.5">
                                 <i class="fa-solid fa-rotate-left"></i><span>تصفير عداد الشهر</span>
@@ -430,7 +453,6 @@
                     </div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <!-- Delete items under production -->
                         <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
                             <div class="flex items-center justify-between">
                                 <h4 class="text-sm font-black text-slate-900 flex items-center gap-2">
@@ -442,7 +464,6 @@
                             <div id="cfg-prod-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
                         </div>
 
-                        <!-- Delete items in warehouse -->
                         <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
                             <div class="flex items-center justify-between">
                                 <h4 class="text-sm font-black text-slate-900 flex items-center gap-2">
@@ -631,8 +652,8 @@
                 };
             }
 
-            const STORAGE_KEY = 'aj_prod_tracking_v10';
-            const SESSION_KEY = 'aj_prod_session_v10';
+            const STORAGE_KEY = 'aj_prod_tracking_v11';
+            const SESSION_KEY = 'aj_prod_session_v11';
 
             let state = (() => {
                 try {
@@ -727,14 +748,14 @@
                 return (Number(o.flatDoors) || 0) + (Number(o.uDoors) || 0);
             }
 
-            function getTalbeesFinishedDoorsCount(o) {
+            function getReadyDoorsForOrder(o) {
                 const tot = getOrderTotalDoors(o);
                 if (tot <= 0) return 0;
                 const counted = Number(o.talbeesCounted) || 0;
                 return Math.max(0, Math.min(tot, Number(counted.toFixed(2))));
             }
 
-            async function syncReadyBonusCounter() {
+            async function syncReadyCounter() {
                 await syncDoc('settings', {
                     id: 'monthly_config',
                     readyBonusDoors: Number(state.readyBonusDoors) || 0,
@@ -742,7 +763,7 @@
                 });
             }
 
-            async function addDoorsToMonthlyBonus(o, doorsToAdd) {
+            async function addDoorsToReadyCounter(o, doorsToAdd) {
                 const tot = getOrderTotalDoors(o);
                 const prevCounted = Number(o.talbeesCounted) || 0;
                 const allowedAdd = Math.max(0, Math.min(Number(doorsToAdd) || 0, Number((tot - prevCounted).toFixed(2))));
@@ -750,10 +771,9 @@
 
                 o.talbeesCounted = Number((prevCounted + allowedAdd).toFixed(2));
                 state.readyBonusDoors = Number(((Number(state.readyBonusDoors) || 0) + allowedAdd).toFixed(2));
-                await Promise.all([syncDoc('production', o), syncReadyBonusCounter()]);
+                await Promise.all([syncDoc('production', o), syncReadyCounter()]);
             }
 
-            // Delete-only actions inside Settings (#sec-users)
             window.settingsDeleteProduction = async function (orderId) {
                 if (!currentUser || !currentUser.isSuperAdmin) return;
                 const o = state.production.find(x => x.id === orderId);
@@ -865,7 +885,13 @@
                 return { tot, pct, done, daysOld, isDelayed };
             }
 
-            function getMonthlyBonusDoorsTotal() {
+            function getTotalDoorsCount() {
+                const prodDoors = state.production.reduce((s, o) => s + getOrderTotalDoors(o), 0);
+                const whDoors = state.warehouse.reduce((s, w) => s + (Number(w.totalDoors) || ((Number(w.flatQty) || 0) + (Number(w.uQty) || 0))), 0);
+                return prodDoors + whDoors;
+            }
+
+            function getReadyDoorsTotal() {
                 return Number(state.readyBonusDoors) || 0;
             }
 
@@ -1005,7 +1031,7 @@
                                 <div class="text-xs font-bold text-slate-500">اللون: ${o.color}</div>
                             </div>
                             <div class="text-left text-xs font-extrabold">
-                                <span class="text-slate-900 font-black">${(Number(o.flatDoors) || 0) + (Number(o.uDoors) || 0)} باب</span>
+                                <span class="text-slate-900 font-black">${getOrderTotalDoors(o)} باب</span>
                                 <div class="text-[11px] text-slate-500">فلات: ${o.flatDoors || 0} | U: ${o.uDoors || 0}</div>
                             </div>
                         </div>`).join('') || '<p class="text-center text-slate-500 py-4 font-bold">لا توجد أبواب</p>');
@@ -1016,7 +1042,7 @@
                         <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
                             <div>
                                 <div class="font-black text-emerald-950">#${o.fileNo} - ${o.clientName}</div>
-                                <div class="text-xs font-bold text-emerald-800">اللون: ${o.color} | الإجمالي: ${(Number(o.flatDoors) || 0) + (Number(o.uDoors) || 0)} باب</div>
+                                <div class="text-xs font-bold text-emerald-800">اللون: ${o.color} | الإجمالي: ${getOrderTotalDoors(o)} باب</div>
                             </div>
                             <span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black">جاهز 100%</span>
                         </div>`).join('') || '<p class="text-center text-slate-500 py-6 font-bold">لا توجد طلبات جاهزة 100% حالياً</p>';
@@ -1031,25 +1057,25 @@
                             <span class="px-2.5 py-1 rounded-xl text-xs font-black ${String(w.type).includes('عاجل') ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${w.totalDoors || 0} باب</span>
                         </div>`).join('') || '<p class="text-center text-slate-500 py-6 font-bold">المستودع فارغ حالياً</p>';
                 } else if (type === 'monthly') {
-                    const mTotal = getMonthlyBonusDoorsTotal();
-                    const activeTalbeesBreakdown = state.production
-                        .map(o => ({ o, fin: getTalbeesFinishedDoorsCount(o) }))
+                    const mTotal = getReadyDoorsTotal();
+                    const activeReadyBreakdown = state.production
+                        .map(o => ({ o, fin: getReadyDoorsForOrder(o) }))
                         .filter(x => x.fin > 0);
-                    titleEl.textContent = `هدف الشهر (الأبواب الملبسة): ${mTotal} باب`;
+                    titleEl.textContent = `هدف الشهر (الأبواب الجاهزة): ${mTotal} باب`;
                     bodyEl.innerHTML = `
                         <div class="p-3 rounded-2xl bg-indigo-950 text-white flex items-center justify-between mb-2">
-                            <span class="text-xs font-bold text-emerald-300">إجمالي الأبواب التي أتمت التلبيس (بونص الشهر)</span>
+                            <span class="text-xs font-bold text-emerald-300">إجمالي الأبواب الجاهزة للشهر</span>
                             <span class="text-xl font-black text-emerald-300">${mTotal} باب</span>
                         </div>
-                        <div class="text-xs font-extrabold text-slate-500 mb-1">الأبواب المحتسبة في الطلبات الحالية:</div>
-                    ` + (activeTalbeesBreakdown.map(({ o, fin }) => `
+                        <div class="text-xs font-extrabold text-slate-500 mb-1">الأبواب الجاهزة المحتسبة في الطلبات:</div>
+                    ` + (activeReadyBreakdown.map(({ o, fin }) => `
                         <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
                             <div>
                                 <div class="font-black text-emerald-950">#${o.fileNo} - ${o.clientName}</div>
                                 <div class="text-xs font-bold text-emerald-700">اللون: ${o.color} | إجمالي الطلب: ${getOrderTotalDoors(o)} باب</div>
                             </div>
-                            <span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black">ملبس: ${fin} باب</span>
-                        </div>`).join('') || '<p class="text-center text-slate-500 py-4 font-bold">يتم إضافة كل باب للبونص فور إتمام التلبيس أو التجهيز 100%</p>');
+                            <span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black">جاهز: ${fin} باب</span>
+                        </div>`).join('') || '<p class="text-center text-slate-500 py-4 font-bold">يتم إضافة كل باب جاهز تلقائياً أثناء التجهيز</p>');
                 }
 
                 document.getElementById('kpi-modal').classList.remove('hidden');
@@ -1057,16 +1083,15 @@
 
             window.resetMonthlyTarget = async function () {
                 if (!currentUser || !currentUser.isSuperAdmin) return;
-                if (!(await askConfirm('هل تريد تصفير عداد الأبواب الملبسة الشهري للبدء بشهر جديد؟'))) return;
+                if (!(await askConfirm('هل تريد تصفير عداد الأبواب الجاهزة الشهري للبدء بشهر جديد؟'))) return;
                 state.readyBonusDoors = 0;
                 state.monthlyResetAt = Date.now();
                 saveLocal();
                 renderAll();
                 toast('تم تصفير عداد الإنتاج الشهري بنجاح');
-                await syncReadyBonusCounter();
+                await syncReadyCounter();
             };
 
-            // One-click complete all stages for a customer card
             window.completeAllOrderStages = async function (orderId) {
                 const o = state.production.find(x => x.id === orderId);
                 if (!o) return;
@@ -1079,7 +1104,7 @@
                     toast('هذا الطلب جاهز ومحتسب بالكامل بالفعل', 'warn');
                     return;
                 }
-                if (!(await askConfirm(`تجهيز كامل الطلب #${o.fileNo} (${o.clientName}) بنسبة 100% وإضافة المتبقي (${remainingUnaccountedDoors} باب) للبونص؟`))) return;
+                if (!(await askConfirm(`تجهيز كامل الطلب #${o.fileNo} (${o.clientName}) بنسبة 100% وإضافة المتبقي (${remainingUnaccountedDoors} باب) للجاهز؟`))) return;
 
                 const dStr = todayStr();
                 const cleanFile = String(o.fileNo).trim();
@@ -1129,9 +1154,9 @@
                 ]);
 
                 openStageBox = null;
-                await addDoorsToMonthlyBonus(o, remainingUnaccountedDoors);
+                await addDoorsToReadyCounter(o, remainingUnaccountedDoors);
                 renderAll();
-                toast(`تم تجهيز ملف #${o.fileNo} (100%) وإضافة ${remainingUnaccountedDoors} باب للبونص`);
+                toast(`تم تجهيز ملف #${o.fileNo} (100%) وإضافة ${remainingUnaccountedDoors} باب`);
                 await Promise.all([
                     syncDoc('production', o),
                     syncDoc('report', rep),
@@ -1246,7 +1271,7 @@
                 openStageBox = null;
 
                 if (field === 'remJ') {
-                    await addDoorsToMonthlyBonus(o, qty);
+                    await addDoorsToReadyCounter(o, qty);
                 } else {
                     await syncDoc('production', o);
                 }
@@ -1312,7 +1337,7 @@
                     state.production = state.production.filter(x => x.id !== orderId);
                     renderAll();
                     toast('تم إغلاق الطلب ونقله للمستودع بنجاح');
-                    await Promise.all([syncDoc('warehouse', whItem), syncReadyBonusCounter(), removeDoc('production', orderId)]);
+                    await Promise.all([syncDoc('warehouse', whItem), syncReadyCounter(), removeDoc('production', orderId)]);
                 }
             };
 
@@ -1691,6 +1716,34 @@
                 </div>`;
             }
 
+            function renderReadyStrip() {
+                const readyOrders = state.production.filter(o => calcOrderStats(o).done);
+                const totalReadyDoors = getReadyDoorsTotal();
+
+                const doorsEl = document.getElementById('strip-ready-doors');
+                const ordersEl = document.getElementById('strip-ready-orders');
+                const listEl = document.getElementById('prod-ready-list');
+                if (!doorsEl || !ordersEl || !listEl) return;
+
+                doorsEl.textContent = totalReadyDoors;
+                ordersEl.textContent = readyOrders.length;
+
+                const isAdminUser = Boolean(currentUser && currentUser.isSuperAdmin);
+                const canNotesActions = isAdminUser || hasPerm('notes_actions');
+
+                listEl.innerHTML = readyOrders.map(o => `
+                    <div class="rounded-2xl border-2 border-emerald-300 bg-emerald-50/70 p-3 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-sm font-black text-emerald-950">#${o.fileNo} - ${o.clientName}</div>
+                            <div class="text-xs font-extrabold text-emerald-800">اللون: ${o.color} | الأبواب: ${getOrderTotalDoors(o)} باب | جاهز 100%</div>
+                        </div>
+                        ${canNotesActions ? `
+                            <button type="button" onclick="window.handleDispatch('${o.id}','tamm')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow shrink-0">
+                                تم (نقل للمستودع)
+                            </button>` : ''}
+                    </div>`).join('') || '<div class="col-span-full text-center text-xs font-bold text-slate-500 py-3">لا توجد طلبات مكتملة 100% بانتظار النقل إلى المستودع حالياً</div>';
+            }
+
             window.renderProduction = function () {
                 const q = (document.getElementById('prod-search').value || '').trim().toLowerCase();
                 const flt = document.getElementById('prod-filter').value;
@@ -1711,7 +1764,7 @@
 
                 cardsEl.innerHTML = list.map(o => {
                     const st = calcOrderStats(o);
-                    const talbeesDone = getTalbeesFinishedDoorsCount(o);
+                    const readyDoors = getReadyDoorsForOrder(o);
                     const allowedTiles = STAGE_KEYS.filter(k => isAdminUser || hasPerm(k));
                     const tilesHtml = allowedTiles.map(field => {
                         const val = Number(o[field]) || 0;
@@ -1766,7 +1819,7 @@
                                         اللون: ${o.color}
                                     </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-emerald-500 text-white text-xs font-black shadow-sm">
-                                        ملبس (بونص): ${talbeesDone}
+                                        جاهز: ${readyDoors} / ${getOrderTotalDoors(o)}
                                     </span>
                                 </div>
                                 <h3 class="text-base sm:text-lg font-black text-slate-900">${o.clientName}</h3>
@@ -1811,6 +1864,8 @@
                         </td>
                     </tr>`;
                 }).join('');
+
+                renderReadyStrip();
             };
 
             function renderClients() {
@@ -1968,7 +2023,7 @@
             }
 
             function renderUsers() {
-                const monthlyTotal = getMonthlyBonusDoorsTotal();
+                const monthlyTotal = getReadyDoorsTotal();
                 const mValEl = document.getElementById('usr-monthly-val');
                 if (mValEl) mValEl.textContent = monthlyTotal;
 
@@ -2012,16 +2067,24 @@
 
             function updateKPIs() {
                 const activeCount = state.production.length;
-                const totalDoors = state.production.reduce((s, o) => s + (Number(o.flatDoors) || 0) + (Number(o.uDoors) || 0), 0);
+                const remainingDoors = state.production.reduce((s, o) => s + getOrderTotalDoors(o), 0);
+                const totalDoors = getTotalDoorsCount();
                 const readyCount = state.production.filter(o => calcOrderStats(o).done).length;
                 const whCount = state.warehouse.length;
-                const monthlyDoors = getMonthlyBonusDoorsTotal();
+                const readyDoorsTotal = getReadyDoorsTotal();
 
                 document.getElementById('kpi-active').textContent = activeCount;
-                document.getElementById('kpi-doors').textContent = totalDoors;
+                document.getElementById('kpi-doors').textContent = remainingDoors;
                 document.getElementById('kpi-ready').textContent = readyCount;
                 document.getElementById('kpi-wh').textContent = whCount;
-                document.getElementById('kpi-monthly').textContent = monthlyDoors;
+                document.getElementById('kpi-monthly').textContent = readyDoorsTotal;
+
+                const subText = `إجمالي الأبواب: ${totalDoors}`;
+                document.getElementById('kpi-sub-active').textContent = subText;
+                document.getElementById('kpi-sub-doors').textContent = subText;
+                document.getElementById('kpi-sub-ready').textContent = subText;
+                document.getElementById('kpi-sub-wh').textContent = subText;
+                document.getElementById('kpi-sub-monthly').textContent = `الأبواب الجاهزة: ${readyDoorsTotal} / ${totalDoors}`;
 
                 document.getElementById('cnt-production').textContent = activeCount;
                 document.getElementById('cnt-clients').textContent = state.clients.length;
