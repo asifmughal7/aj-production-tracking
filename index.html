@@ -34,8 +34,49 @@
             animation: delayPulse 1.2s infinite ease-in-out;
         }
         @media print {
+            @page {
+                size: A4 landscape;
+                margin: 10mm;
+            }
             .no-print { display: none !important; }
-            body { background: #ffffff !important; }
+            body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                color: #000000 !important;
+            }
+            main {
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+            }
+            #sec-report > div {
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+            }
+            .print-hide-col {
+                display: none !important;
+            }
+            .table-scroll, .overflow-x-auto {
+                overflow: visible !important;
+            }
+            table {
+                min-width: 100% !important;
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-size: 11px !important;
+            }
+            th, td {
+                border: 1px solid #cbd5e1 !important;
+                padding: 5px 4px !important;
+            }
+            thead tr {
+                background: #0f172a !important;
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
         }
     </style>
 </head>
@@ -238,7 +279,7 @@
                 </button>
             </section>
 
-            <section id="sec-production" class="space-y-3.5">
+            <section id="sec-production" class="space-y-3.5 no-print">
                 <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <div id="prod-admin-actions" class="flex flex-wrap items-center gap-2">
                         <button type="button" onclick="window.openOrderModal()" class="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs sm:text-sm shadow-sm flex items-center gap-2">
@@ -323,7 +364,7 @@
                 </div>
             </section>
 
-            <section id="sec-clients" class="hidden space-y-4">
+            <section id="sec-clients" class="hidden space-y-4 no-print">
                 <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
                     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                         <div><h2 class="text-lg font-extrabold text-slate-900">قاعدة بيانات العملاء</h2></div>
@@ -366,7 +407,7 @@
                                 <button type="button" data-layout="report:table" onclick="window.setLayout('report','table')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 flex items-center gap-1"><i class="fa-solid fa-table"></i><span>جدول</span></button>
                             </div>
                             <button type="button" onclick="window.exportCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center gap-1.5"><i class="fa-solid fa-file-excel"></i><span>CSV</span></button>
-                            <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs flex items-center gap-1.5"><i class="fa-solid fa-print"></i><span>طباعة</span></button>
+                            <button type="button" onclick="window.printReport()" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs flex items-center gap-1.5"><i class="fa-solid fa-print"></i><span>طباعة</span></button>
                         </div>
                     </div>
                     <div id="report-cards-wrap" class="space-y-4">
@@ -377,12 +418,21 @@
                         <table class="w-full text-center border-collapse min-w-[1120px]">
                             <thead>
                                 <tr class="bg-blue-950 text-white text-xs font-bold">
-                                    <th class="py-3 px-2">م</th><th class="py-3 px-2.5">رقم الملف</th><th class="py-3 px-3 text-right">اسم العميل</th><th class="py-3 px-2">اللون</th>
-                                    <th class="py-3 px-2 bg-blue-900">قص فلات</th><th class="py-3 px-2 bg-blue-900">قص U</th>
-                                    <th class="py-3 px-2 bg-cyan-900">شريط</th><th class="py-3 px-2 bg-cyan-900">صنفرة</th><th class="py-3 px-2 bg-cyan-900">تلبيس أبواب</th>
-                                    <th class="py-3 px-2 bg-indigo-900">الحلق</th><th class="py-3 px-2 bg-indigo-900">البرواز</th>
-                                    <th class="py-3 px-2 bg-emerald-900">مولدينج U</th><th class="py-3 px-2 bg-emerald-900">التشييك والتقفيل</th>
-                                    <th class="py-3 px-2.5">التاريخ</th><th class="py-3 px-2.5">اليوم</th>
+                                    <th class="py-3 px-2">م</th>
+                                    <th class="py-3 px-2.5">رقم الملف</th>
+                                    <th class="py-3 px-3 text-right">اسم العميل</th>
+                                    <th class="py-3 px-2 print-hide-col">اللون</th>
+                                    <th class="py-3 px-2 bg-blue-900">قص فلات</th>
+                                    <th class="py-3 px-2 bg-blue-900">قص U</th>
+                                    <th class="py-3 px-2 bg-cyan-900">شريط</th>
+                                    <th class="py-3 px-2 bg-cyan-900">صنفرة</th>
+                                    <th class="py-3 px-2 bg-cyan-900">تلبيس أبواب</th>
+                                    <th class="py-3 px-2 bg-indigo-900">الحلق</th>
+                                    <th class="py-3 px-2 bg-indigo-900">البرواز</th>
+                                    <th class="py-3 px-2 bg-emerald-900">مولدينج U</th>
+                                    <th class="py-3 px-2 bg-emerald-900">التشييك والتقفيل</th>
+                                    <th class="py-3 px-2.5 print-hide-col">التاريخ</th>
+                                    <th class="py-3 px-2.5 print-hide-col">اليوم</th>
                                 </tr>
                             </thead>
                             <tbody id="report-tbody" class="divide-y divide-slate-200 text-sm font-semibold"></tbody>
@@ -403,7 +453,7 @@
                 </div>
             </section>
 
-            <section id="sec-warehouse" class="hidden space-y-4">
+            <section id="sec-warehouse" class="hidden space-y-4 no-print">
                 <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
                     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                         <div><h2 class="text-lg font-extrabold text-slate-900">سجل المستودع والتسليمات</h2></div>
@@ -432,7 +482,7 @@
             </section>
 
             <!-- SETTINGS & USERS TAB -->
-            <section id="sec-users" class="hidden space-y-4">
+            <section id="sec-users" class="hidden space-y-4 no-print">
                 <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
                         <div>
@@ -841,6 +891,18 @@
                 state.readyBonusDoors = Number(((Number(state.readyBonusDoors) || 0) + allowedAdd).toFixed(2));
                 await Promise.all([syncDoc('production', o), syncReadyCounter()]);
             }
+
+            window.printReport = function () {
+                const prevTitle = document.title;
+                document.title = ' ';
+                window.setLayout('report', 'table');
+                setTimeout(() => {
+                    window.print();
+                    setTimeout(() => {
+                        document.title = prevTitle;
+                    }, 300);
+                }, 100);
+            };
 
             window.resetReportRecords = async function () {
                 if (!currentUser || !currentUser.isSuperAdmin) return;
@@ -2053,7 +2115,7 @@
 
                 document.getElementById('report-cards').innerHTML = cleanReport.map(r => `
                     <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2 text-xs">
-                        <div class="flex justify-between font-black"><span>#${r.fileNo} - ${r.clientName} (اللون: ${r.color})</span><span class="text-slate-500">${r.dateStr}</span></div>
+                        <div class="flex justify-between font-black"><span>#${r.fileNo} - ${r.clientName}</span><span class="text-slate-500">${r.dateStr}</span></div>
                         <div class="grid grid-cols-3 gap-1.5 bg-slate-50 p-2 rounded-xl font-bold">
                             <div>فلات: ${r.cutFlat || 0}</div><div>U: ${r.cutU || 0}</div><div>شريط: ${r.doneSharit || 0}</div>
                             <div>صنفرة: ${r.doneSanfara || 0}</div><div>تلبيس: ${r.doneTalbees || 0}</div><div>حلق: ${r.doneHaluq || 0}</div>
@@ -2063,21 +2125,30 @@
 
                 document.getElementById('report-tbody').innerHTML = cleanReport.map((r, i) => `
                     <tr>
-                        <td class="py-2 px-2">${i + 1}</td><td class="py-2 px-2.5 font-black">#${r.fileNo}</td>
-                        <td class="py-2 px-3 text-right font-extrabold">${r.clientName}</td><td class="py-2 px-2 font-black">${r.color}</td>
-                        <td class="py-2 px-2">${r.cutFlat || 0}</td><td class="py-2 px-2">${r.cutU || 0}</td>
-                        <td class="py-2 px-2">${r.doneSharit || 0}</td><td class="py-2 px-2">${r.doneSanfara || 0}</td><td class="py-2 px-2">${r.doneTalbees || 0}</td>
-                        <td class="py-2 px-2">${r.doneHaluq || 0}</td><td class="py-2 px-2">${r.doneBarwaz || 0}</td>
-                        <td class="py-2 px-2">${r.doneU || 0}</td><td class="py-2 px-2">${r.doneCheck || 0}</td>
-                        <td class="py-2 px-2.5">${r.dateStr}</td><td class="py-2 px-2.5">${r.dayName}</td>
+                        <td class="py-2 px-2">${i + 1}</td>
+                        <td class="py-2 px-2.5 font-black">#${r.fileNo}</td>
+                        <td class="py-2 px-3 text-right font-extrabold">${r.clientName}</td>
+                        <td class="py-2 px-2 font-black print-hide-col">${r.color}</td>
+                        <td class="py-2 px-2">${r.cutFlat || 0}</td>
+                        <td class="py-2 px-2">${r.cutU || 0}</td>
+                        <td class="py-2 px-2">${r.doneSharit || 0}</td>
+                        <td class="py-2 px-2">${r.doneSanfara || 0}</td>
+                        <td class="py-2 px-2">${r.doneTalbees || 0}</td>
+                        <td class="py-2 px-2">${r.doneHaluq || 0}</td>
+                        <td class="py-2 px-2">${r.doneBarwaz || 0}</td>
+                        <td class="py-2 px-2">${r.doneU || 0}</td>
+                        <td class="py-2 px-2">${r.doneCheck || 0}</td>
+                        <td class="py-2 px-2.5 print-hide-col">${r.dateStr}</td>
+                        <td class="py-2 px-2.5 print-hide-col">${r.dayName}</td>
                     </tr>`).join('');
 
                 document.getElementById('report-tfoot').innerHTML = `
                     <tr>
-                        <td colspan="4" class="py-2.5 px-3 text-right">الإجمالي</td>
+                        <td colspan="3" class="py-2.5 px-3 text-right">الإجمالي</td>
+                        <td class="print-hide-col"></td>
                         <td>${sum.cutFlat}</td><td>${sum.cutU}</td><td>${sum.doneSharit}</td><td>${sum.doneSanfara}</td><td>${sum.doneTalbees}</td>
                         <td>${sum.doneHaluq}</td><td>${sum.doneBarwaz}</td><td>${sum.doneU}</td><td>${sum.doneCheck}</td>
-                        <td colspan="2"></td>
+                        <td class="print-hide-col"></td><td class="print-hide-col"></td>
                     </tr>`;
             }
 
