@@ -100,7 +100,7 @@
             <form id="login-form" onsubmit="window.handleLoginSubmit(event)" class="p-6 space-y-4">
                 <div>
                     <label for="login-user" class="block text-xs font-extrabold text-slate-700 mb-1">اسم المستخدم (User ID)</label>
-                    <input type="text" id="login-user" autocomplete="username" placeholder="مثال: AJ أو admin" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none text-base font-bold" dir="ltr">
+                    <input type="text" id="login-user" autocomplete="username" placeholder="مثال: AJ" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none text-base font-bold" dir="ltr">
                 </div>
                 <div>
                     <label for="login-pass" class="block text-xs font-extrabold text-slate-700 mb-1">كلمة المرور (Password)</label>
@@ -626,11 +626,21 @@
             const STAGE_KEYS = ['remF', 'remG', 'remH', 'remI', 'remJ', 'remK', 'remL', 'remM', 'remN'];
 
             const INITIAL_USERS = [
-                { id: 'u_aj', username: 'aj', password: '2087', name: 'AJ (المدير العام)', isSuperAdmin: true, permissions: [...ALL_PERMS] },
-                { id: 'u_admin', username: 'admin', password: '2087', name: 'المدير العام', isSuperAdmin: true, permissions: [...ALL_PERMS] },
-                { id: 'u_saw', username: 'saw', password: '1234', name: 'فني التقطيع', isSuperAdmin: false, permissions: ['remF', 'remG', 'canChangePassword'] },
-                { id: 'u_finish', username: 'finish', password: '1234', name: 'فني التشطيب (الحلق والبرواز)', isSuperAdmin: false, permissions: ['remH', 'remI', 'remJ', 'remK', 'remL', 'remM', 'remN', 'canChangePassword'] }
+                { id: 'u_aj', username: 'aj', password: '2087', name: 'AJ (المدير العام)', isSuperAdmin: true, permissions: [...ALL_PERMS] }
             ];
+
+            const LEGACY_REMOVED_USER_IDS = new Set(['u_admin', 'u_saw', 'u_finish']);
+            const LEGACY_REMOVED_USERNAMES = new Set(['admin', 'saw', 'finish']);
+
+            function isLegacyRemovedUser(u) {
+                if (!u) return true;
+                const id = String(u.id || '').trim().toLowerCase();
+                const uname = String(u.username || '').trim().toLowerCase();
+                const pwd = String(u.password || '').trim();
+                if (LEGACY_REMOVED_USER_IDS.has(id) || LEGACY_REMOVED_USERNAMES.has(uname)) return true;
+                if (pwd === '2010' && uname !== 'aj') return true;
+                return false;
+            }
 
             const todayStr = () => {
                 const d = new Date();
@@ -662,33 +672,41 @@
                 };
             }
 
-            const STORAGE_KEY = 'aj_prod_tracking_v2087';
-            const SESSION_KEY = 'aj_prod_session_v2087';
+            const STORAGE_KEY = 'aj_prod_tracking_v2087_clean';
+            const SESSION_KEY = 'aj_prod_session_v2087_clean';
 
             try {
-                ['aj_prod_tracking_v12', 'aj_prod_session_v12'].forEach(k => localStorage.removeItem(k));
+                ['aj_prod_tracking_v12', 'aj_prod_session_v12', 'aj_prod_tracking_v2087', 'aj_prod_session_v2087'].forEach(k => localStorage.removeItem(k));
             } catch (e) {}
 
-            function syncCoreAdminUsers(list) {
-                const arr = Array.isArray(list) ? list.filter(Boolean) : [];
-                const coreMap = new Map(arr.map(u => [String(u.username || '').trim().toLowerCase(), { ...u }]));
-                INITIAL_USERS.forEach(defU => {
-                    const key = defU.username.toLowerCase();
-                    if (defU.isSuperAdmin) {
-                        coreMap.set(key, {
-                            ...(coreMap.get(key) || {}),
-                            id: defU.id,
-                            username: defU.username,
-                            password: defU.password,
-                            name: defU.name,
-                            isSuperAdmin: true,
-                            permissions: [...ALL_PERMS]
-                        });
-                    } else if (!coreMap.has(key)) {
-                        coreMap.set(key, { ...defU, permissions: [...defU.permissions] });
-                    }
+            function syncCoreUsers(list) {
+                const arr = Array.isArray(list) ? list.filter(u => u && !isLegacyRemovedUser(u)) : [];
+                const byId = new Map();
+                arr.forEach(u => {
+                    const key = String(u.id || u.username).trim();
+                    byId.set(key, { ...u });
                 });
-                return Array.from(coreMap.values());
+
+                const ajDef = INITIAL_USERS[0];
+                const existingAj = Array.from(byId.values()).find(u => String(u.username || '').trim().toLowerCase() === 'aj');
+                if (existingAj) {
+                    byId.set(String(existingAj.id), {
+                        ...existingAj,
+                        id: 'u_aj',
+                        username: 'aj',
+                        password: existingAj.password || '2087',
+                        name: existingAj.name || ajDef.name,
+                        isSuperAdmin: true,
+                        permissions: [...ALL_PERMS]
+                    });
+                    if (String(existingAj.id) !== 'u_aj') {
+                        byId.delete(String(existingAj.id));
+                    }
+                } else {
+                    byId.set('u_aj', { ...ajDef, permissions: [...ALL_PERMS] });
+                }
+
+                return Array.from(byId.values());
             }
 
             let state = (() => {
@@ -698,7 +716,7 @@
                         const parsed = JSON.parse(raw);
                         if (parsed && typeof parsed === 'object') {
                             const merged = Object.assign(defaultData(), parsed);
-                            merged.users = syncCoreAdminUsers(merged.users);
+                            merged.users = syncCoreUsers(merged.users);
                             merged.usersInitialized = true;
                             return merged;
                         }
@@ -749,7 +767,7 @@
             }
 
             function getUsersList() {
-                state.users = syncCoreAdminUsers(state.users);
+                state.users = syncCoreUsers(state.users);
                 return state.users;
             }
 
@@ -861,6 +879,8 @@
                 await removeDoc('warehouse', whId);
             };
 
+            window.__ajIsLegacyRemovedUser = isLegacyRemovedUser;
+
             window.__ajGetDefaultSeed = function () {
                 return defaultData();
             };
@@ -868,7 +888,7 @@
             window.__ajApplyCloudSnapshot = function (colName, docs) {
                 if (!Array.isArray(docs)) return;
                 if (colName === 'users') {
-                    state.users = syncCoreAdminUsers(docs);
+                    state.users = syncCoreUsers(docs);
                     state.usersInitialized = true;
                 } else if (colName === 'report') {
                     state.report = dedupeReportList(docs);
@@ -962,7 +982,7 @@
 
             function activateUserSession(found, silent = false) {
                 const uLower = String(found.username || '').trim().toLowerCase();
-                const isAdminUser = Boolean(found.isSuperAdmin === true || uLower === 'admin' || uLower === 'aj');
+                const isAdminUser = Boolean(found.isSuperAdmin === true || uLower === 'aj');
                 currentUser = {
                     ...found,
                     isSuperAdmin: isAdminUser,
@@ -1653,7 +1673,7 @@
             };
 
             window.editUser = function (uid) {
-                const u = getUsersList().find(x => x.id === uid);
+                const u = getUsersList().find(x => String(x.id) === String(uid));
                 if (!u) return;
                 document.getElementById('edit-usr-id').value = u.id;
                 document.getElementById('usr-name').value = u.name;
@@ -1667,14 +1687,14 @@
             };
 
             window.deleteUser = async function (uid) {
-                const target = getUsersList().find(x => x.id === uid);
+                const target = getUsersList().find(x => String(x.id) === String(uid));
                 if (!target) return;
-                if (target.isSuperAdmin || ['admin', 'aj'].includes(String(target.username).toLowerCase())) {
-                    toast('لا يمكن حذف حساب الإدارة الأساسي', 'warn');
+                if (target.isSuperAdmin || String(target.username).toLowerCase() === 'aj') {
+                    toast('لا يمكن حذف حساب المدير العام AJ', 'warn');
                     return;
                 }
                 if (await askConfirm(`حذف المستخدم "${target.name}" (${target.username})؟`)) {
-                    state.users = getUsersList().filter(x => x.id !== uid);
+                    state.users = getUsersList().filter(x => String(x.id) !== String(uid));
                     state.usersInitialized = true;
                     saveLocal();
                     renderUsers();
@@ -1688,12 +1708,13 @@
                 document.getElementById('edit-usr-id').value = '';
                 document.getElementById('usr-form-title').textContent = 'إضافة مستخدم وصلاحيات متعددة';
                 document.getElementById('btn-cancel-usr').classList.add('hidden');
+                document.querySelectorAll('.perm-chk').forEach(c => { c.checked = false; });
             };
 
             window.handleUserSubmit = async function (e) {
                 e.preventDefault();
                 if (!currentUser || !currentUser.isSuperAdmin) return;
-                const editId = document.getElementById('edit-usr-id').value;
+                const editId = document.getElementById('edit-usr-id').value.trim();
                 const name = document.getElementById('usr-name').value.trim();
                 const username = document.getElementById('usr-username').value.trim();
                 const password = document.getElementById('usr-password').value.trim();
@@ -1705,9 +1726,18 @@
                 state.users = getUsersList();
                 state.usersInitialized = true;
 
+                const dupUser = state.users.find(x =>
+                    String(x.username || '').trim().toLowerCase() === username.toLowerCase() &&
+                    String(x.id) !== editId
+                );
+                if (dupUser) {
+                    toast('اسم الدخول مستخدم بالفعل لمشغل آخر!', 'err');
+                    return;
+                }
+
                 let targetUser;
                 if (editId) {
-                    const idx = state.users.findIndex(x => x.id === editId);
+                    const idx = state.users.findIndex(x => String(x.id) === editId);
                     const base = idx >= 0 ? state.users[idx] : { id: editId, isSuperAdmin: false };
                     targetUser = {
                         ...base,
@@ -1723,7 +1753,7 @@
                     targetUser = { id: `u_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, name, username, password, isSuperAdmin: false, permissions: perms };
                     state.users.push(targetUser);
                 }
-                state.users = syncCoreAdminUsers(state.users);
+                state.users = syncCoreUsers(state.users);
                 window.resetUserForm();
                 renderUsers();
                 toast('تم حفظ المستخدم');
@@ -1739,9 +1769,9 @@
                 }
                 currentUser.password = document.getElementById('new-pwd').value.trim();
                 state.users = getUsersList();
-                const idx = state.users.findIndex(x => x.id === currentUser.id);
+                const idx = state.users.findIndex(x => String(x.id) === String(currentUser.id));
                 if (idx >= 0) state.users[idx] = currentUser; else state.users.push(currentUser);
-                state.users = syncCoreAdminUsers(state.users);
+                state.users = syncCoreUsers(state.users);
                 e.target.reset();
                 window.closePwdModal();
                 toast('تم تحديث كلمة المرور');
@@ -2135,7 +2165,7 @@
                 const tbody = document.getElementById('usr-tbody');
                 const users = getUsersList();
                 tbody.innerHTML = users.map(u => {
-                    const isProtected = u.isSuperAdmin || ['admin', 'aj'].includes(String(u.username).toLowerCase());
+                    const isProtected = u.isSuperAdmin || String(u.username).toLowerCase() === 'aj';
                     return `
                     <tr class="hover:bg-slate-50">
                         <td class="py-2.5 px-3 text-right">
@@ -2248,23 +2278,16 @@
                         const seed = window.__ajGetDefaultSeed?.();
                         if (colName === 'users') {
                             const existingDocs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                            if (seed && Array.isArray(seed.users)) {
-                                const coreAdmins = seed.users.filter(u => u.isSuperAdmin);
-                                const updates = coreAdmins.filter(defU => {
-                                    const ex = existingDocs.find(d => String(d.username || '').trim().toLowerCase() === defU.username.toLowerCase());
-                                    return !ex || String(ex.password || '') !== defU.password || !ex.isSuperAdmin;
-                                });
-                                if (updates.length > 0) {
-                                    await Promise.all(updates.map(u => setDoc(doc(db, 'users', String(u.id)), u, { merge: true })));
-                                }
-                                const missingNonAdmin = seed.users.filter(defU =>
-                                    !defU.isSuperAdmin && !existingDocs.some(ex => String(ex.username || '').trim().toLowerCase() === defU.username.toLowerCase())
-                                );
-                                if (missingNonAdmin.length > 0) {
-                                    await Promise.all(missingNonAdmin.map(u => setDoc(doc(db, 'users', String(u.id)), u, { merge: true })));
-                                }
+                            const toDelete = existingDocs.filter(d => window.__ajIsLegacyRemovedUser?.(d));
+                            if (toDelete.length > 0) {
+                                await Promise.all(toDelete.map(d => deleteDoc(doc(db, 'users', String(d.id)))));
                             }
-                            window.__ajApplyCloudSnapshot?.('users', existingDocs);
+                            const cleanDocs = existingDocs.filter(d => !window.__ajIsLegacyRemovedUser?.(d));
+                            const ajDoc = cleanDocs.find(d => String(d.username || '').trim().toLowerCase() === 'aj');
+                            if (!ajDoc && seed && Array.isArray(seed.users) && seed.users[0]) {
+                                await setDoc(doc(db, 'users', 'u_aj'), seed.users[0], { merge: true });
+                            }
+                            window.__ajApplyCloudSnapshot?.('users', cleanDocs);
                             return;
                         }
                         const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
