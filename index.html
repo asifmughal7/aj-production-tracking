@@ -307,7 +307,7 @@
                             </span>
                             <div>
                                 <h3 class="text-sm sm:text-base font-black text-slate-900">الأبواب الجاهزة والطلبات المكتملة (100%)</h3>
-                                <p class="text-[11px] font-bold text-slate-500">يتم تحديث الأبواب الجاهزة تلقائياً ومع اكتمال العميل يظهر في طلبات جاهزة ويدخل المستودع عند الضغط على «تم»</p>
+                                <p class="text-[11px] font-bold text-slate-500">يتم تحديث الأبواب الجاهزة تلقائياً ومع اكتمال العميل يظهر في طلبات جاهزة ويدخل المستودع كبطاقة مستقلة بالكمية الحالية المتبقية</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-2 text-xs font-black">
@@ -1289,34 +1289,37 @@
                 if (!o) return;
                 const st = calcOrderStats(o);
                 if (type === 'ajil') {
-                    const doneFlat = Math.max(0, ((Number(o.flatDoors) || 0) - (Number(o.remF) || 0)) - (Number(o.sentFlat) || 0));
-                    const doneU = Math.max(0, Math.min(Number(o.uDoors) || 0, Number(o.uDoneCheck) || 0) - (Number(o.sentU) || 0));
-                    const doneH = Math.max(0, ((st.tot * 2.5) - (Number(o.remK) || 0)) - (Number(o.sentHaluq) || 0));
-                    const doneB = Math.max(0, ((st.tot * 5) - (Number(o.remL) || 0)) - (Number(o.sentBarwaz) || 0));
+                    const doneFlat = Math.max(0, Number((((Number(o.flatDoors) || 0) - (Number(o.remF) || 0)) - (Number(o.sentFlat) || 0)).toFixed(2)));
+                    const doneU = Math.max(0, Number((Math.min(Number(o.uDoors) || 0, Number(o.uDoneCheck) || 0) - (Number(o.sentU) || 0)).toFixed(2)));
+                    const doneH = Math.max(0, Number((((st.tot * 2.5) - (Number(o.remK) || 0)) - (Number(o.sentHaluq) || 0)).toFixed(2)));
+                    const doneB = Math.max(0, Number((((st.tot * 5) - (Number(o.remL) || 0)) - (Number(o.sentBarwaz) || 0)).toFixed(2)));
                     if (doneFlat + doneU + doneH + doneB <= 0) {
                         toast('لا توجد كميات منجزة جديدة للإرسال العاجل', 'warn');
                         return;
                     }
-                    if (!(await askConfirm(`إرسال دفعة عاجلة للمستودع لملف #${o.fileNo}؟`))) return;
+                    if (!(await askConfirm(`إرسال دفعة عاجلة للمستودع لملف #${o.fileNo}؟ سيبقى المتبقي في التصنيع ليُرسل ببطاقة مستقلة عند اكتماله.`))) return;
                     o.sentFlat = Number(((o.sentFlat || 0) + doneFlat).toFixed(2));
                     o.sentU = Number(((o.sentU || 0) + doneU).toFixed(2));
                     o.sentHaluq = Number(((o.sentHaluq || 0) + doneH).toFixed(2));
                     o.sentBarwaz = Number(((o.sentBarwaz || 0) + doneB).toFixed(2));
+                    o.hasPartialDispatch = true;
+                    const batchNo = (Number(o.dispatchBatchCount) || 0) + 1;
+                    o.dispatchBatchCount = batchNo;
                     const whItem = {
-                        id: `wh_${Date.now()}`, fileNo: o.fileNo, clientName: o.clientName, color: o.color,
-                        flatQty: doneFlat, uQty: doneU, haluq: doneH, barwaz: doneB, totalDoors: doneFlat + doneU,
-                        type: 'عاجل (جزئي)', dateStr: todayStr(), dayName: dayNameAr(), createdAt: Date.now()
+                        id: `wh_${Date.now()}_${batchNo}`, fileNo: o.fileNo, clientName: o.clientName, color: o.color,
+                        flatQty: doneFlat, uQty: doneU, haluq: doneH, barwaz: doneB, totalDoors: Number((doneFlat + doneU).toFixed(2)),
+                        type: `عاجل (دفعة ${batchNo})`, dateStr: todayStr(), dayName: dayNameAr(), createdAt: Date.now()
                     };
                     state.warehouse.unshift(whItem);
                     renderAll();
-                    toast('تم إرسال الدفعة العاجلة إلى المستودع');
+                    toast(`تم إرسال الدفعة العاجلة (${batchNo}) إلى المستودع`);
                     await Promise.all([syncDoc('production', o), syncDoc('warehouse', whItem)]);
                 } else if (type === 'tamm') {
                     if (!st.done) {
                         toast('الطلب لم يكتمل 100% بعد!', 'err');
                         return;
                     }
-                    if (!(await askConfirm(`إنهاء الطلب #${o.fileNo} ونقله إلى المستودع؟`))) return;
+                    if (!(await askConfirm(`إنهاء الطلب #${o.fileNo} ونقل الجزء الحالي المتبقي إلى المستودع ببطاقة مستقلة؟`))) return;
 
                     const remainingUnaccountedDoors = Math.max(0, Number((getOrderTotalDoors(o) - (Number(o.talbeesCounted) || 0)).toFixed(2)));
                     if (remainingUnaccountedDoors > 0) {
@@ -1324,19 +1327,20 @@
                         state.readyBonusDoors = Number(((Number(state.readyBonusDoors) || 0) + remainingUnaccountedDoors).toFixed(2));
                     }
 
-                    const remFlat = Math.max(0, (Number(o.flatDoors) || 0) - (Number(o.sentFlat) || 0));
-                    const remU = Math.max(0, (Number(o.uDoors) || 0) - (Number(o.sentU) || 0));
-                    const remH = Math.max(0, (st.tot * 2.5) - (Number(o.sentHaluq) || 0));
-                    const remB = Math.max(0, (st.tot * 5) - (Number(o.sentBarwaz) || 0));
+                    const remFlat = Math.max(0, Number(((Number(o.flatDoors) || 0) - (Number(o.sentFlat) || 0)).toFixed(2)));
+                    const remU = Math.max(0, Number(((Number(o.uDoors) || 0) - (Number(o.sentU) || 0)).toFixed(2)));
+                    const remH = Math.max(0, Number(((st.tot * 2.5) - (Number(o.sentHaluq) || 0)).toFixed(2)));
+                    const remB = Math.max(0, Number(((st.tot * 5) - (Number(o.sentBarwaz) || 0)).toFixed(2)));
+                    const isFollowUpBatch = Boolean(o.hasPartialDispatch) || (Number(o.sentFlat) || 0) > 0 || (Number(o.sentU) || 0) > 0 || (Number(o.sentHaluq) || 0) > 0 || (Number(o.sentBarwaz) || 0) > 0;
                     const whItem = {
-                        id: `wh_${Date.now()}`, fileNo: o.fileNo, clientName: o.clientName, color: o.color,
-                        flatQty: remFlat, uQty: remU, haluq: remH, barwaz: remB, totalDoors: remFlat + remU,
-                        type: 'تم (مكتمل)', dateStr: todayStr(), dayName: dayNameAr(), createdAt: Date.now()
+                        id: `wh_${Date.now()}_final`, fileNo: o.fileNo, clientName: o.clientName, color: o.color,
+                        flatQty: remFlat, uQty: remU, haluq: remH, barwaz: remB, totalDoors: Number((remFlat + remU).toFixed(2)),
+                        type: isFollowUpBatch ? 'تم (الجزء المتبقي)' : 'تم (مكتمل)', dateStr: todayStr(), dayName: dayNameAr(), createdAt: Date.now()
                     };
                     state.warehouse.unshift(whItem);
                     state.production = state.production.filter(x => x.id !== orderId);
                     renderAll();
-                    toast('تم إغلاق الطلب ونقله للمستودع بنجاح');
+                    toast('تم إغلاق الطلب ونقل الجزء الحالي إلى المستودع كبطاقة مستقلة');
                     await Promise.all([syncDoc('warehouse', whItem), syncReadyCounter(), removeDoc('production', orderId)]);
                 }
             };
@@ -1421,6 +1425,7 @@
                     flatDoors: c.flatDoors, uDoors: c.uDoors, remF: c.flatDoors, remG: c.uDoors,
                     remH: 0, remI: 0, remJ: 0, remK: tot * 2.5, remL: tot * 5, remM: 0, remN: 0,
                     uInI: 0, uInJ: 0, uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0,
+                    hasPartialDispatch: false, dispatchBatchCount: 0,
                     talbeesCounted: 0, notes: '', createdAt: Date.now()
                 };
                 state.production.unshift(ord);
@@ -1731,17 +1736,26 @@
                 const isAdminUser = Boolean(currentUser && currentUser.isSuperAdmin);
                 const canNotesActions = isAdminUser || hasPerm('notes_actions');
 
-                listEl.innerHTML = readyOrders.map(o => `
+                listEl.innerHTML = readyOrders.map(o => {
+                    const st = calcOrderStats(o);
+                    const curFlat = Math.max(0, Number(((Number(o.flatDoors) || 0) - (Number(o.sentFlat) || 0)).toFixed(2)));
+                    const curU = Math.max(0, Number(((Number(o.uDoors) || 0) - (Number(o.sentU) || 0)).toFixed(2)));
+                    const curHaluq = Math.max(0, Number(((st.tot * 2.5) - (Number(o.sentHaluq) || 0)).toFixed(2)));
+                    const curBarwaz = Math.max(0, Number(((st.tot * 5) - (Number(o.sentBarwaz) || 0)).toFixed(2)));
+                    const isPartialFollowUp = Boolean(o.hasPartialDispatch) || (Number(o.sentFlat) || 0) > 0 || (Number(o.sentU) || 0) > 0 || (Number(o.sentHaluq) || 0) > 0 || (Number(o.sentBarwaz) || 0) > 0;
+                    return `
                     <div class="rounded-2xl border-2 border-emerald-300 bg-emerald-50/70 p-3 flex items-center justify-between gap-2">
                         <div>
-                            <div class="text-sm font-black text-emerald-950">#${o.fileNo} - ${o.clientName}</div>
-                            <div class="text-xs font-extrabold text-emerald-800">اللون: ${o.color} | الأبواب: ${getOrderTotalDoors(o)} باب | جاهز 100%</div>
+                            <div class="text-sm font-black text-emerald-950">#${o.fileNo} - ${o.clientName} ${isPartialFollowUp ? '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] mr-1">الجزء المتبقي</span>' : ''}</div>
+                            <div class="text-xs font-extrabold text-emerald-800">اللون: ${o.color} | الحالي: ${curFlat + curU} باب (فلات: ${curFlat}، U: ${curU})</div>
+                            <div class="text-[11px] font-bold text-emerald-700">حلق: ${curHaluq} | برواز: ${curBarwaz}</div>
                         </div>
                         ${canNotesActions ? `
                             <button type="button" onclick="window.handleDispatch('${o.id}','tamm')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow shrink-0">
                                 تم (نقل للمستودع)
                             </button>` : ''}
-                    </div>`).join('') || '<div class="col-span-full text-center text-xs font-bold text-slate-500 py-3">لا توجد طلبات مكتملة 100% بانتظار النقل إلى المستودع حالياً</div>';
+                    </div>`;
+                }).join('') || '<div class="col-span-full text-center text-xs font-bold text-slate-500 py-3">لا توجد طلبات مكتملة 100% بانتظار النقل إلى المستودع حالياً</div>';
             }
 
             window.renderProduction = function () {
@@ -1765,6 +1779,7 @@
                 cardsEl.innerHTML = list.map(o => {
                     const st = calcOrderStats(o);
                     const readyDoors = getReadyDoorsForOrder(o);
+                    const isPartialFollowUp = Boolean(o.hasPartialDispatch) || (Number(o.sentFlat) || 0) > 0 || (Number(o.sentU) || 0) > 0 || (Number(o.sentHaluq) || 0) > 0 || (Number(o.sentBarwaz) || 0) > 0;
                     const allowedTiles = STAGE_KEYS.filter(k => isAdminUser || hasPerm(k));
                     const tilesHtml = allowedTiles.map(field => {
                         const val = Number(o[field]) || 0;
@@ -1821,6 +1836,7 @@
                                     <span class="px-2.5 py-1 rounded-xl bg-emerald-500 text-white text-xs font-black shadow-sm">
                                         جاهز: ${readyDoors} / ${getOrderTotalDoors(o)}
                                     </span>
+                                    ${isPartialFollowUp ? '<span class="px-2.5 py-1 rounded-xl bg-amber-500 text-white text-xs font-black shadow-sm">الجزء المتبقي</span>' : ''}
                                 </div>
                                 <h3 class="text-base sm:text-lg font-black text-slate-900">${o.clientName}</h3>
                                 <p class="text-xs font-extrabold text-slate-600">فلات: ${o.flatDoors || 0} | U: ${o.uDoors || 0}</p>
