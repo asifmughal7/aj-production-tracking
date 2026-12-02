@@ -183,7 +183,7 @@
                         <span id="cnt-warehouse" class="px-2 py-0.5 text-xs rounded-full bg-red-500 text-white font-black">0</span>
                     </button>
                     <button type="button" data-tab="users" onclick="window.switchTab('users')" class="nav-tab hidden px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap flex items-center gap-2">
-                        <i class="fa-solid fa-user-shield"></i><span>إدارة المستخدمين</span>
+                        <i class="fa-solid fa-gear"></i><span>الإعدادات والمستخدمين</span>
                     </button>
                 </div>
             </div>
@@ -407,23 +407,53 @@
                 </div>
             </section>
 
+            <!-- SETTINGS & USERS TAB -->
             <section id="sec-users" class="hidden space-y-4">
-                <!-- Monthly Target Settings & Reset Card inside Users/Settings Tab -->
-                <div class="bg-gradient-to-l from-slate-900 to-blue-950 text-white rounded-2xl p-5 border border-slate-700 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <h3 class="text-base font-black text-amber-300 flex items-center gap-2">
-                            <i class="fa-solid fa-award"></i>
-                            <span>إعدادات عداد الإنتاج الشهري (البونص - بعد التلبيس)</span>
-                        </h3>
-                        <p class="text-xs text-blue-200 font-bold mt-1">
-                            إجمالي الأبواب الملبسة المحتسبة للبونص حالياً: <strong id="usr-monthly-val" class="text-emerald-300 text-sm">0</strong> باب
-                            <span id="usr-monthly-reset-date" class="text-slate-300 mr-2"></span>
-                        </p>
+                <!-- Settings: Delete Only for Warehouse & Under Production + Monthly Target -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                        <div>
+                            <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-sliders text-blue-700"></i>
+                                <span>إعدادات الحذف والعداد الشهري</span>
+                            </h3>
+                            <p class="text-xs font-bold text-slate-500 mt-0.5">حذف عناصر تحت التصنيع أو المستودع لإعادة إضافتها يدوياً</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-3 py-1.5 rounded-xl bg-indigo-950 text-white text-xs font-black">
+                                هدف الشهر (بونص): <span id="usr-monthly-val" class="text-emerald-300">0</span> باب
+                            </span>
+                            <button type="button" onclick="window.resetMonthlyTarget()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs flex items-center gap-1.5">
+                                <i class="fa-solid fa-rotate-left"></i><span>تصفير عداد الشهر</span>
+                            </button>
+                        </div>
                     </div>
-                    <button type="button" onclick="window.resetMonthlyTarget()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs sm:text-sm shadow flex items-center gap-2 shrink-0">
-                        <i class="fa-solid fa-rotate-left"></i>
-                        <span>تصفير عداد الإنتاج الشهري</span>
-                    </button>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <!-- Delete items under production -->
+                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <h4 class="text-sm font-black text-slate-900 flex items-center gap-2">
+                                    <i class="fa-solid fa-industry text-blue-700"></i>
+                                    <span>حذف من (تحت التصنيع)</span>
+                                </h4>
+                                <span id="cfg-prod-count" class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-xs font-black">0</span>
+                            </div>
+                            <div id="cfg-prod-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+                        </div>
+
+                        <!-- Delete items in warehouse -->
+                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <h4 class="text-sm font-black text-slate-900 flex items-center gap-2">
+                                    <i class="fa-solid fa-warehouse text-emerald-700"></i>
+                                    <span>حذف من (المستودع)</span>
+                                </h4>
+                                <span id="cfg-wh-count" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black">0</span>
+                            </div>
+                            <div id="cfg-wh-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
@@ -590,7 +620,7 @@
                             id: 'ord_185', fileNo: '185', clientName: 'مؤسسة البناء الحديث', color: '205',
                             flatDoors: 94, uDoors: 4, remF: 3, remG: 4, remH: 91, remI: 0, remJ: 0,
                             remK: 245, remL: 490, remM: 0, remN: 0, uInI: 0, uInJ: 0, uDoneCheck: 0,
-                            sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0, notes: '',
+                            sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0, talbeesCounted: 0, notes: '',
                             createdAt: Date.now() - (4 * 86400000) - 3600000
                         }
                     ],
@@ -601,8 +631,8 @@
                 };
             }
 
-            const STORAGE_KEY = 'aj_prod_tracking_v8';
-            const SESSION_KEY = 'aj_prod_session_v8';
+            const STORAGE_KEY = 'aj_prod_tracking_v10';
+            const SESSION_KEY = 'aj_prod_session_v10';
 
             let state = (() => {
                 try {
@@ -693,20 +723,15 @@
                 return Array.from(map.values());
             }
 
-            // Doors count up to Talbees completion ("تلبيس أبواب" / remJ)
+            function getOrderTotalDoors(o) {
+                return (Number(o.flatDoors) || 0) + (Number(o.uDoors) || 0);
+            }
+
             function getTalbeesFinishedDoorsCount(o) {
-                const flat = Number(o.flatDoors) || 0;
-                const u = Number(o.uDoors) || 0;
-                const tot = flat + u;
+                const tot = getOrderTotalDoors(o);
                 if (tot <= 0) return 0;
-
-                // Total doors that have entered/completed Talbees:
-                // Any door past remJ (in remM, remN, uDoneCheck) has already completed Talbees
-                const uPastTalbees = Math.min(u, Math.max(0, (Number(o.remM) || 0) + (Number(o.uDoneCheck) || 0)));
-                const totalPastTalbees = Math.max(0, tot - (Number(o.remJ) || 0));
-                const flatPastTalbees = Math.min(flat, Math.max(0, totalPastTalbees - uPastTalbees));
-
-                return Math.min(tot, Number((flatPastTalbees + uPastTalbees).toFixed(2)));
+                const counted = Number(o.talbeesCounted) || 0;
+                return Math.max(0, Math.min(tot, Number(counted.toFixed(2))));
             }
 
             async function syncReadyBonusCounter() {
@@ -717,14 +742,39 @@
                 });
             }
 
-            async function recordNewlyTalbeesFinishedDoors(o, prevTalbeesCount) {
-                const nowTalbees = getTalbeesFinishedDoorsCount(o);
-                const diff = Number((nowTalbees - (Number(prevTalbeesCount) || 0)).toFixed(2));
-                if (diff > 0) {
-                    state.readyBonusDoors = Number(((Number(state.readyBonusDoors) || 0) + diff).toFixed(2));
-                    await syncReadyBonusCounter();
-                }
+            async function addDoorsToMonthlyBonus(o, doorsToAdd) {
+                const tot = getOrderTotalDoors(o);
+                const prevCounted = Number(o.talbeesCounted) || 0;
+                const allowedAdd = Math.max(0, Math.min(Number(doorsToAdd) || 0, Number((tot - prevCounted).toFixed(2))));
+                if (allowedAdd <= 0) return;
+
+                o.talbeesCounted = Number((prevCounted + allowedAdd).toFixed(2));
+                state.readyBonusDoors = Number(((Number(state.readyBonusDoors) || 0) + allowedAdd).toFixed(2));
+                await Promise.all([syncDoc('production', o), syncReadyBonusCounter()]);
             }
+
+            // Delete-only actions inside Settings (#sec-users)
+            window.settingsDeleteProduction = async function (orderId) {
+                if (!currentUser || !currentUser.isSuperAdmin) return;
+                const o = state.production.find(x => x.id === orderId);
+                if (!o) return;
+                if (!(await askConfirm(`حذف ملف #${o.fileNo} (${o.clientName}) من تحت التصنيع؟`))) return;
+                state.production = state.production.filter(x => x.id !== orderId);
+                renderAll();
+                toast(`تم حذف ملف #${o.fileNo} من تحت التصنيع`);
+                await removeDoc('production', orderId);
+            };
+
+            window.settingsDeleteWarehouse = async function (whId) {
+                if (!currentUser || !currentUser.isSuperAdmin) return;
+                const w = state.warehouse.find(x => x.id === whId);
+                if (!w) return;
+                if (!(await askConfirm(`حذف دفعة المستودع لملف #${w.fileNo} (${w.clientName})؟`))) return;
+                state.warehouse = state.warehouse.filter(x => x.id !== whId);
+                renderAll();
+                toast(`تم حذف دفعة ملف #${w.fileNo} من المستودع`);
+                await removeDoc('warehouse', whId);
+            };
 
             window.__ajGetDefaultSeed = function () {
                 return defaultData();
@@ -744,7 +794,7 @@
                             state.monthlyResetAt = cfg.monthlyResetAt;
                         }
                         if (typeof cfg.readyBonusDoors === 'number') {
-                            state.readyBonusDoors = cfg.readyBonusDoors;
+                            state.readyBonusDoors = Math.max(Number(state.readyBonusDoors) || 0, Number(cfg.readyBonusDoors) || 0);
                         }
                     }
                 } else {
@@ -803,7 +853,7 @@
             const canManageOrders = () => Boolean(currentUser && (currentUser.isSuperAdmin === true || hasPerm('manage_orders')));
 
             function calcOrderStats(o) {
-                const tot = (Number(o.flatDoors) || 0) + (Number(o.uDoors) || 0);
+                const tot = getOrderTotalDoors(o);
                 const remWork = ((o.remF || 0) * 4) + ((o.remG || 0) * 4) + ((o.remH || 0) * 3.5) + ((o.remI || 0) * 3) + ((o.remJ || 0) * 2) + ((o.remM || 0) * 1.5) + ((o.remN || 0) * 1) + (o.remK || 0) + (o.remL || 0);
                 const totWork = (tot * 5) + ((Number(o.flatDoors) || 0) * 0.5) + (tot * 2.5) + (tot * 5) + ((Number(o.uDoors) || 0) * 1.5);
                 const done = (o.remF || 0) <= 0 && (o.remG || 0) <= 0 && (o.remH || 0) <= 0 && (o.remI || 0) <= 0 && (o.remJ || 0) <= 0 && (o.remK || 0) <= 0 && (o.remL || 0) <= 0 && (o.remM || 0) <= 0 && (o.remN || 0) <= 0;
@@ -991,15 +1041,15 @@
                             <span class="text-xs font-bold text-emerald-300">إجمالي الأبواب التي أتمت التلبيس (بونص الشهر)</span>
                             <span class="text-xl font-black text-emerald-300">${mTotal} باب</span>
                         </div>
-                        <div class="text-xs font-extrabold text-slate-500 mb-1">الأبواب التي أتمت التلبيس في الطلبات الحالية:</div>
+                        <div class="text-xs font-extrabold text-slate-500 mb-1">الأبواب المحتسبة في الطلبات الحالية:</div>
                     ` + (activeTalbeesBreakdown.map(({ o, fin }) => `
                         <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
                             <div>
                                 <div class="font-black text-emerald-950">#${o.fileNo} - ${o.clientName}</div>
-                                <div class="text-xs font-bold text-emerald-700">اللون: ${o.color} | إجمالي الطلب: ${(Number(o.flatDoors) || 0) + (Number(o.uDoors) || 0)} باب</div>
+                                <div class="text-xs font-bold text-emerald-700">اللون: ${o.color} | إجمالي الطلب: ${getOrderTotalDoors(o)} باب</div>
                             </div>
                             <span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black">ملبس: ${fin} باب</span>
-                        </div>`).join('') || '<p class="text-center text-slate-500 py-4 font-bold">يتم إضافة كل باب للبونص فور إتمام التلبيس</p>');
+                        </div>`).join('') || '<p class="text-center text-slate-500 py-4 font-bold">يتم إضافة كل باب للبونص فور إتمام التلبيس أو التجهيز 100%</p>');
                 }
 
                 document.getElementById('kpi-modal').classList.remove('hidden');
@@ -1021,13 +1071,16 @@
                 const o = state.production.find(x => x.id === orderId);
                 if (!o) return;
                 const st = calcOrderStats(o);
-                if (st.done) {
-                    toast('هذا الطلب جاهز بالفعل بنسبة 100%', 'warn');
+                const totDoors = getOrderTotalDoors(o);
+                const alreadyCounted = Number(o.talbeesCounted) || 0;
+                const remainingUnaccountedDoors = Math.max(0, Number((totDoors - alreadyCounted).toFixed(2)));
+
+                if (st.done && remainingUnaccountedDoors <= 0) {
+                    toast('هذا الطلب جاهز ومحتسب بالكامل بالفعل', 'warn');
                     return;
                 }
-                if (!(await askConfirm(`تجهيز كامل الطلب #${o.fileNo} (${o.clientName}) بنسبة 100% بضغطة واحدة؟`))) return;
+                if (!(await askConfirm(`تجهيز كامل الطلب #${o.fileNo} (${o.clientName}) بنسبة 100% وإضافة المتبقي (${remainingUnaccountedDoors} باب) للبونص؟`))) return;
 
-                const prevTalbees = getTalbeesFinishedDoorsCount(o);
                 const dStr = todayStr();
                 const cleanFile = String(o.fileNo).trim();
                 const canonicalId = `rep_${cleanFile}_${dStr.replace(/\//g, '-')}`;
@@ -1076,9 +1129,9 @@
                 ]);
 
                 openStageBox = null;
-                await recordNewlyTalbeesFinishedDoors(o, prevTalbees);
+                await addDoorsToMonthlyBonus(o, remainingUnaccountedDoors);
                 renderAll();
-                toast(`تم تجهيز ملف #${o.fileNo} بالكامل (100%)`);
+                toast(`تم تجهيز ملف #${o.fileNo} (100%) وإضافة ${remainingUnaccountedDoors} باب للبونص`);
                 await Promise.all([
                     syncDoc('production', o),
                     syncDoc('report', rep),
@@ -1132,7 +1185,6 @@
                     return;
                 }
 
-                const prevTalbees = getTalbeesFinishedDoorsCount(o);
                 o[field] = Number((rem - qty).toFixed(2));
 
                 if (field === 'remF') {
@@ -1192,11 +1244,16 @@
 
                 pendingStepValues[key] = 0;
                 openStageBox = null;
-                await recordNewlyTalbeesFinishedDoors(o, prevTalbees);
+
+                if (field === 'remJ') {
+                    await addDoorsToMonthlyBonus(o, qty);
+                } else {
+                    await syncDoc('production', o);
+                }
+
                 renderAll();
                 toast(`تم إنجاز (${qty}) في ${STAGES[field].title}`);
                 await Promise.all([
-                    syncDoc('production', o),
                     syncDoc('report', rep),
                     ...extraIds.map(eid => removeDoc('report', eid))
                 ]);
@@ -1235,6 +1292,13 @@
                         return;
                     }
                     if (!(await askConfirm(`إنهاء الطلب #${o.fileNo} ونقله إلى المستودع؟`))) return;
+
+                    const remainingUnaccountedDoors = Math.max(0, Number((getOrderTotalDoors(o) - (Number(o.talbeesCounted) || 0)).toFixed(2)));
+                    if (remainingUnaccountedDoors > 0) {
+                        o.talbeesCounted = getOrderTotalDoors(o);
+                        state.readyBonusDoors = Number(((Number(state.readyBonusDoors) || 0) + remainingUnaccountedDoors).toFixed(2));
+                    }
+
                     const remFlat = Math.max(0, (Number(o.flatDoors) || 0) - (Number(o.sentFlat) || 0));
                     const remU = Math.max(0, (Number(o.uDoors) || 0) - (Number(o.sentU) || 0));
                     const remH = Math.max(0, (st.tot * 2.5) - (Number(o.sentHaluq) || 0));
@@ -1248,7 +1312,7 @@
                     state.production = state.production.filter(x => x.id !== orderId);
                     renderAll();
                     toast('تم إغلاق الطلب ونقله للمستودع بنجاح');
-                    await Promise.all([syncDoc('warehouse', whItem), removeDoc('production', orderId)]);
+                    await Promise.all([syncDoc('warehouse', whItem), syncReadyBonusCounter(), removeDoc('production', orderId)]);
                 }
             };
 
@@ -1332,7 +1396,7 @@
                     flatDoors: c.flatDoors, uDoors: c.uDoors, remF: c.flatDoors, remG: c.uDoors,
                     remH: 0, remI: 0, remJ: 0, remK: tot * 2.5, remL: tot * 5, remM: 0, remN: 0,
                     uInI: 0, uInJ: 0, uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0,
-                    notes: '', createdAt: Date.now()
+                    talbeesCounted: 0, notes: '', createdAt: Date.now()
                 };
                 state.production.unshift(ord);
                 state.clients = state.clients.filter(x => x.id !== cid);
@@ -1870,19 +1934,45 @@
                     </tr>`).join('');
             }
 
+            function renderSettingsDeleteLists() {
+                const prodCountEl = document.getElementById('cfg-prod-count');
+                const whCountEl = document.getElementById('cfg-wh-count');
+                const prodListEl = document.getElementById('cfg-prod-list');
+                const whListEl = document.getElementById('cfg-wh-list');
+                if (!prodListEl || !whListEl) return;
+
+                if (prodCountEl) prodCountEl.textContent = state.production.length;
+                if (whCountEl) whCountEl.textContent = state.warehouse.length;
+
+                prodListEl.innerHTML = state.production.map(o => `
+                    <div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-slate-200 text-xs">
+                        <div>
+                            <span class="font-black text-slate-900">#${o.fileNo} - ${o.clientName}</span>
+                            <span class="text-slate-500 font-bold mr-1">(${getOrderTotalDoors(o)} باب | لون: ${o.color})</span>
+                        </div>
+                        <button type="button" onclick="window.settingsDeleteProduction('${o.id}')" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-extrabold flex items-center gap-1 shrink-0">
+                            <i class="fa-solid fa-trash"></i><span>حذف</span>
+                        </button>
+                    </div>`).join('') || '<div class="text-center text-slate-400 py-4 text-xs font-bold">لا توجد عناصر تحت التصنيع</div>';
+
+                whListEl.innerHTML = state.warehouse.map(w => `
+                    <div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-slate-200 text-xs">
+                        <div>
+                            <span class="font-black text-slate-900">#${w.fileNo} - ${w.clientName}</span>
+                            <span class="text-slate-500 font-bold mr-1">(${w.totalDoors || 0} باب | ${w.type})</span>
+                        </div>
+                        <button type="button" onclick="window.settingsDeleteWarehouse('${w.id}')" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-extrabold flex items-center gap-1 shrink-0">
+                            <i class="fa-solid fa-trash"></i><span>حذف</span>
+                        </button>
+                    </div>`).join('') || '<div class="text-center text-slate-400 py-4 text-xs font-bold">المستودع فارغ حالياً</div>';
+            }
+
             function renderUsers() {
                 const monthlyTotal = getMonthlyBonusDoorsTotal();
                 const mValEl = document.getElementById('usr-monthly-val');
-                const mDateEl = document.getElementById('usr-monthly-reset-date');
                 if (mValEl) mValEl.textContent = monthlyTotal;
-                if (mDateEl) {
-                    if (state.monthlyResetAt > 0) {
-                        const d = new Date(state.monthlyResetAt);
-                        mDateEl.textContent = `(آخر تصفير: ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()})`;
-                    } else {
-                        mDateEl.textContent = '';
-                    }
-                }
+
+                renderSettingsDeleteLists();
 
                 const box = document.getElementById('usr-perms-box');
                 if (box && !box.dataset.built) {
