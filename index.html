@@ -230,11 +230,11 @@
 
                 <button type="button" onclick="window.openKpiDetails('monthly')" class="col-span-2 sm:col-span-1 text-right bg-gradient-to-l from-indigo-950 to-blue-950 text-white hover:opacity-95 active:scale-[0.99] transition rounded-2xl p-3.5 border border-indigo-700 shadow-sm flex items-center justify-between cursor-pointer">
                     <div>
-                        <p class="text-[11px] font-bold text-amber-300">هدف الشهر (أبواب جاهزة)</p>
+                        <p class="text-[11px] font-bold text-amber-300">هدف الشهر (بعد التلبيس)</p>
                         <p id="kpi-monthly" class="text-xl sm:text-2xl font-black text-white">0</p>
-                        <p class="text-[10px] font-bold text-blue-200 mt-0.5">أبواب جاهزة (بونص) • اضغط</p>
+                        <p class="text-[10px] font-bold text-emerald-300 mt-0.5">بونص الأبواب الملبسة • اضغط</p>
                     </div>
-                    <div class="w-10 h-10 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-award"></i></div>
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-award"></i></div>
                 </button>
             </section>
 
@@ -413,10 +413,10 @@
                     <div>
                         <h3 class="text-base font-black text-amber-300 flex items-center gap-2">
                             <i class="fa-solid fa-award"></i>
-                            <span>إعدادات عداد الإنتاج الشهري (البونص - الأبواب الجاهزة)</span>
+                            <span>إعدادات عداد الإنتاج الشهري (البونص - بعد التلبيس)</span>
                         </h3>
                         <p class="text-xs text-blue-200 font-bold mt-1">
-                            إجمالي الأبواب الجاهزة المحتسبة للبونص حالياً: <strong id="usr-monthly-val" class="text-amber-300 text-sm">0</strong> باب
+                            إجمالي الأبواب الملبسة المحتسبة للبونص حالياً: <strong id="usr-monthly-val" class="text-emerald-300 text-sm">0</strong> باب
                             <span id="usr-monthly-reset-date" class="text-slate-300 mr-2"></span>
                         </p>
                     </div>
@@ -693,32 +693,20 @@
                 return Array.from(map.values());
             }
 
-            // Calculate how many individual doors have finished production (جاهز) for an order
-            function getFinishedDoorsCount(o) {
+            // Doors count up to Talbees completion ("تلبيس أبواب" / remJ)
+            function getTalbeesFinishedDoorsCount(o) {
                 const flat = Number(o.flatDoors) || 0;
                 const u = Number(o.uDoors) || 0;
                 const tot = flat + u;
                 if (tot <= 0) return 0;
 
-                // All stages completed -> 100% of doors are finished/ready
-                const allDone = (Number(o.remF) || 0) <= 0 &&
-                    (Number(o.remG) || 0) <= 0 &&
-                    (Number(o.remH) || 0) <= 0 &&
-                    (Number(o.remI) || 0) <= 0 &&
-                    (Number(o.remJ) || 0) <= 0 &&
-                    (Number(o.remK) || 0) <= 0 &&
-                    (Number(o.remL) || 0) <= 0 &&
-                    (Number(o.remM) || 0) <= 0 &&
-                    (Number(o.remN) || 0) <= 0;
-                if (allDone) return tot;
+                // Total doors that have entered/completed Talbees:
+                // Any door past remJ (in remM, remN, uDoneCheck) has already completed Talbees
+                const uPastTalbees = Math.min(u, Math.max(0, (Number(o.remM) || 0) + (Number(o.uDoneCheck) || 0)));
+                const totalPastTalbees = Math.max(0, tot - (Number(o.remJ) || 0));
+                const flatPastTalbees = Math.min(flat, Math.max(0, totalPastTalbees - uPastTalbees));
 
-                // U doors finished when uDoneCheck advances; flat doors finished when remN decreases for non-U doors
-                const finishedU = Math.min(u, Math.max(0, Number(o.uDoneCheck) || 0));
-                const uInCheckOrDone = Math.min(u, Math.max(0, Number(o.remM) || 0) + (Number(o.uDoneCheck) || 0));
-                const totalProcessedToCheck = Math.max(0, tot - (Number(o.remN) || 0));
-                const finishedFlat = Math.min(flat, Math.max(0, totalProcessedToCheck - uInCheckOrDone));
-
-                return Number((finishedFlat + finishedU).toFixed(2));
+                return Math.min(tot, Number((flatPastTalbees + uPastTalbees).toFixed(2)));
             }
 
             async function syncReadyBonusCounter() {
@@ -729,9 +717,9 @@
                 });
             }
 
-            async function recordNewlyFinishedDoors(o, prevFinishedCount) {
-                const nowFinished = getFinishedDoorsCount(o);
-                const diff = Number((nowFinished - (Number(prevFinishedCount) || 0)).toFixed(2));
+            async function recordNewlyTalbeesFinishedDoors(o, prevTalbeesCount) {
+                const nowTalbees = getTalbeesFinishedDoorsCount(o);
+                const diff = Number((nowTalbees - (Number(prevTalbeesCount) || 0)).toFixed(2));
                 if (diff > 0) {
                     state.readyBonusDoors = Number(((Number(state.readyBonusDoors) || 0) + diff).toFixed(2));
                     await syncReadyBonusCounter();
@@ -827,7 +815,7 @@
                 return { tot, pct, done, daysOld, isDelayed };
             }
 
-            function getMonthlyReadyDoorsTotal() {
+            function getMonthlyBonusDoorsTotal() {
                 return Number(state.readyBonusDoors) || 0;
             }
 
@@ -993,25 +981,25 @@
                             <span class="px-2.5 py-1 rounded-xl text-xs font-black ${String(w.type).includes('عاجل') ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${w.totalDoors || 0} باب</span>
                         </div>`).join('') || '<p class="text-center text-slate-500 py-6 font-bold">المستودع فارغ حالياً</p>';
                 } else if (type === 'monthly') {
-                    const mTotal = getMonthlyReadyDoorsTotal();
-                    const activeReadyBreakdown = state.production
-                        .map(o => ({ o, fin: getFinishedDoorsCount(o) }))
+                    const mTotal = getMonthlyBonusDoorsTotal();
+                    const activeTalbeesBreakdown = state.production
+                        .map(o => ({ o, fin: getTalbeesFinishedDoorsCount(o) }))
                         .filter(x => x.fin > 0);
-                    titleEl.textContent = `هدف الشهر (الأبواب الجاهزة): ${mTotal} باب`;
+                    titleEl.textContent = `هدف الشهر (الأبواب الملبسة): ${mTotal} باب`;
                     bodyEl.innerHTML = `
                         <div class="p-3 rounded-2xl bg-indigo-950 text-white flex items-center justify-between mb-2">
-                            <span class="text-xs font-bold text-amber-300">إجمالي الأبواب التي أصبحت جاهزة (بونص الشهر)</span>
-                            <span class="text-xl font-black text-amber-300">${mTotal} باب</span>
+                            <span class="text-xs font-bold text-emerald-300">إجمالي الأبواب التي أتمت التلبيس (بونص الشهر)</span>
+                            <span class="text-xl font-black text-emerald-300">${mTotal} باب</span>
                         </div>
-                        <div class="text-xs font-extrabold text-slate-500 mb-1">الأبواب الجاهزة حالياً في الطلبات قيد التصنيع:</div>
-                    ` + (activeReadyBreakdown.map(({ o, fin }) => `
+                        <div class="text-xs font-extrabold text-slate-500 mb-1">الأبواب التي أتمت التلبيس في الطلبات الحالية:</div>
+                    ` + (activeTalbeesBreakdown.map(({ o, fin }) => `
                         <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
                             <div>
                                 <div class="font-black text-emerald-950">#${o.fileNo} - ${o.clientName}</div>
                                 <div class="text-xs font-bold text-emerald-700">اللون: ${o.color} | إجمالي الطلب: ${(Number(o.flatDoors) || 0) + (Number(o.uDoors) || 0)} باب</div>
                             </div>
-                            <span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black">جاهز: ${fin} باب</span>
-                        </div>`).join('') || '<p class="text-center text-slate-500 py-4 font-bold">يتم احتساب كل باب فور اكتمال تجهيزه وجاهزيته</p>');
+                            <span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black">ملبس: ${fin} باب</span>
+                        </div>`).join('') || '<p class="text-center text-slate-500 py-4 font-bold">يتم إضافة كل باب للبونص فور إتمام التلبيس</p>');
                 }
 
                 document.getElementById('kpi-modal').classList.remove('hidden');
@@ -1019,7 +1007,7 @@
 
             window.resetMonthlyTarget = async function () {
                 if (!currentUser || !currentUser.isSuperAdmin) return;
-                if (!(await askConfirm('هل تريد تصفير عداد الأبواب الجاهزة الشهري للبدء بشهر جديد؟'))) return;
+                if (!(await askConfirm('هل تريد تصفير عداد الأبواب الملبسة الشهري للبدء بشهر جديد؟'))) return;
                 state.readyBonusDoors = 0;
                 state.monthlyResetAt = Date.now();
                 saveLocal();
@@ -1039,7 +1027,7 @@
                 }
                 if (!(await askConfirm(`تجهيز كامل الطلب #${o.fileNo} (${o.clientName}) بنسبة 100% بضغطة واحدة؟`))) return;
 
-                const prevFinished = getFinishedDoorsCount(o);
+                const prevTalbees = getTalbeesFinishedDoorsCount(o);
                 const dStr = todayStr();
                 const cleanFile = String(o.fileNo).trim();
                 const canonicalId = `rep_${cleanFile}_${dStr.replace(/\//g, '-')}`;
@@ -1088,7 +1076,7 @@
                 ]);
 
                 openStageBox = null;
-                await recordNewlyFinishedDoors(o, prevFinished);
+                await recordNewlyTalbeesFinishedDoors(o, prevTalbees);
                 renderAll();
                 toast(`تم تجهيز ملف #${o.fileNo} بالكامل (100%)`);
                 await Promise.all([
@@ -1144,7 +1132,7 @@
                     return;
                 }
 
-                const prevFinished = getFinishedDoorsCount(o);
+                const prevTalbees = getTalbeesFinishedDoorsCount(o);
                 o[field] = Number((rem - qty).toFixed(2));
 
                 if (field === 'remF') {
@@ -1204,7 +1192,7 @@
 
                 pendingStepValues[key] = 0;
                 openStageBox = null;
-                await recordNewlyFinishedDoors(o, prevFinished);
+                await recordNewlyTalbeesFinishedDoors(o, prevTalbees);
                 renderAll();
                 toast(`تم إنجاز (${qty}) في ${STAGES[field].title}`);
                 await Promise.all([
@@ -1214,7 +1202,6 @@
                 ]);
             };
 
-            // Dispatching to warehouse only moves stock to warehouse and does NOT affect readyBonusDoors
             window.handleDispatch = async function (orderId, type) {
                 const o = state.production.find(x => x.id === orderId);
                 if (!o) return;
@@ -1660,7 +1647,7 @@
 
                 cardsEl.innerHTML = list.map(o => {
                     const st = calcOrderStats(o);
-                    const finishedDoors = getFinishedDoorsCount(o);
+                    const talbeesDone = getTalbeesFinishedDoorsCount(o);
                     const allowedTiles = STAGE_KEYS.filter(k => isAdminUser || hasPerm(k));
                     const tilesHtml = allowedTiles.map(field => {
                         const val = Number(o[field]) || 0;
@@ -1714,8 +1701,8 @@
                                     <span class="px-3 py-1 rounded-xl bg-amber-100 border-2 border-amber-400 text-slate-950 text-base sm:text-lg font-black">
                                         اللون: ${o.color}
                                     </span>
-                                    <span class="px-2.5 py-1 rounded-xl bg-emerald-100 border border-emerald-400 text-emerald-900 text-xs font-black">
-                                        جاهز: ${finishedDoors}
+                                    <span class="px-2.5 py-1 rounded-xl bg-emerald-500 text-white text-xs font-black shadow-sm">
+                                        ملبس (بونص): ${talbeesDone}
                                     </span>
                                 </div>
                                 <h3 class="text-base sm:text-lg font-black text-slate-900">${o.clientName}</h3>
@@ -1884,7 +1871,7 @@
             }
 
             function renderUsers() {
-                const monthlyTotal = getMonthlyReadyDoorsTotal();
+                const monthlyTotal = getMonthlyBonusDoorsTotal();
                 const mValEl = document.getElementById('usr-monthly-val');
                 const mDateEl = document.getElementById('usr-monthly-reset-date');
                 if (mValEl) mValEl.textContent = monthlyTotal;
@@ -1938,7 +1925,7 @@
                 const totalDoors = state.production.reduce((s, o) => s + (Number(o.flatDoors) || 0) + (Number(o.uDoors) || 0), 0);
                 const readyCount = state.production.filter(o => calcOrderStats(o).done).length;
                 const whCount = state.warehouse.length;
-                const monthlyDoors = getMonthlyReadyDoorsTotal();
+                const monthlyDoors = getMonthlyBonusDoorsTotal();
 
                 document.getElementById('kpi-active').textContent = activeCount;
                 document.getElementById('kpi-doors').textContent = totalDoors;
