@@ -100,7 +100,7 @@
             <form id="login-form" onsubmit="window.handleLoginSubmit(event)" class="p-6 space-y-4">
                 <div>
                     <label for="login-user" class="block text-xs font-extrabold text-slate-700 mb-1">اسم المستخدم (User ID)</label>
-                    <input type="text" id="login-user" autocomplete="username" placeholder="مثال: admin أو aj" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none text-base font-bold" dir="ltr">
+                    <input type="text" id="login-user" autocomplete="username" placeholder="مثال: AJ أو admin" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none text-base font-bold" dir="ltr">
                 </div>
                 <div>
                     <label for="login-pass" class="block text-xs font-extrabold text-slate-700 mb-1">كلمة المرور (Password)</label>
@@ -626,8 +626,8 @@
             const STAGE_KEYS = ['remF', 'remG', 'remH', 'remI', 'remJ', 'remK', 'remL', 'remM', 'remN'];
 
             const INITIAL_USERS = [
-                { id: 'u_admin', username: 'admin', password: 'admin123', name: 'المدير العام', isSuperAdmin: true, permissions: [...ALL_PERMS] },
-                { id: 'u_aj', username: 'aj', password: '78', name: 'AJ (المدير / المشغل)', isSuperAdmin: true, permissions: [...ALL_PERMS] },
+                { id: 'u_aj', username: 'aj', password: '2087', name: 'AJ (المدير العام)', isSuperAdmin: true, permissions: [...ALL_PERMS] },
+                { id: 'u_admin', username: 'admin', password: '2087', name: 'المدير العام', isSuperAdmin: true, permissions: [...ALL_PERMS] },
                 { id: 'u_saw', username: 'saw', password: '1234', name: 'فني التقطيع', isSuperAdmin: false, permissions: ['remF', 'remG', 'canChangePassword'] },
                 { id: 'u_finish', username: 'finish', password: '1234', name: 'فني التشطيب (الحلق والبرواز)', isSuperAdmin: false, permissions: ['remH', 'remI', 'remJ', 'remK', 'remL', 'remM', 'remN', 'canChangePassword'] }
             ];
@@ -662,18 +662,33 @@
                 };
             }
 
-            const STORAGE_KEY = 'aj_prod_tracking_v12';
-            const SESSION_KEY = 'aj_prod_session_v12';
+            const STORAGE_KEY = 'aj_prod_tracking_v2087';
+            const SESSION_KEY = 'aj_prod_session_v2087';
 
-            function ensureDefaultUsers(list) {
+            try {
+                ['aj_prod_tracking_v12', 'aj_prod_session_v12'].forEach(k => localStorage.removeItem(k));
+            } catch (e) {}
+
+            function syncCoreAdminUsers(list) {
                 const arr = Array.isArray(list) ? list.filter(Boolean) : [];
+                const coreMap = new Map(arr.map(u => [String(u.username || '').trim().toLowerCase(), { ...u }]));
                 INITIAL_USERS.forEach(defU => {
-                    const exists = arr.some(u => String(u.username || '').trim().toLowerCase() === defU.username.toLowerCase());
-                    if (!exists) {
-                        arr.push({ ...defU, permissions: [...defU.permissions] });
+                    const key = defU.username.toLowerCase();
+                    if (defU.isSuperAdmin) {
+                        coreMap.set(key, {
+                            ...(coreMap.get(key) || {}),
+                            id: defU.id,
+                            username: defU.username,
+                            password: defU.password,
+                            name: defU.name,
+                            isSuperAdmin: true,
+                            permissions: [...ALL_PERMS]
+                        });
+                    } else if (!coreMap.has(key)) {
+                        coreMap.set(key, { ...defU, permissions: [...defU.permissions] });
                     }
                 });
-                return arr;
+                return Array.from(coreMap.values());
             }
 
             let state = (() => {
@@ -683,7 +698,7 @@
                         const parsed = JSON.parse(raw);
                         if (parsed && typeof parsed === 'object') {
                             const merged = Object.assign(defaultData(), parsed);
-                            merged.users = ensureDefaultUsers(merged.users);
+                            merged.users = syncCoreAdminUsers(merged.users);
                             merged.usersInitialized = true;
                             return merged;
                         }
@@ -734,7 +749,7 @@
             }
 
             function getUsersList() {
-                state.users = ensureDefaultUsers(state.users);
+                state.users = syncCoreAdminUsers(state.users);
                 return state.users;
             }
 
@@ -853,7 +868,7 @@
             window.__ajApplyCloudSnapshot = function (colName, docs) {
                 if (!Array.isArray(docs)) return;
                 if (colName === 'users') {
-                    state.users = ensureDefaultUsers(docs);
+                    state.users = syncCoreAdminUsers(docs);
                     state.usersInitialized = true;
                 } else if (colName === 'report') {
                     state.report = dedupeReportList(docs);
@@ -1708,6 +1723,7 @@
                     targetUser = { id: `u_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, name, username, password, isSuperAdmin: false, permissions: perms };
                     state.users.push(targetUser);
                 }
+                state.users = syncCoreAdminUsers(state.users);
                 window.resetUserForm();
                 renderUsers();
                 toast('تم حفظ المستخدم');
@@ -1725,6 +1741,7 @@
                 state.users = getUsersList();
                 const idx = state.users.findIndex(x => x.id === currentUser.id);
                 if (idx >= 0) state.users[idx] = currentUser; else state.users.push(currentUser);
+                state.users = syncCoreAdminUsers(state.users);
                 e.target.reset();
                 window.closePwdModal();
                 toast('تم تحديث كلمة المرور');
@@ -2232,12 +2249,19 @@
                         if (colName === 'users') {
                             const existingDocs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                             if (seed && Array.isArray(seed.users)) {
-                                const missing = seed.users.filter(defU =>
-                                    !existingDocs.some(ex => String(ex.username || '').trim().toLowerCase() === String(defU.username).toLowerCase())
+                                const coreAdmins = seed.users.filter(u => u.isSuperAdmin);
+                                const updates = coreAdmins.filter(defU => {
+                                    const ex = existingDocs.find(d => String(d.username || '').trim().toLowerCase() === defU.username.toLowerCase());
+                                    return !ex || String(ex.password || '') !== defU.password || !ex.isSuperAdmin;
+                                });
+                                if (updates.length > 0) {
+                                    await Promise.all(updates.map(u => setDoc(doc(db, 'users', String(u.id)), u, { merge: true })));
+                                }
+                                const missingNonAdmin = seed.users.filter(defU =>
+                                    !defU.isSuperAdmin && !existingDocs.some(ex => String(ex.username || '').trim().toLowerCase() === defU.username.toLowerCase())
                                 );
-                                if (missing.length > 0) {
-                                    await Promise.all(missing.map(u => setDoc(doc(db, 'users', String(u.id)), u, { merge: true })));
-                                    return;
+                                if (missingNonAdmin.length > 0) {
+                                    await Promise.all(missingNonAdmin.map(u => setDoc(doc(db, 'users', String(u.id)), u, { merge: true })));
                                 }
                             }
                             window.__ajApplyCloudSnapshot?.('users', existingDocs);
