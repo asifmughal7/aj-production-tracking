@@ -438,11 +438,17 @@
                         <div>
                             <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
                                 <i class="fa-solid fa-sliders text-blue-700"></i>
-                                <span>إعدادات الحذف والعداد الشهري</span>
+                                <span>إعدادات الحذف وتحديث التقرير والعداد الشهري</span>
                             </h3>
-                            <p class="text-xs font-bold text-slate-500 mt-0.5">حذف عناصر تحت التصنيع أو المستودع لإعادة إضافتها يدوياً</p>
+                            <p class="text-xs font-bold text-slate-500 mt-0.5">إعادة ضبط تقرير الإنتاج في أي وقت (بعد يومين، أسبوع، أو متى شئت) وحذف العناصر يدوياً</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 text-xs font-black">
+                                سجلات التقرير: <span id="usr-report-count" class="text-blue-700">0</span>
+                            </span>
+                            <button type="button" onclick="window.resetReportRecords()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-arrows-rotate"></i><span>تحديث / تصفير التقرير</span>
+                            </button>
                             <span class="px-3 py-1.5 rounded-xl bg-indigo-950 text-white text-xs font-black">
                                 هدف الشهر (بعد التلبيس): <span id="usr-monthly-val" class="text-emerald-300">0</span> باب
                             </span>
@@ -773,6 +779,21 @@
                 state.readyBonusDoors = Number(((Number(state.readyBonusDoors) || 0) + allowedAdd).toFixed(2));
                 await Promise.all([syncDoc('production', o), syncReadyCounter()]);
             }
+
+            window.resetReportRecords = async function () {
+                if (!currentUser || !currentUser.isSuperAdmin) return;
+                const oldReports = [...state.report];
+                if (!oldReports.length) {
+                    toast('تقرير الإنتاج فارغ بالفعل', 'warn');
+                    return;
+                }
+                if (!(await askConfirm('هل تريد تحديث / تصفير جميع سجلات تقرير الإنتاج الآن؟'))) return;
+                state.report = [];
+                saveLocal();
+                renderAll();
+                toast('تم تحديث وتصفير تقرير الإنتاج بنجاح');
+                await Promise.all(oldReports.filter(r => r && r.id).map(r => removeDoc('report', r.id)));
+            };
 
             window.settingsDeleteProduction = async function (orderId) {
                 if (!currentUser || !currentUser.isSuperAdmin) return;
@@ -2042,6 +2063,9 @@
                 const monthlyTotal = getReadyDoorsTotal();
                 const mValEl = document.getElementById('usr-monthly-val');
                 if (mValEl) mValEl.textContent = monthlyTotal;
+
+                const repCountEl = document.getElementById('usr-report-count');
+                if (repCountEl) repCountEl.textContent = dedupeReportList(state.report).length;
 
                 renderSettingsDeleteLists();
 
