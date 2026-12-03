@@ -292,7 +292,7 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2">
-                        <input type="text" id="prod-search" oninput="window.renderProduction()" placeholder="بحث بالملف أو العميل..." class="w-full sm:w-48 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold outline-none">
+                        <input type="text" id="prod-search" oninput="window.renderProduction()" placeholder="بحث بالملف أو العميل أو اللون..." class="w-full sm:w-52 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold outline-none">
                         <select id="prod-filter" onchange="window.renderProduction()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold bg-white outline-none">
                             <option value="all">الكل</option>
                             <option value="active">قيد التصنيع</option>
@@ -600,27 +600,75 @@
         </div>
     </div>
 
+    <!-- ORDER / CLIENT MODAL WITH MULTI-COLOR FLAT & U MOLDING + HALUQ & BARWAZ -->
     <div id="order-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
-            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-                <h3 id="order-modal-title" class="text-base font-extrabold">إضافة طلب عميل جديد</h3>
+        <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 max-h-[92vh] flex flex-col">
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 id="order-modal-title" class="text-base font-extrabold">إضافة طلب عميل جديد</h3>
+                    <p class="text-[11px] text-amber-300 font-bold">إضافة حتى 4 ألوان للفلات و4 ألوان لـ U مع حساب الحلق والبرواز تلقائياً</p>
+                </div>
                 <button type="button" onclick="window.closeOrderModal()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <form id="order-form" onsubmit="window.handleOrderSubmit(event)" class="p-6 space-y-3.5">
+            <form id="order-form" onsubmit="window.handleOrderSubmit(event)" class="p-5 space-y-4 overflow-y-auto">
                 <input type="hidden" id="edit-cli-id">
                 <input type="hidden" id="edit-old-file-no">
-                <div class="grid grid-cols-2 gap-3">
-                    <div><label class="block text-xs font-bold mb-1">رقم الملف *</label><input type="text" id="ord-file" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"></div>
-                    <div><label class="block text-xs font-bold mb-1">اللون *</label><input type="text" id="ord-color" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"></div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold mb-1">رقم الملف *</label>
+                        <input type="text" id="ord-file" required placeholder="مثال: 185" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">اسم العميل *</label>
+                        <input type="text" id="ord-client" required placeholder="اسم العميل" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">اللون الأساسي / العام *</label>
+                        <input type="text" id="ord-color" required placeholder="مثال: 205" oninput="window.updateModalColorCalc()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold">
+                    </div>
                 </div>
-                <div><label class="block text-xs font-bold mb-1">اسم العميل *</label><input type="text" id="ord-client" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"></div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div><label class="block text-xs font-bold mb-1">أبواب فلات</label><input type="number" min="0" id="ord-flat" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"></div>
-                    <div><label class="block text-xs font-bold mb-1">مولدينج U</label><input type="number" min="0" id="ord-u" value="0" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"></div>
+
+                <!-- FLAT DOORS MULTI-COLOR BLOCK -->
+                <div class="rounded-2xl border border-amber-200 bg-amber-50/50 p-3.5 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-amber-500 text-white text-xs font-black">أبواب فلات</span>
+                            <span class="text-xs font-extrabold text-slate-700">الإجمالي: <span id="ord-flat" class="text-amber-700 font-black">0</span> باب</span>
+                        </div>
+                        <button type="button" id="btn-add-flat-color" onclick="window.addColorRow('flat')" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black flex items-center gap-1">
+                            <i class="fa-solid fa-plus"></i><span>إضافة لون فلات (حتى 4)</span>
+                        </button>
+                    </div>
+                    <div id="flat-color-rows" class="space-y-2"></div>
                 </div>
+
+                <!-- U MOLDING DOORS MULTI-COLOR BLOCK -->
+                <div class="rounded-2xl border border-blue-200 bg-blue-50/50 p-3.5 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-blue-700 text-white text-xs font-black">مولدينج U</span>
+                            <span class="text-xs font-extrabold text-slate-700">الإجمالي: <span id="ord-u" class="text-blue-700 font-black">0</span> باب</span>
+                        </div>
+                        <button type="button" id="btn-add-u-color" onclick="window.addColorRow('u')" class="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-black flex items-center gap-1">
+                            <i class="fa-solid fa-plus"></i><span>إضافة لون U (حتى 4)</span>
+                        </button>
+                    </div>
+                    <div id="u-color-rows" class="space-y-2"></div>
+                </div>
+
+                <!-- LIVE HALUQ & BARWAZ BREAKDOWN BY COLOR -->
+                <div class="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-3.5 space-y-2">
+                    <div class="flex items-center justify-between text-xs font-black text-indigo-950">
+                        <span>حساب الحلق (×2.5) والبرواز (×5) حسب كل لون:</span>
+                        <span id="modal-hb-totals" class="px-2.5 py-0.5 rounded-lg bg-indigo-900 text-white">حلق: 0 | برواز: 0</span>
+                    </div>
+                    <div id="modal-hb-breakdown" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+                </div>
+
                 <div class="flex gap-2 pt-2">
                     <button type="button" onclick="window.closeOrderModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 font-bold text-sm">إلغاء</button>
-                    <button type="submit" id="ord-submit-btn" class="flex-1 py-2.5 rounded-xl bg-blue-700 text-white font-extrabold text-sm">حفظ</button>
+                    <button type="submit" id="ord-submit-btn" class="flex-1 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-sm">حفظ</button>
                 </div>
             </form>
         </div>
@@ -628,6 +676,8 @@
 
     <script>
         (function () {
+            const MAX_COLORS_PER_TYPE = 4;
+
             const PERM_GROUPS = [
                 {
                     title: 'صلاحيات تعديل المراحل',
@@ -703,13 +753,26 @@
                     users: INITIAL_USERS.map(u => ({ ...u, permissions: [...u.permissions] })),
                     usersInitialized: true,
                     clients: [
-                        { id: 'cli_185', fileNo: '185', clientName: 'مؤسسة البناء الحديث', color: '205', flatDoors: 94, uDoors: 4 },
-                        { id: 'cli_273', fileNo: '273', clientName: 'علي حسن الزهراني', color: '102', flatDoors: 4, uDoors: 6 }
+                        {
+                            id: 'cli_185', fileNo: '185', clientName: 'مؤسسة البناء الحديث', color: '205',
+                            flatDoors: 94, uDoors: 4,
+                            flatColors: [{ color: '205', qty: 94 }],
+                            uColors: [{ color: '205', qty: 4 }]
+                        },
+                        {
+                            id: 'cli_273', fileNo: '273', clientName: 'علي حسن الزهراني', color: '102',
+                            flatDoors: 4, uDoors: 6,
+                            flatColors: [{ color: '102', qty: 4 }],
+                            uColors: [{ color: '102', qty: 6 }]
+                        }
                     ],
                     production: [
                         {
                             id: 'ord_185', fileNo: '185', clientName: 'مؤسسة البناء الحديث', color: '205',
-                            flatDoors: 94, uDoors: 4, remF: 3, remG: 4, remH: 91, remI: 0, remJ: 0,
+                            flatDoors: 94, uDoors: 4,
+                            flatColors: [{ color: '205', qty: 94 }],
+                            uColors: [{ color: '205', qty: 4 }],
+                            remF: 3, remG: 4, remH: 91, remI: 0, remJ: 0,
                             remK: 245, remL: 490, remM: 0, remN: 0, uInI: 0, uInJ: 0, uDoneCheck: 0,
                             sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0, talbeesCounted: 0, notes: '',
                             createdAt: Date.now() - (4 * 86400000) - 3600000
@@ -781,6 +844,179 @@
             let openStageBox = null;
             let openNoteBox = null;
             let pendingStepValues = {};
+            let modalFlatColors = [];
+            let modalUColors = [];
+
+            function normalizeColorRows(rows, fallbackQty, fallbackColor) {
+                const clean = (Array.isArray(rows) ? rows : [])
+                    .map(r => ({
+                        color: String(r && r.color ? r.color : fallbackColor || '').trim(),
+                        qty: Math.max(0, Number(r && r.qty) || 0)
+                    }))
+                    .filter(r => r.color || r.qty > 0)
+                    .slice(0, MAX_COLORS_PER_TYPE);
+
+                if (clean.length) return clean;
+                const q = Math.max(0, Number(fallbackQty) || 0);
+                if (q > 0 || fallbackColor) {
+                    return [{ color: String(fallbackColor || '').trim(), qty: q }];
+                }
+                return [{ color: String(fallbackColor || '').trim(), qty: 0 }];
+            }
+
+            function getColorBreakdown(item) {
+                const fallbackColor = String(item.color || '').trim();
+                const flatRows = normalizeColorRows(item.flatColors, item.flatDoors, fallbackColor);
+                const uRows = normalizeColorRows(item.uColors, item.uDoors, fallbackColor);
+                const map = new Map();
+
+                const addRow = (row, kind) => {
+                    const cName = String(row.color || fallbackColor || 'غير محدد').trim() || 'غير محدد';
+                    const q = Math.max(0, Number(row.qty) || 0);
+                    if (!cName && q <= 0) return;
+                    if (!map.has(cName)) {
+                        map.set(cName, { color: cName, flat: 0, u: 0, doors: 0, haluq: 0, barwaz: 0 });
+                    }
+                    const entry = map.get(cName);
+                    if (kind === 'flat') entry.flat = Number((entry.flat + q).toFixed(2));
+                    if (kind === 'u') entry.u = Number((entry.u + q).toFixed(2));
+                    entry.doors = Number((entry.flat + entry.u).toFixed(2));
+                    entry.haluq = Number((entry.doors * 2.5).toFixed(2));
+                    entry.barwaz = Number((entry.doors * 5).toFixed(2));
+                };
+
+                flatRows.forEach(r => addRow(r, 'flat'));
+                uRows.forEach(r => addRow(r, 'u'));
+                return Array.from(map.values()).filter(x => x.doors > 0 || x.color !== 'غير محدد');
+            }
+
+            function getColorSummaryText(item) {
+                const breakdown = getColorBreakdown(item);
+                if (breakdown.length <= 1) {
+                    return String(item.color || (breakdown[0] && breakdown[0].color) || '-');
+                }
+                return breakdown.map(b => `${b.color} (${b.doors})`).join(' + ');
+            }
+
+            function renderColorChipsHtml(item) {
+                const breakdown = getColorBreakdown(item);
+                if (!breakdown.length) {
+                    return `<span class="px-3 py-1 rounded-xl bg-amber-100 border-2 border-amber-400 text-slate-950 text-sm font-black">اللون: ${item.color || '-'}</span>`;
+                }
+                return `
+                <div class="flex flex-wrap gap-1.5 mt-1">
+                    ${breakdown.map(b => `
+                        <span class="px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-300 text-slate-900 text-xs font-black inline-flex items-center gap-1.5">
+                            <span>${b.color}</span>
+                            <span class="text-slate-600 font-extrabold">[${b.flat > 0 ? `فلات:${b.flat}` : ''}${b.flat > 0 && b.u > 0 ? '، ' : ''}${b.u > 0 ? `U:${b.u}` : ''}${b.flat <= 0 && b.u <= 0 ? `أبواب:${b.doors}` : ''}]</span>
+                            <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 text-[10px]">حلق:${b.haluq} | برواز:${b.barwaz}</span>
+                        </span>`).join('')}
+                </div>`;
+            }
+
+            function renderColorRowsUI(type) {
+                const rows = type === 'flat' ? modalFlatColors : modalUColors;
+                const containerId = type === 'flat' ? 'flat-color-rows' : 'u-color-rows';
+                const addBtnId = type === 'flat' ? 'btn-add-flat-color' : 'btn-add-u-color';
+                const container = document.getElementById(containerId);
+                const addBtn = document.getElementById(addBtnId);
+                if (!container) return;
+
+                if (addBtn) {
+                    addBtn.disabled = rows.length >= MAX_COLORS_PER_TYPE;
+                    addBtn.classList.toggle('opacity-50', rows.length >= MAX_COLORS_PER_TYPE);
+                }
+
+                container.innerHTML = rows.map((r, idx) => `
+                    <div class="grid grid-cols-12 gap-2 items-center bg-white p-2 rounded-xl border border-slate-200">
+                        <div class="col-span-6 sm:col-span-7">
+                            <label class="block text-[10px] font-bold text-slate-500 mb-0.5">لون ${type === 'flat' ? 'الفلات' : 'مولدينج U'} #${idx + 1}</label>
+                            <input type="text" value="${r.color || ''}" placeholder="مثال: 205 أو أبيض" oninput="window.onColorRowChange('${type}', ${idx}, 'color', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm font-bold">
+                        </div>
+                        <div class="col-span-4 sm:col-span-3">
+                            <label class="block text-[10px] font-bold text-slate-500 mb-0.5">العدد</label>
+                            <input type="number" min="0" step="0.5" value="${r.qty || 0}" oninput="window.onColorRowChange('${type}', ${idx}, 'qty', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm font-black text-center">
+                        </div>
+                        <div class="col-span-2 flex justify-end pt-4">
+                            ${rows.length > 1 ? `
+                                <button type="button" onclick="window.removeColorRow('${type}', ${idx})" class="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center text-xs font-bold" title="حذف اللون">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>` : '<span class="text-[10px] text-slate-400 font-bold">أساسي</span>'}
+                        </div>
+                    </div>`).join('');
+
+                window.updateModalColorCalc();
+            }
+
+            window.addColorRow = function (type) {
+                const rows = type === 'flat' ? modalFlatColors : modalUColors;
+                if (rows.length >= MAX_COLORS_PER_TYPE) {
+                    toast(`الحد الأقصى ${MAX_COLORS_PER_TYPE} ألوان لكل نوع`, 'warn');
+                    return;
+                }
+                const baseColor = String(document.getElementById('ord-color')?.value || '').trim();
+                rows.push({ color: baseColor, qty: 0 });
+                renderColorRowsUI(type);
+            };
+
+            window.removeColorRow = function (type, idx) {
+                const rows = type === 'flat' ? modalFlatColors : modalUColors;
+                if (rows.length <= 1) return;
+                rows.splice(idx, 1);
+                renderColorRowsUI(type);
+            };
+
+            window.onColorRowChange = function (type, idx, field, val) {
+                const rows = type === 'flat' ? modalFlatColors : modalUColors;
+                if (!rows[idx]) return;
+                if (field === 'qty') {
+                    rows[idx].qty = Math.max(0, Number(val) || 0);
+                } else {
+                    rows[idx].color = val;
+                }
+                window.updateModalColorCalc();
+            };
+
+            window.updateModalColorCalc = function () {
+                const flatSum = modalFlatColors.reduce((s, r) => s + (Math.max(0, Number(r.qty) || 0)), 0);
+                const uSum = modalUColors.reduce((s, r) => s + (Math.max(0, Number(r.qty) || 0)), 0);
+                const flatEl = document.getElementById('ord-flat');
+                const uEl = document.getElementById('ord-u');
+                if (flatEl) flatEl.textContent = flatSum;
+                if (uEl) uEl.textContent = uSum;
+
+                const mainColor = String(document.getElementById('ord-color')?.value || '').trim();
+                const breakdown = getColorBreakdown({
+                    color: mainColor,
+                    flatDoors: flatSum,
+                    uDoors: uSum,
+                    flatColors: modalFlatColors,
+                    uColors: modalUColors
+                });
+
+                const totHaluq = Number(((flatSum + uSum) * 2.5).toFixed(2));
+                const totBarwaz = Number(((flatSum + uSum) * 5).toFixed(2));
+                const totBadge = document.getElementById('modal-hb-totals');
+                if (totBadge) totBadge.textContent = `حلق: ${totHaluq} | برواز: ${totBarwaz}`;
+
+                const box = document.getElementById('modal-hb-breakdown');
+                if (!box) return;
+                if (!breakdown.length) {
+                    box.innerHTML = '<div class="col-span-full text-slate-500 font-bold">أدخل الألوان والكميات لعرض توزيع الحلق والبرواز</div>';
+                    return;
+                }
+                box.innerHTML = breakdown.map(b => `
+                    <div class="bg-white rounded-xl border border-indigo-200 p-2.5 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="font-black text-slate-900">لون: ${b.color}</div>
+                            <div class="text-[11px] font-bold text-slate-600">فلات: ${b.flat} | U: ${b.u} (${b.doors} باب)</div>
+                        </div>
+                        <div class="text-left font-black text-indigo-900 text-[11px]">
+                            <div>حلق: ${b.haluq}</div>
+                            <div>برواز: ${b.barwaz}</div>
+                        </div>
+                    </div>`).join('');
+            };
 
             function saveLocal() {
                 try {
@@ -1152,7 +1388,7 @@
                         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
                             <div>
                                 <div class="font-black text-slate-900">#${o.fileNo} - ${o.clientName}</div>
-                                <div class="text-xs font-bold text-slate-600">اللون: ${o.color} | فلات: ${o.flatDoors || 0} | U: ${o.uDoors || 0}</div>
+                                <div class="text-xs font-bold text-slate-600">اللون: ${getColorSummaryText(o)} | فلات: ${o.flatDoors || 0} | U: ${o.uDoors || 0}</div>
                             </div>
                             <span class="px-2.5 py-1 rounded-xl font-black text-xs ${st.done ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}">${st.pct}%</span>
                         </div>`;
@@ -1176,7 +1412,7 @@
                         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                             <div>
                                 <div class="font-black text-slate-900">#${o.fileNo} - ${o.clientName}</div>
-                                <div class="text-xs font-bold text-slate-500">اللون: ${o.color}</div>
+                                <div class="text-xs font-bold text-slate-500">اللون: ${getColorSummaryText(o)}</div>
                             </div>
                             <div class="text-left text-xs font-extrabold">
                                 <span class="text-slate-900 font-black">${getOrderTotalDoors(o)} باب</span>
@@ -1190,7 +1426,7 @@
                         <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
                             <div>
                                 <div class="font-black text-emerald-950">#${o.fileNo} - ${o.clientName}</div>
-                                <div class="text-xs font-bold text-emerald-800">اللون: ${o.color} | الإجمالي: ${getOrderTotalDoors(o)} باب</div>
+                                <div class="text-xs font-bold text-emerald-800">اللون: ${getColorSummaryText(o)} | الإجمالي: ${getOrderTotalDoors(o)} باب</div>
                             </div>
                             <span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black">جاهز 100%</span>
                         </div>`).join('') || '<p class="text-center text-slate-500 py-6 font-bold">لا توجد طلبات جاهزة 100% حالياً</p>';
@@ -1200,7 +1436,7 @@
                         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
                             <div>
                                 <div class="font-black text-slate-900">#${w.fileNo} - ${w.clientName}</div>
-                                <div class="text-xs font-bold text-slate-600">اللون: ${w.color} | فلات: ${w.flatQty || 0} | U: ${w.uQty || 0} (${w.dateStr})</div>
+                                <div class="text-xs font-bold text-slate-600">اللون: ${getColorSummaryText(w)} | فلات: ${w.flatQty || 0} | U: ${w.uQty || 0} (${w.dateStr})</div>
                             </div>
                             <span class="px-2.5 py-1 rounded-xl text-xs font-black ${String(w.type).includes('عاجل') ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${w.totalDoors || 0} باب</span>
                         </div>`).join('') || '<p class="text-center text-slate-500 py-6 font-bold">المستودع فارغ حالياً</p>';
@@ -1220,7 +1456,7 @@
                         <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
                             <div>
                                 <div class="font-black text-emerald-950">#${o.fileNo} - ${o.clientName}</div>
-                                <div class="text-xs font-bold text-emerald-700">اللون: ${o.color} | إجمالي الطلب: ${getOrderTotalDoors(o)} باب</div>
+                                <div class="text-xs font-bold text-emerald-700">اللون: ${getColorSummaryText(o)} | إجمالي الطلب: ${getOrderTotalDoors(o)} باب</div>
                             </div>
                             <span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black">جاهز: ${fin} باب</span>
                         </div>`).join('') || '<p class="text-center text-slate-500 py-4 font-bold">يتم إضافة كل باب جاهز تلقائياً أثناء التجهيز</p>');
@@ -1263,12 +1499,15 @@
                     id: canonicalId,
                     dateStr: dStr, dayName: dayNameAr(), fileNo: cleanFile,
                     clientName: o.clientName, color: o.color,
+                    flatColors: o.flatColors || [], uColors: o.uColors || [],
                     cutFlat: 0, cutU: 0, doneSharit: 0, doneSanfara: 0, doneTalbees: 0,
                     doneHaluq: 0, doneBarwaz: 0, doneU: 0, doneCheck: 0
                 };
                 rep.id = canonicalId;
                 rep.clientName = o.clientName;
                 rep.color = o.color;
+                rep.flatColors = o.flatColors || [];
+                rep.uColors = o.uColors || [];
 
                 const addF = Number(o.remF) || 0;
                 const addG = Number(o.remG) || 0;
@@ -1392,12 +1631,15 @@
                     id: canonicalId,
                     dateStr: dStr, dayName: dayNameAr(), fileNo: cleanFile,
                     clientName: o.clientName, color: o.color,
+                    flatColors: o.flatColors || [], uColors: o.uColors || [],
                     cutFlat: 0, cutU: 0, doneSharit: 0, doneSanfara: 0, doneTalbees: 0,
                     doneHaluq: 0, doneBarwaz: 0, doneU: 0, doneCheck: 0
                 };
                 rep.id = canonicalId;
                 rep.clientName = o.clientName;
                 rep.color = o.color;
+                rep.flatColors = o.flatColors || [];
+                rep.uColors = o.uColors || [];
 
                 if (field === 'remF') rep.cutFlat = Number(((rep.cutFlat || 0) + qty).toFixed(2));
                 if (field === 'remG') rep.cutU = Number(((rep.cutU || 0) + qty).toFixed(2));
@@ -1455,6 +1697,7 @@
                     o.dispatchBatchCount = batchNo;
                     const whItem = {
                         id: `wh_${Date.now()}_${batchNo}`, fileNo: o.fileNo, clientName: o.clientName, color: o.color,
+                        flatColors: o.flatColors || [], uColors: o.uColors || [],
                         flatQty: doneFlat, uQty: doneU, haluq: doneH, barwaz: doneB, totalDoors: Number((doneFlat + doneU).toFixed(2)),
                         type: `عاجل (دفعة ${batchNo})`, dateStr: todayStr(), dayName: dayNameAr(), createdAt: Date.now()
                     };
@@ -1482,6 +1725,7 @@
                     const isFollowUpBatch = Boolean(o.hasPartialDispatch) || (Number(o.sentFlat) || 0) > 0 || (Number(o.sentU) || 0) > 0 || (Number(o.sentHaluq) || 0) > 0 || (Number(o.sentBarwaz) || 0) > 0;
                     const whItem = {
                         id: `wh_${Date.now()}_final`, fileNo: o.fileNo, clientName: o.clientName, color: o.color,
+                        flatColors: o.flatColors || [], uColors: o.uColors || [],
                         flatQty: remFlat, uQty: remU, haluq: remH, barwaz: remB, totalDoors: Number((remFlat + remU).toFixed(2)),
                         type: isFollowUpBatch ? 'تم (الجزء المتبقي)' : 'تم (مكتمل)', dateStr: todayStr(), dayName: dayNameAr(), createdAt: Date.now()
                     };
@@ -1567,10 +1811,17 @@
             window.pushClientToProduction = async function (cid) {
                 const c = state.clients.find(x => x.id === cid);
                 if (!c) return;
-                const tot = (Number(c.flatDoors) || 0) + (Number(c.uDoors) || 0);
+                const flatColors = normalizeColorRows(c.flatColors, c.flatDoors, c.color);
+                const uColors = normalizeColorRows(c.uColors, c.uDoors, c.color);
+                const flatDoors = flatColors.reduce((s, r) => s + (Number(r.qty) || 0), 0) || (Number(c.flatDoors) || 0);
+                const uDoors = uColors.reduce((s, r) => s + (Number(r.qty) || 0), 0) || (Number(c.uDoors) || 0);
+                const tot = flatDoors + uDoors;
+                const summaryColor = getColorSummaryText({ color: c.color, flatColors, uColors, flatDoors, uDoors });
+
                 const ord = {
-                    id: `ord_${c.fileNo}_${Date.now()}`, fileNo: c.fileNo, clientName: c.clientName, color: c.color,
-                    flatDoors: c.flatDoors, uDoors: c.uDoors, remF: c.flatDoors, remG: c.uDoors,
+                    id: `ord_${c.fileNo}_${Date.now()}`, fileNo: c.fileNo, clientName: c.clientName, color: summaryColor,
+                    flatDoors, uDoors, flatColors, uColors,
+                    remF: flatDoors, remG: uDoors,
                     remH: 0, remI: 0, remJ: 0, remK: tot * 2.5, remL: tot * 5, remM: 0, remN: 0,
                     uInI: 0, uInJ: 0, uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0,
                     hasPartialDispatch: false, dispatchBatchCount: 0,
@@ -1604,6 +1855,8 @@
                 document.getElementById('order-form').reset();
                 document.getElementById('edit-cli-id').value = '';
                 document.getElementById('edit-old-file-no').value = '';
+                modalFlatColors = [{ color: '', qty: 0 }];
+                modalUColors = [{ color: '', qty: 0 }];
 
                 if (clientId) {
                     const c = state.clients.find(x => x.id === clientId);
@@ -1615,13 +1868,16 @@
                         document.getElementById('ord-file').value = c.fileNo;
                         document.getElementById('ord-color').value = c.color;
                         document.getElementById('ord-client').value = c.clientName;
-                        document.getElementById('ord-flat').value = c.flatDoors;
-                        document.getElementById('ord-u').value = c.uDoors;
+                        modalFlatColors = normalizeColorRows(c.flatColors, c.flatDoors, c.color);
+                        modalUColors = normalizeColorRows(c.uColors, c.uDoors, c.color);
                     }
                 } else {
                     document.getElementById('order-modal-title').textContent = 'إضافة طلب عميل جديد';
                     document.getElementById('ord-submit-btn').textContent = 'حفظ';
                 }
+
+                renderColorRowsUI('flat');
+                renderColorRowsUI('u');
                 document.getElementById('order-modal').classList.remove('hidden');
             };
 
@@ -1639,7 +1895,9 @@
                     clientName: ord.clientName,
                     color: ord.color,
                     flatDoors: ord.flatDoors,
-                    uDoors: ord.uDoors
+                    uDoors: ord.uDoors,
+                    flatColors: ord.flatColors || [],
+                    uColors: ord.uColors || []
                 };
                 state.clients.unshift(newCli);
                 saveLocal();
@@ -1682,16 +1940,31 @@
                 const editId = document.getElementById('edit-cli-id').value;
                 const oldFileNo = document.getElementById('edit-old-file-no').value;
                 const fileNo = document.getElementById('ord-file').value.trim();
-                const color = document.getElementById('ord-color').value.trim();
+                const rawColorInput = document.getElementById('ord-color').value.trim();
                 const clientName = document.getElementById('ord-client').value.trim();
-                const flatDoors = Math.max(0, Number(document.getElementById('ord-flat').value) || 0);
-                const uDoors = Math.max(0, Number(document.getElementById('ord-u').value) || 0);
+
+                const cleanFlatColors = modalFlatColors
+                    .slice(0, MAX_COLORS_PER_TYPE)
+                    .map(r => ({ color: String(r.color || rawColorInput || '').trim(), qty: Math.max(0, Number(r.qty) || 0) }))
+                    .filter(r => r.qty > 0 || r.color);
+
+                const cleanUColors = modalUColors
+                    .slice(0, MAX_COLORS_PER_TYPE)
+                    .map(r => ({ color: String(r.color || rawColorInput || '').trim(), qty: Math.max(0, Number(r.qty) || 0) }))
+                    .filter(r => r.qty > 0 || r.color);
+
+                const flatDoors = Number(cleanFlatColors.reduce((s, r) => s + (Number(r.qty) || 0), 0).toFixed(2));
+                const uDoors = Number(cleanUColors.reduce((s, r) => s + (Number(r.qty) || 0), 0).toFixed(2));
+                const color = getColorSummaryText({ color: rawColorInput, flatColors: cleanFlatColors, uColors: cleanUColors, flatDoors, uDoors });
 
                 if (editId) {
                     const existing = state.clients.find(x => x.id === editId);
                     const prevFlat = existing ? (Number(existing.flatDoors) || 0) : 0;
                     const prevU = existing ? (Number(existing.uDoors) || 0) : 0;
-                    const updatedCli = { id: editId, fileNo, clientName, color, flatDoors, uDoors };
+                    const updatedCli = {
+                        id: editId, fileNo, clientName, color, flatDoors, uDoors,
+                        flatColors: cleanFlatColors, uColors: cleanUColors
+                    };
                     state.clients = state.clients.filter(x => x.id !== editId && String(x.fileNo) !== String(fileNo));
                     state.clients.unshift(updatedCli);
 
@@ -1705,6 +1978,8 @@
                         prodOrder.color = color;
                         prodOrder.flatDoors = flatDoors;
                         prodOrder.uDoors = uDoors;
+                        prodOrder.flatColors = cleanFlatColors;
+                        prodOrder.uColors = cleanUColors;
                         prodOrder.remF = Math.max(0, Number(((prodOrder.remF || 0) + (flatDoors - prevFlat)).toFixed(2)));
                         prodOrder.remG = Math.max(0, Number(((prodOrder.remG || 0) + (uDoors - prevU)).toFixed(2)));
                         prodOrder.remK = Math.max(0, Number(((prodOrder.remK || 0) + ((newTot - prevTot) * 2.5)).toFixed(2)));
@@ -1720,7 +1995,10 @@
                     return;
                 }
 
-                const cli = { id: `cli_${fileNo}_${Date.now()}`, fileNo, clientName, color, flatDoors, uDoors };
+                const cli = {
+                    id: `cli_${fileNo}_${Date.now()}`, fileNo, clientName, color, flatDoors, uDoors,
+                    flatColors: cleanFlatColors, uColors: cleanUColors
+                };
                 state.clients = state.clients.filter(x => String(x.fileNo) !== String(fileNo));
                 state.clients.unshift(cli);
                 e.target.reset();
@@ -1843,7 +2121,7 @@
             window.exportCSV = function () {
                 const rows = [['م', 'رقم الملف', 'اسم العميل', 'اللون', 'قص فلات', 'قص U', 'شريط', 'صنفرة', 'تلبيس أبواب', 'الحلق', 'البرواز', 'مولدينج U', 'التشييك والتقفيل', 'التاريخ', 'اليوم']];
                 dedupeReportList(state.report).forEach((r, i) => rows.push([
-                    i + 1, r.fileNo, r.clientName, r.color,
+                    i + 1, r.fileNo, r.clientName, getColorSummaryText(r),
                     r.cutFlat || 0, r.cutU || 0, r.doneSharit || 0, r.doneSanfara || 0, r.doneTalbees || 0,
                     r.doneHaluq || 0, r.doneBarwaz || 0, r.doneU || 0, r.doneCheck || 0,
                     r.dateStr, r.dayName
@@ -1907,7 +2185,7 @@
                     <div class="rounded-2xl border-2 border-emerald-300 bg-emerald-50/70 p-3 flex items-center justify-between gap-2">
                         <div>
                             <div class="text-sm font-black text-emerald-950">#${o.fileNo} - ${o.clientName} ${isPartialFollowUp ? '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] mr-1">الجزء المتبقي</span>' : ''}</div>
-                            <div class="text-xs font-extrabold text-emerald-800">اللون: ${o.color} | الحالي: ${curFlat + curU} باب (فلات: ${curFlat}، U: ${curU})</div>
+                            <div class="text-xs font-extrabold text-emerald-800">اللون: ${getColorSummaryText(o)} | الحالي: ${curFlat + curU} باب (فلات: ${curFlat}، U: ${curU})</div>
                             <div class="text-[11px] font-bold text-emerald-700">حلق: ${curHaluq} | برواز: ${curBarwaz}</div>
                         </div>
                         ${canNotesActions ? `
@@ -1922,7 +2200,8 @@
                 const q = (document.getElementById('prod-search').value || '').trim().toLowerCase();
                 const flt = document.getElementById('prod-filter').value;
                 const list = state.production.filter(o => {
-                    if (q && !String(o.fileNo).toLowerCase().includes(q) && !String(o.clientName).toLowerCase().includes(q)) return false;
+                    const colorSearch = getColorSummaryText(o).toLowerCase();
+                    if (q && !String(o.fileNo).toLowerCase().includes(q) && !String(o.clientName).toLowerCase().includes(q) && !colorSearch.includes(q)) return false;
                     const st = calcOrderStats(o);
                     if (flt === 'active' && st.done) return false;
                     if (flt === 'ready' && !st.done) return false;
@@ -1990,14 +2269,12 @@
                             <div class="space-y-1.5">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="text-xs font-black px-2.5 py-1 rounded-full bg-slate-900 text-amber-300">#${o.fileNo}</span>
-                                    <span class="px-3 py-1 rounded-xl bg-amber-100 border-2 border-amber-400 text-slate-950 text-base sm:text-lg font-black">
-                                        اللون: ${o.color}
-                                    </span>
                                     <span class="px-2.5 py-1 rounded-xl bg-emerald-500 text-white text-xs font-black shadow-sm">
                                         جاهز: ${readyDoors} / ${getOrderTotalDoors(o)}
                                     </span>
                                     ${isPartialFollowUp ? '<span class="px-2.5 py-1 rounded-xl bg-amber-500 text-white text-xs font-black shadow-sm">الجزء المتبقي</span>' : ''}
                                 </div>
+                                ${renderColorChipsHtml(o)}
                                 <h3 class="text-base sm:text-lg font-black text-slate-900">${o.clientName}</h3>
                                 <p class="text-xs font-extrabold text-slate-600">فلات: ${o.flatDoors || 0} | U: ${o.uDoors || 0}</p>
                             </div>
@@ -2022,7 +2299,7 @@
                     <tr class="hover:bg-slate-50">
                         <td class="py-2.5 px-2.5 font-black">#${o.fileNo}</td>
                         <td class="py-2.5 px-3 text-right font-extrabold">${o.clientName}</td>
-                        <td class="py-2.5 px-2 font-black text-base">${o.color}</td>
+                        <td class="py-2.5 px-2 font-black text-xs">${getColorSummaryText(o)}</td>
                         <td class="py-2.5 px-2">${o.flatDoors || 0}</td>
                         <td class="py-2.5 px-2">${o.uDoors || 0}</td>
                         ${stageCells}
@@ -2053,10 +2330,11 @@
                     <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <span class="px-2.5 py-0.5 rounded-full bg-slate-900 text-amber-300 text-xs font-black">#${c.fileNo}</span>
-                            <span class="px-3 py-0.5 rounded-xl bg-amber-100 border border-amber-400 text-slate-950 text-sm font-black">اللون: ${c.color}</span>
+                            <span class="text-xs font-black text-slate-600">الإجمالي: ${tot} باب</span>
                         </div>
+                        ${renderColorChipsHtml(c)}
                         <h3 class="text-base font-black text-slate-900">${c.clientName}</h3>
-                        <p class="text-xs font-bold text-slate-600">فلات: ${c.flatDoors || 0} | U: ${c.uDoors || 0} | الإجمالي: ${tot}</p>
+                        <p class="text-xs font-bold text-slate-600">فلات: ${c.flatDoors || 0} | U: ${c.uDoors || 0} | حلق: ${tot * 2.5} | برواز: ${tot * 5}</p>
                         <div class="flex gap-2 pt-1">
                             <button type="button" onclick="window.pushClientToProduction('${c.id}')" class="flex-1 py-2 rounded-xl bg-blue-700 text-white text-xs font-extrabold">إرسال للتصنيع</button>
                             <button type="button" onclick="window.openOrderModal('${c.id}')" class="px-3 py-2 rounded-xl bg-white border text-xs font-bold">تعديل</button>
@@ -2071,7 +2349,7 @@
                     <tr>
                         <td class="py-2.5 px-3 font-black">#${c.fileNo}</td>
                         <td class="py-2.5 px-4 text-right font-extrabold">${c.clientName}</td>
-                        <td class="py-2.5 px-3 font-black">${c.color}</td>
+                        <td class="py-2.5 px-3 font-black text-xs">${getColorSummaryText(c)}</td>
                         <td class="py-2.5 px-3">${c.flatDoors || 0}</td>
                         <td class="py-2.5 px-3">${c.uDoors || 0}</td>
                         <td class="py-2.5 px-3 font-black">${tot}</td>
@@ -2116,6 +2394,7 @@
                 document.getElementById('report-cards').innerHTML = cleanReport.map(r => `
                     <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2 text-xs">
                         <div class="flex justify-between font-black"><span>#${r.fileNo} - ${r.clientName}</span><span class="text-slate-500">${r.dateStr}</span></div>
+                        <div class="text-[11px] font-extrabold text-amber-900 bg-amber-50 px-2.5 py-1 rounded-lg">الألوان: ${getColorSummaryText(r)}</div>
                         <div class="grid grid-cols-3 gap-1.5 bg-slate-50 p-2 rounded-xl font-bold">
                             <div>فلات: ${r.cutFlat || 0}</div><div>U: ${r.cutU || 0}</div><div>شريط: ${r.doneSharit || 0}</div>
                             <div>صنفرة: ${r.doneSanfara || 0}</div><div>تلبيس: ${r.doneTalbees || 0}</div><div>حلق: ${r.doneHaluq || 0}</div>
@@ -2128,7 +2407,7 @@
                         <td class="py-2 px-2">${i + 1}</td>
                         <td class="py-2 px-2.5 font-black">#${r.fileNo}</td>
                         <td class="py-2 px-3 text-right font-extrabold">${r.clientName}</td>
-                        <td class="py-2 px-2 font-black print-hide-col">${r.color}</td>
+                        <td class="py-2 px-2 font-black text-xs print-hide-col">${getColorSummaryText(r)}</td>
                         <td class="py-2 px-2">${r.cutFlat || 0}</td>
                         <td class="py-2 px-2">${r.cutU || 0}</td>
                         <td class="py-2 px-2">${r.doneSharit || 0}</td>
@@ -2159,14 +2438,14 @@
                             <span class="font-black text-sm">#${w.fileNo} - ${w.clientName}</span>
                             <span class="px-2.5 py-0.5 rounded-full font-extrabold ${w.type.includes('عاجل') ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${w.type}</span>
                         </div>
-                        <p class="font-bold text-slate-600">اللون: <strong>${w.color}</strong> | فلات: ${w.flatQty || 0} | U: ${w.uQty || 0} | حلق: ${w.haluq || 0} | برواز: ${w.barwaz || 0}</p>
+                        <p class="font-bold text-slate-600">اللون: <strong>${getColorSummaryText(w)}</strong> | فلات: ${w.flatQty || 0} | U: ${w.uQty || 0} | حلق: ${w.haluq || 0} | برواز: ${w.barwaz || 0}</p>
                         <p class="text-slate-400 font-bold">${w.dateStr} - ${w.dayName}</p>
                     </div>`).join('') || '<div class="col-span-full text-center text-slate-500 py-6 font-bold">المستودع فارغ حالياً</div>';
 
                 document.getElementById('wh-tbody').innerHTML = state.warehouse.map((w, i) => `
                     <tr>
                         <td class="py-2 px-2">${i + 1}</td><td class="py-2 px-3 font-black">#${w.fileNo}</td>
-                        <td class="py-2 px-4 text-right font-extrabold">${w.clientName}</td><td class="py-2 px-2 font-black">${w.color}</td>
+                        <td class="py-2 px-4 text-right font-extrabold">${w.clientName}</td><td class="py-2 px-2 font-black text-xs">${getColorSummaryText(w)}</td>
                         <td class="py-2 px-3">${w.flatQty || 0}</td><td class="py-2 px-3">${w.uQty || 0}</td>
                         <td class="py-2 px-3">${w.haluq || 0}</td><td class="py-2 px-3">${w.barwaz || 0}</td>
                         <td class="py-2 px-3 font-black">${w.totalDoors || 0}</td><td class="py-2 px-3">${w.type}</td>
@@ -2188,7 +2467,7 @@
                     <div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-slate-200 text-xs">
                         <div>
                             <span class="font-black text-slate-900">#${o.fileNo} - ${o.clientName}</span>
-                            <span class="text-slate-500 font-bold mr-1">(${getOrderTotalDoors(o)} باب | لون: ${o.color})</span>
+                            <span class="text-slate-500 font-bold mr-1">(${getOrderTotalDoors(o)} باب | لون: ${getColorSummaryText(o)})</span>
                         </div>
                         <button type="button" onclick="window.settingsDeleteProduction('${o.id}')" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-extrabold flex items-center gap-1 shrink-0">
                             <i class="fa-solid fa-trash"></i><span>حذف</span>
