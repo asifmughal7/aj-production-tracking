@@ -700,15 +700,15 @@
             function renderColorChipsHtml(item) {
                 const breakdown = getColorBreakdown(item);
                 if (!breakdown.length) {
-                    return `<span class="px-3 py-1 rounded-xl bg-amber-100 border-2 border-amber-400 text-slate-950 text-sm font-black">اللون: ${item.color || '-'}</span>`;
+                    return `<span class="px-3.5 py-1.5 rounded-xl bg-amber-100 border-2 border-amber-400 text-slate-950 text-base sm:text-lg font-black">اللون: ${item.color || '-'}</span>`;
                 }
                 return `
                 <div class="flex flex-wrap gap-1.5 mt-1">
                     ${breakdown.map(b => `
-                        <span class="px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-300 text-slate-900 text-xs font-black inline-flex items-center gap-1.5">
-                            <span>${b.color}</span>
-                            <span class="text-slate-600 font-extrabold">[${b.flat > 0 ? `فلات:${b.flat}` : ''}${b.flat > 0 && b.u > 0 ? '، ' : ''}${b.u > 0 ? `U:${b.u}` : ''}${b.flat <= 0 && b.u <= 0 ? `أبواب:${b.doors}` : ''}]</span>
-                            <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 text-[10px]">حلق:${b.haluq} | برواز:${b.barwaz}</span>
+                        <span class="px-3 py-1.5 rounded-xl bg-amber-50 border-2 border-amber-300 text-slate-950 text-sm sm:text-base font-black inline-flex items-center gap-1.5">
+                            <span class="text-amber-950 font-black">${b.color}</span>
+                            <span class="text-slate-700 font-extrabold text-xs sm:text-sm">[${b.flat > 0 ? `فلات:${b.flat}` : ''}${b.flat > 0 && b.u > 0 ? '، ' : ''}${b.u > 0 ? `U:${b.u}` : ''}${b.flat <= 0 && b.u <= 0 ? `أبواب:${b.doors}` : ''}]</span>
+                            <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-950 text-xs font-black">حلق:${b.haluq} | برواز:${b.barwaz}</span>
                         </span>`).join('')}
                 </div>`;
             }
@@ -832,12 +832,12 @@
                 container.innerHTML = rows.map((r, idx) => `
                     <div class="grid grid-cols-12 gap-2 items-center bg-white p-2 rounded-xl border border-slate-200">
                         <div class="col-span-6 sm:col-span-7">
-                            <label class="block text-[10px] font-bold text-slate-500 mb-0.5">لون ${type === 'flat' ? 'الفلات' : 'مولدينج U'} #${idx + 1}</label>
-                            <input type="text" value="${r.color || ''}" placeholder="مثال: 205 أو أبيض" oninput="window.onColorRowChange('${type}', ${idx}, 'color', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm font-bold">
+                            <label class="block text-xs font-extrabold text-slate-600 mb-0.5">لون ${type === 'flat' ? 'الفلات' : 'مولدينج U'} #${idx + 1}</label>
+                            <input type="text" value="${r.color || ''}" placeholder="مثال: 205 أو أبيض" oninput="window.onColorRowChange('${type}', ${idx}, 'color', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm sm:text-base font-black">
                         </div>
                         <div class="col-span-4 sm:col-span-3">
-                            <label class="block text-[10px] font-bold text-slate-500 mb-0.5">العدد</label>
-                            <input type="number" min="0" step="0.5" value="${r.qty || 0}" oninput="window.onColorRowChange('${type}', ${idx}, 'qty', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm font-black text-center">
+                            <label class="block text-xs font-extrabold text-slate-600 mb-0.5">العدد</label>
+                            <input type="number" min="0" step="0.5" value="${r.qty || 0}" oninput="window.onColorRowChange('${type}', ${idx}, 'qty', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm sm:text-base font-black text-center">
                         </div>
                         <div class="col-span-2 flex justify-end pt-4">
                             ${rows.length > 1 ? `
@@ -907,10 +907,10 @@
                 box.innerHTML = breakdown.map(b => `
                     <div class="bg-white rounded-xl border border-indigo-200 p-2.5 flex items-center justify-between gap-2">
                         <div>
-                            <div class="font-black text-slate-900">لون: ${b.color}</div>
-                            <div class="text-[11px] font-bold text-slate-600">فلات: ${b.flat} | U: ${b.u} (${b.doors} باب)</div>
+                            <div class="font-black text-slate-950 text-sm sm:text-base">لون: ${b.color}</div>
+                            <div class="text-xs font-bold text-slate-600">فلات: ${b.flat} | U: ${b.u} (${b.doors} باب)</div>
                         </div>
-                        <div class="text-left font-black text-indigo-900 text-[11px]">
+                        <div class="text-left font-black text-indigo-900 text-xs">
                             <div>حلق: ${b.haluq}</div>
                             <div>برواز: ${b.barwaz}</div>
                         </div>
@@ -1314,7 +1314,7 @@
                         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
                             <div>
                                 <div class="font-black text-slate-900">#${o.fileNo} - ${o.clientName}</div>
-                                <div class="text-xs font-bold text-slate-600">اللون: ${getColorSummaryText(o)} | فلات: ${o.flatDoors || 0} | U: ${o.uDoors || 0}</div>
+                                <div class="text-xs sm:text-sm font-extrabold text-slate-700">اللون: <span class="text-amber-900 font-black">${getColorSummaryText(o)}</span> | فلات: ${o.flatDoors || 0} | U: ${o.uDoors || 0}</div>
                             </div>
                             <span class="px-2.5 py-1 rounded-xl font-black text-xs ${st.done ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}">${st.pct}%</span>
                         </div>`;
@@ -1338,7 +1338,7 @@
                         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                             <div>
                                 <div class="font-black text-slate-900">#${o.fileNo} - ${o.clientName}</div>
-                                <div class="text-xs font-bold text-slate-500">اللون: ${getColorSummaryText(o)}</div>
+                                <div class="text-xs sm:text-sm font-extrabold text-amber-900">اللون: ${getColorSummaryText(o)}</div>
                             </div>
                             <div class="text-left text-xs font-extrabold">
                                 <span class="text-slate-900 font-black">${getOrderTotalDoors(o)} باب</span>
@@ -1352,7 +1352,7 @@
                         <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
                             <div>
                                 <div class="font-black text-emerald-950">#${o.fileNo} - ${o.clientName}</div>
-                                <div class="text-xs font-bold text-emerald-800">اللون: ${getColorSummaryText(o)} | الإجمالي: ${getOrderTotalDoors(o)} باب</div>
+                                <div class="text-xs sm:text-sm font-extrabold text-emerald-800">اللون: ${getColorSummaryText(o)} | الإجمالي: ${getOrderTotalDoors(o)} باب</div>
                             </div>
                             <span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black">جاهز 100%</span>
                         </div>`).join('') || '<p class="text-center text-slate-500 py-6 font-bold">لا توجد طلبات جاهزة 100% حالياً</p>';
@@ -1362,7 +1362,7 @@
                         <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
                             <div>
                                 <div class="font-black text-slate-900">#${w.fileNo} - ${w.clientName}</div>
-                                <div class="text-xs font-bold text-slate-600">اللون: ${getColorSummaryText(w)} | فلات: ${w.flatQty || 0} | U: ${w.uQty || 0} (${w.dateStr})</div>
+                                <div class="text-xs sm:text-sm font-extrabold text-slate-700">اللون: <span class="text-amber-900 font-black">${getColorSummaryText(w)}</span> | فلات: ${w.flatQty || 0} | U: ${w.uQty || 0} (${w.dateStr})</div>
                             </div>
                             <span class="px-2.5 py-1 rounded-xl text-xs font-black ${String(w.type).includes('عاجل') ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${w.totalDoors || 0} باب</span>
                         </div>`).join('') || '<p class="text-center text-slate-500 py-6 font-bold">المستودع فارغ حالياً</p>';
@@ -1382,7 +1382,7 @@
                         <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
                             <div>
                                 <div class="font-black text-emerald-950">#${o.fileNo} - ${o.clientName}</div>
-                                <div class="text-xs font-bold text-emerald-700">اللون: ${getColorSummaryText(o)} | إجمالي الطلب: ${getOrderTotalDoors(o)} باب</div>
+                                <div class="text-xs sm:text-sm font-extrabold text-emerald-800">اللون: ${getColorSummaryText(o)} | إجمالي الطلب: ${getOrderTotalDoors(o)} باب</div>
                             </div>
                             <span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black">جاهز: ${fin} باب</span>
                         </div>`).join('') || '<p class="text-center text-slate-500 py-4 font-bold">يتم إضافة كل باب جاهز تلقائياً أثناء التجهيز</p>');
@@ -1571,9 +1571,8 @@
 
                 if (isColorStage) {
                     const nextColorRem = Math.max(0, Number((rem - qty).toFixed(2)));
-                    if (nextColorRem <= 0) delete sc[field][colorKey];
-                    else sc[field][colorKey] = nextColorRem;
-                    const sumField = Object.values(sc[field]).reduce((s, v) => s + (Number(v) || 0), 0);
+                    sc[field][colorKey] = nextColorRem;
+                    const sumField = Object.values(sc[field]).reduce((s, v) => s + (Math.max(0, Number(v) || 0)), 0);
                     o[field] = Math.max(0, Number(sumField.toFixed(2)));
                 } else {
                     o[field] = Math.max(0, Number((rem - qty).toFixed(2)));
@@ -1622,7 +1621,6 @@
                         const uMove = Math.min(uAvailColor, qty);
                         if (uMove > 0) {
                             sc.uInJ[colorKey] = Math.max(0, Number((uAvailColor - uMove).toFixed(2)));
-                            if (sc.uInJ[colorKey] <= 0) delete sc.uInJ[colorKey];
                             o.uInJ = Math.max(0, Number(((o.uInJ || 0) - uMove).toFixed(2)));
                             sc.remM[colorKey] = Number(((sc.remM[colorKey] || 0) + uMove).toFixed(2));
                             o.remM = Number(((o.remM || 0) + uMove).toFixed(2));
@@ -2214,10 +2212,10 @@
                         const cArg = `'${cKey.replace(/'/g, "\\'")}'`;
                         const lineDone = numVal <= 0;
                         return `
-                        <div class="rounded-lg border ${lineDone ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-white border-amber-300 text-slate-900'} px-2 py-1.5">
-                            <div class="flex items-center justify-between gap-1 ${lineDone ? '' : 'cursor-pointer'}" ${lineDone ? '' : `onclick="window.toggleAdminStage('${o.id}','${field}',${cArg})"`}>
-                                <span class="text-xs font-extrabold truncate">• ${cKey} ${lineDone ? '✓' : ''}</span>
-                                <span class="text-sm font-black ${lineDone ? 'text-emerald-700' : 'text-amber-700'}">${numVal}</span>
+                        <div class="rounded-xl border-2 ${lineDone ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-white border-amber-300 text-slate-950'} px-2.5 py-2">
+                            <div class="flex items-center justify-between gap-2 ${lineDone ? '' : 'cursor-pointer'}" ${lineDone ? '' : `onclick="window.toggleAdminStage('${o.id}','${field}',${cArg})"`}>
+                                <span class="text-base sm:text-lg font-black truncate">• ${cKey} ${lineDone ? '✓' : ''}</span>
+                                <span class="text-base sm:text-lg font-black ${lineDone ? 'text-emerald-700' : 'text-amber-700'}">${numVal}</span>
                             </div>
                             ${isOpen ? renderStepperControl(o.id, field, numVal, cKey) : ''}
                         </div>`;
@@ -2229,7 +2227,7 @@
                             <span class="text-xs sm:text-sm font-extrabold">${STAGES[field].title} ${isDoneStage ? '✓' : ''}</span>
                             <span class="text-base sm:text-lg font-black">${totalVal}</span>
                         </div>
-                        <div class="space-y-1">${colorLinesHtml}</div>
+                        <div class="space-y-1.5">${colorLinesHtml}</div>
                     </div>`;
                 }
 
@@ -2270,7 +2268,7 @@
                     <div class="rounded-2xl border-2 border-emerald-300 bg-emerald-50/70 p-3 flex items-center justify-between gap-2">
                         <div>
                             <div class="text-sm font-black text-emerald-950">#${o.fileNo} - ${o.clientName} ${isPartialFollowUp ? '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] mr-1">الجزء المتبقي</span>' : ''}</div>
-                            <div class="text-xs font-extrabold text-emerald-800">اللون: ${getColorSummaryText(o)} | الحالي: ${curFlat + curU} باب (فلات: ${curFlat}، U: ${curU})</div>
+                            <div class="text-xs sm:text-sm font-extrabold text-emerald-900">اللون: <span class="font-black">${getColorSummaryText(o)}</span> | الحالي: ${curFlat + curU} باب (فلات: ${curFlat}، U: ${curU})</div>
                             <div class="text-[11px] font-bold text-emerald-700">حلق: ${curHaluq} | برواز: ${curBarwaz}</div>
                         </div>
                         ${canNotesActions ? `
@@ -2375,7 +2373,7 @@
                     <tr class="hover:bg-slate-50">
                         <td class="py-2.5 px-2.5 font-black">#${o.fileNo}</td>
                         <td class="py-2.5 px-3 text-right font-extrabold">${o.clientName}</td>
-                        <td class="py-2.5 px-2 font-black text-xs">${getColorSummaryText(o)}</td>
+                        <td class="py-2.5 px-2 font-black text-sm sm:text-base text-amber-950">${getColorSummaryText(o)}</td>
                         <td class="py-2.5 px-2">${o.flatDoors || 0}</td>
                         <td class="py-2.5 px-2">${o.uDoors || 0}</td>
                         ${stageCells}
@@ -2425,7 +2423,7 @@
                     <tr>
                         <td class="py-2.5 px-3 font-black">#${c.fileNo}</td>
                         <td class="py-2.5 px-4 text-right font-extrabold">${c.clientName}</td>
-                        <td class="py-2.5 px-3 font-black text-xs">${getColorSummaryText(c)}</td>
+                        <td class="py-2.5 px-3 font-black text-sm sm:text-base text-amber-950">${getColorSummaryText(c)}</td>
                         <td class="py-2.5 px-3">${c.flatDoors || 0}</td>
                         <td class="py-2.5 px-3">${c.uDoors || 0}</td>
                         <td class="py-2.5 px-3 font-black">${tot}</td>
@@ -2470,7 +2468,7 @@
                 document.getElementById('report-cards').innerHTML = cleanReport.map(r => `
                     <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2 text-xs">
                         <div class="flex justify-between font-black"><span>#${r.fileNo} - ${r.clientName}</span><span class="text-slate-500">${r.dateStr}</span></div>
-                        <div class="text-[11px] font-extrabold text-amber-900 bg-amber-50 px-2.5 py-1 rounded-lg">الألوان: ${getColorSummaryText(r)}</div>
+                        <div class="text-sm font-black text-amber-950 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-lg">الألوان: ${getColorSummaryText(r)}</div>
                         <div class="grid grid-cols-3 gap-1.5 bg-slate-50 p-2 rounded-xl font-bold">
                             <div>فلات: ${r.cutFlat || 0}</div><div>U: ${r.cutU || 0}</div><div>شريط: ${r.doneSharit || 0}</div>
                             <div>صنفرة: ${r.doneSanfara || 0}</div><div>تلبيس: ${r.doneTalbees || 0}</div><div>حلق: ${r.doneHaluq || 0}</div>
@@ -2483,7 +2481,7 @@
                         <td class="py-2 px-2">${i + 1}</td>
                         <td class="py-2 px-2.5 font-black">#${r.fileNo}</td>
                         <td class="py-2 px-3 text-right font-extrabold">${r.clientName}</td>
-                        <td class="py-2 px-2 font-black text-xs print-hide-col">${getColorSummaryText(r)}</td>
+                        <td class="py-2 px-2 font-black text-sm sm:text-base text-amber-950 print-hide-col">${getColorSummaryText(r)}</td>
                         <td class="py-2 px-2">${r.cutFlat || 0}</td>
                         <td class="py-2 px-2">${r.cutU || 0}</td>
                         <td class="py-2 px-2">${r.doneSharit || 0}</td>
@@ -2514,14 +2512,14 @@
                             <span class="font-black text-sm">#${w.fileNo} - ${w.clientName}</span>
                             <span class="px-2.5 py-0.5 rounded-full font-extrabold ${w.type.includes('عاجل') ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${w.type}</span>
                         </div>
-                        <p class="font-bold text-slate-600">اللون: <strong>${getColorSummaryText(w)}</strong> | فلات: ${w.flatQty || 0} | U: ${w.uQty || 0} | حلق: ${w.haluq || 0} | برواز: ${w.barwaz || 0}</p>
+                        <p class="font-bold text-slate-600">اللون: <strong class="text-sm sm:text-base text-amber-950 font-black">${getColorSummaryText(w)}</strong> | فلات: ${w.flatQty || 0} | U: ${w.uQty || 0} | حلق: ${w.haluq || 0} | برواز: ${w.barwaz || 0}</p>
                         <p class="text-slate-400 font-bold">${w.dateStr} - ${w.dayName}</p>
                     </div>`).join('') || '<div class="col-span-full text-center text-slate-500 py-6 font-bold">المستودع فارغ حالياً</div>';
 
                 document.getElementById('wh-tbody').innerHTML = state.warehouse.map((w, i) => `
                     <tr>
                         <td class="py-2 px-2">${i + 1}</td><td class="py-2 px-3 font-black">#${w.fileNo}</td>
-                        <td class="py-2 px-4 text-right font-extrabold">${w.clientName}</td><td class="py-2 px-2 font-black text-xs">${getColorSummaryText(w)}</td>
+                        <td class="py-2 px-4 text-right font-extrabold">${w.clientName}</td><td class="py-2 px-2 font-black text-sm sm:text-base text-amber-950">${getColorSummaryText(w)}</td>
                         <td class="py-2 px-3">${w.flatQty || 0}</td><td class="py-2 px-3">${w.uQty || 0}</td>
                         <td class="py-2 px-3">${w.haluq || 0}</td><td class="py-2 px-3">${w.barwaz || 0}</td>
                         <td class="py-2 px-3 font-black">${w.totalDoors || 0}</td><td class="py-2 px-3">${w.type}</td>
@@ -2543,7 +2541,7 @@
                     <div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-slate-200 text-xs">
                         <div>
                             <span class="font-black text-slate-900">#${o.fileNo} - ${o.clientName}</span>
-                            <span class="text-slate-500 font-bold mr-1">(${getOrderTotalDoors(o)} باب | لون: ${getColorSummaryText(o)})</span>
+                            <span class="text-slate-600 font-extrabold mr-1">(${getOrderTotalDoors(o)} باب | لون: <strong class="text-sm text-amber-950">${getColorSummaryText(o)}</strong>)</span>
                         </div>
                         <button type="button" onclick="window.settingsDeleteProduction('${o.id}')" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-extrabold flex items-center gap-1 shrink-0">
                             <i class="fa-solid fa-trash"></i><span>حذف</span>
