@@ -149,7 +149,7 @@
                                 <th class="py-2.5 px-2">اللون</th>
                                 <th class="py-2.5 px-2">فلات</th>
                                 <th class="py-2.5 px-2">U</th>
-                                <th class="py-2.5 px-2">قص فلات</th>
+                                <th class="py-2.5 px-2">منشار فلات</th>
                                 <th class="py-2.5 px-2">منشار U</th>
                                 <th class="py-2.5 px-2">شريط</th>
                                 <th class="py-2.5 px-2">صنفرة</th>
@@ -239,8 +239,8 @@
                                 <th class="py-2 px-2.5">ملف</th>
                                 <th class="py-2 px-3 text-right">العميل</th>
                                 <th class="py-2 px-2 print-hide-col">اللون</th>
-                                <th class="py-2 px-2">قص فلات</th>
-                                <th class="py-2 px-2">قص U</th>
+                                <th class="py-2 px-2">منشار فلات</th>
+                                <th class="py-2 px-2">منشار U</th>
                                 <th class="py-2 px-2">شريط</th>
                                 <th class="py-2 px-2">صنفرة</th>
                                 <th class="py-2 px-2">تلبيس</th>
@@ -462,31 +462,35 @@
         (() => {
             const MAX_COLORS_PER_TYPE = 5;
             const STAGE_KEYS = ['remF', 'remG', 'remH', 'remI', 'remJ', 'remK', 'remL', 'remM', 'remN'];
-            const COLOR_STAGES = new Set(['remG', 'remH', 'remJ', 'remK', 'remL', 'remM', 'remN']);
+            // Workflow:
+            // remF (منشار فلات) -> remH (شريط - باللون) -> remI (صنفرة - بدون ألوان، إجمالي عدد) -> remJ (تلبيس - باللون، فلات و U)
+            // من remJ: فلات -> remN (تشييك) | U -> remM (مولدينج U) -> remN (تشييك)
+            // remK (حلق - باللون) و remL (برواز - باللون)
+            const COLOR_STAGES = new Set(['remH', 'remJ', 'remK', 'remL']);
             const STAGES = {
-                remF: { title: 'قص فلات', next: 'شريط' },
-                remG: { title: 'منشار U', next: 'تلبيس أبواب' },
+                remF: { title: 'منشار فلات', next: 'شريط' },
+                remG: { title: 'منشار U', next: 'صنفرة' },
                 remH: { title: 'شريط', next: 'صنفرة' },
-                remI: { title: 'صنفرة', next: 'تلبيس أبواب' },
-                remJ: { title: 'تلبيس أبواب', next: 'التشييك / مولدينج U' },
-                remK: { title: 'الحلق', next: 'جاهز' },
-                remL: { title: 'البرواز', next: 'جاهز' },
-                remM: { title: 'مولدينج U', next: 'التشييك والتقفيل' },
-                remN: { title: 'التشييك والتقفيل', next: 'جاهز' }
+                remI: { title: 'صنفرة', next: 'تلبيس' },
+                remJ: { title: 'تلبيس', next: 'مولدينج U / تشييك' },
+                remK: { title: 'حلق', next: 'جاهز' },
+                remL: { title: 'برواز', next: 'جاهز' },
+                remM: { title: 'مولدينج U', next: 'تشييك' },
+                remN: { title: 'تشييك', next: 'جاهز' }
             };
             const PERM_GROUPS = [
                 {
                     title: 'مراحل الإنتاج',
                     items: [
-                        { key: 'remF', label: 'قص فلات' },
+                        { key: 'remF', label: 'منشار فلات' },
                         { key: 'remG', label: 'منشار U' },
                         { key: 'remH', label: 'شريط' },
                         { key: 'remI', label: 'صنفرة' },
-                        { key: 'remJ', label: 'تلبيس أبواب' },
-                        { key: 'remK', label: 'الحلق' },
-                        { key: 'remL', label: 'البرواز' },
+                        { key: 'remJ', label: 'تلبيس' },
+                        { key: 'remK', label: 'حلق' },
+                        { key: 'remL', label: 'برواز' },
                         { key: 'remM', label: 'مولدينج U' },
-                        { key: 'remN', label: 'التشييك والتقفيل' }
+                        { key: 'remN', label: 'تشييك' }
                     ]
                 },
                 {
@@ -549,24 +553,16 @@
                 const flatRows = normalizeColorRows(item.flatColors, item.flatDoors, fallbackColor);
                 const uRows = normalizeColorRows(item.uColors, item.uDoors, fallbackColor);
 
-                const uByColor = {};
                 const doorsByColor = {};
-
                 flatRows.forEach(r => {
                     const c = String(r.color || fallbackColor).trim() || fallbackColor;
                     const q = Math.max(0, Number(r.qty) || 0);
-                    if (q > 0) {
-                        doorsByColor[c] = Number(((doorsByColor[c] || 0) + q).toFixed(2));
-                    }
+                    if (q > 0) doorsByColor[c] = Number(((doorsByColor[c] || 0) + q).toFixed(2));
                 });
-
                 uRows.forEach(r => {
                     const c = String(r.color || fallbackColor).trim() || fallbackColor;
                     const q = Math.max(0, Number(r.qty) || 0);
-                    if (q > 0) {
-                        uByColor[c] = Number(((uByColor[c] || 0) + q).toFixed(2));
-                        doorsByColor[c] = Number(((doorsByColor[c] || 0) + q).toFixed(2));
-                    }
+                    if (q > 0) doorsByColor[c] = Number(((doorsByColor[c] || 0) + q).toFixed(2));
                 });
 
                 const haluqByColor = {};
@@ -577,14 +573,10 @@
                 });
 
                 return {
-                    remG: { ...uByColor },
                     remH: {},
                     remJ: {},
                     remK: haluqByColor,
                     remL: barwazByColor,
-                    remM: {},
-                    remN: {},
-                    uInI: {},
                     uInJ: {}
                 };
             }
@@ -621,18 +613,14 @@
 
                     const allRows = [...flatRows, ...uRows];
                     o.stageColors = {
-                        remG: allocateByWeights(o.remG, uRows),
                         remH: allocateByWeights(o.remH, flatRows),
                         remJ: allocateByWeights(o.remJ, allRows),
                         remK: allocateByWeights(o.remK, allRows),
                         remL: allocateByWeights(o.remL, allRows),
-                        remM: allocateByWeights(o.remM, uRows),
-                        remN: allocateByWeights(o.remN, allRows),
-                        uInI: allocateByWeights(o.uInI, uRows),
                         uInJ: allocateByWeights(o.uInJ, uRows)
                     };
                 }
-                ['remG', 'remH', 'remJ', 'remK', 'remL', 'remM', 'remN', 'uInI', 'uInJ'].forEach(k => {
+                ['remH', 'remJ', 'remK', 'remL', 'uInJ'].forEach(k => {
                     if (!o.stageColors[k] || typeof o.stageColors[k] !== 'object') {
                         o.stageColors[k] = {};
                     }
@@ -720,7 +708,7 @@
                     flatColors: [{ color: '205', qty: 94 }],
                     uColors: [{ color: '205', qty: 4 }],
                     remF: 3, remG: 4, remH: 91, remI: 0, remJ: 0,
-                    remK: 245, remL: 490, remM: 0, remN: 0, uInI: 0, uInJ: 0, uDoneCheck: 0,
+                    remK: 245, remL: 490, remM: 0, remN: 0, uInJ: 0, uDoneCheck: 0,
                     sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0, talbeesCounted: 0, notes: '',
                     createdAt: Date.now() - (4 * 86400000) - 3600000
                 };
@@ -1004,6 +992,8 @@
             function getReadyDoorsForOrder(o) {
                 const tot = getOrderTotalDoors(o);
                 if (tot <= 0) return 0;
+                const resetAt = Number(state.monthlyResetAt) || 0;
+                if (resetAt > 0 && (Number(o.lastReadyAt) || 0) < resetAt) return 0;
                 const counted = Number(o.talbeesCounted) || 0;
                 return Math.max(0, Math.min(tot, Number(counted.toFixed(2))));
             }
@@ -1011,19 +1001,22 @@
             async function syncReadyCounter() {
                 await syncDoc('settings', {
                     id: 'monthly_config',
-                    readyBonusDoors: Number(state.readyBonusDoors) || 0,
-                    monthlyResetAt: Number(state.monthlyResetAt) || 0
+                    readyBonusDoors: Math.max(0, Number(state.readyBonusDoors) || 0),
+                    monthlyResetAt: Number(state.monthlyResetAt) || 0,
+                    updatedAt: Date.now()
                 });
             }
 
             async function addDoorsToReadyCounter(o, doorsToAdd) {
                 const tot = getOrderTotalDoors(o);
-                const prevCounted = Number(o.talbeesCounted) || 0;
+                const resetAt = Number(state.monthlyResetAt) || 0;
+                const prevCounted = (resetAt > 0 && (Number(o.lastReadyAt) || 0) < resetAt) ? 0 : (Number(o.talbeesCounted) || 0);
                 const allowedAdd = Math.max(0, Math.min(Number(doorsToAdd) || 0, Number((tot - prevCounted).toFixed(2))));
                 if (allowedAdd <= 0) return;
 
                 o.talbeesCounted = Number((prevCounted + allowedAdd).toFixed(2));
-                state.readyBonusDoors = Number(((Number(state.readyBonusDoors) || 0) + allowedAdd).toFixed(2));
+                o.lastReadyAt = Date.now();
+                state.readyBonusDoors = Math.max(0, Number(((Number(state.readyBonusDoors) || 0) + allowedAdd).toFixed(2)));
                 await Promise.all([syncDoc('production', o), syncReadyCounter()]);
             }
 
@@ -1095,11 +1088,16 @@
                 } else if (colName === 'settings') {
                     const cfg = docs.find(d => d.id === 'monthly_config');
                     if (cfg) {
-                        if (typeof cfg.monthlyResetAt === 'number') {
-                            state.monthlyResetAt = cfg.monthlyResetAt;
-                        }
-                        if (typeof cfg.readyBonusDoors === 'number') {
-                            state.readyBonusDoors = Math.max(Number(state.readyBonusDoors) || 0, Number(cfg.readyBonusDoors) || 0);
+                        const cloudResetAt = Number(cfg.monthlyResetAt) || 0;
+                        const cloudBonus = Math.max(0, Number(cfg.readyBonusDoors) || 0);
+                        state.monthlyResetAt = cloudResetAt;
+                        state.readyBonusDoors = cloudBonus;
+                        if (cloudResetAt > 0 && Array.isArray(state.production)) {
+                            state.production.forEach(o => {
+                                if ((Number(o.lastReadyAt) || 0) < cloudResetAt) {
+                                    o.talbeesCounted = 0;
+                                }
+                            });
                         }
                     }
                 } else {
@@ -1201,7 +1199,7 @@
             }
 
             function getReadyDoorsTotal() {
-                return Number(state.readyBonusDoors) || 0;
+                return Math.max(0, Number(state.readyBonusDoors) || 0);
             }
 
             function activateUserSession(found, silent = false) {
@@ -1393,13 +1391,22 @@
 
             window.resetMonthlyTarget = async function () {
                 if (!currentUser || !currentUser.isSuperAdmin) return;
-                if (!(await askConfirm('هل تريد تصفير عداد الأبواب الجاهزة الشهري للبدء بشهر جديد؟'))) return;
+                if (!(await askConfirm('هل تريد تصفير عداد الأبواب الجاهزة الشهري للبدء بشهر جديد؟ سيتم تصفيره لدى جميع المستخدمين.'))) return;
+                const resetStamp = Date.now();
                 state.readyBonusDoors = 0;
-                state.monthlyResetAt = Date.now();
+                state.monthlyResetAt = resetStamp;
+                state.production.forEach(o => {
+                    if ((Number(o.lastReadyAt) || 0) < resetStamp) {
+                        o.talbeesCounted = 0;
+                    }
+                });
                 saveLocal();
                 renderAll();
-                toast('تم تصفير عداد الإنتاج الشهري بنجاح');
-                await syncReadyCounter();
+                toast('تم تصفير عداد الإنتاج الشهري لدى الجميع');
+                await Promise.all([
+                    syncReadyCounter(),
+                    ...state.production.map(o => syncDoc('production', o))
+                ]);
             };
 
             window.completeAllOrderStages = async function (orderId) {
@@ -1407,7 +1414,7 @@
                 if (!o) return;
                 const st = calcOrderStats(o);
                 const totDoors = getOrderTotalDoors(o);
-                const alreadyCounted = Number(o.talbeesCounted) || 0;
+                const alreadyCounted = getReadyDoorsForOrder(o);
                 const remainingUnaccountedDoors = Math.max(0, Number((totDoors - alreadyCounted).toFixed(2)));
 
                 if (st.done && remainingUnaccountedDoors <= 0) {
@@ -1437,30 +1444,29 @@
 
                 const addF = Number(o.remF) || 0;
                 const addG = Number(o.remG) || 0;
-                const addH = (Number(o.remH) || 0) + addF;
-                const addI = (Number(o.remI) || 0) + addH;
-                const addJ = (Number(o.remJ) || 0) + addI + addG;
+                const addH = Number(o.remH) || 0;
+                const addI = Number(o.remI) || 0;
+                const addJ = Number(o.remJ) || 0;
                 const addK = Number(o.remK) || 0;
                 const addL = Number(o.remL) || 0;
-                const addM = (Number(o.remM) || 0) + (Number(o.uInI) || 0) + (Number(o.uInJ) || 0) + addG;
-                const addN = (Number(o.remN) || 0) + addJ + addM - ((Number(o.uInI) || 0) + (Number(o.uInJ) || 0) + addG);
+                const addM = Number(o.remM) || 0;
+                const addN = Number(o.remN) || 0;
 
                 rep.cutFlat = Number(((rep.cutFlat || 0) + addF).toFixed(2));
                 rep.cutU = Number(((rep.cutU || 0) + addG).toFixed(2));
-                rep.doneSharit = Number(((rep.doneSharit || 0) + addH).toFixed(2));
-                rep.doneSanfara = Number(((rep.doneSanfara || 0) + addI).toFixed(2));
-                rep.doneTalbees = Number(((rep.doneTalbees || 0) + addJ).toFixed(2));
+                rep.doneSharit = Number(((rep.doneSharit || 0) + addH + addF).toFixed(2));
+                rep.doneSanfara = Number(((rep.doneSanfara || 0) + addI + addG + addH).toFixed(2));
+                rep.doneTalbees = Number(((rep.doneTalbees || 0) + addJ + addI).toFixed(2));
                 rep.doneHaluq = Number(((rep.doneHaluq || 0) + addK).toFixed(2));
                 rep.doneBarwaz = Number(((rep.doneBarwaz || 0) + addL).toFixed(2));
-                rep.doneU = Number(((rep.doneU || 0) + addM).toFixed(2));
-                rep.doneCheck = Number(((rep.doneCheck || 0) + Math.max(0, addN)).toFixed(2));
+                rep.doneU = Number(((rep.doneU || 0) + addM + (Number(o.uInJ) || 0) + addG).toFixed(2));
+                rep.doneCheck = Number(((rep.doneCheck || 0) + addN + addM + addJ).toFixed(2));
 
                 STAGE_KEYS.forEach(k => { o[k] = 0; });
-                o.uInI = 0;
                 o.uInJ = 0;
                 o.uDoneCheck = Number(o.uDoors) || 0;
                 o.stageColors = {
-                    remG: {}, remH: {}, remJ: {}, remK: {}, remL: {}, remM: {}, remN: {}, uInI: {}, uInJ: {}
+                    remH: {}, remJ: {}, remK: {}, remL: {}, uInJ: {}
                 };
 
                 const extraIds = matchingReps.map(r => r.id).filter(id => id && id !== canonicalId);
@@ -1552,6 +1558,64 @@
                 return out.length ? out : [{ color: flatRows[0].color || fallbackColor, qty }];
             }
 
+            function distributeQtyAcrossUColors(o, qty) {
+                const fallbackColor = String(o.color || 'عام').trim() || 'عام';
+                const uRows = normalizeColorRows(o.uColors, o.uDoors, fallbackColor).filter(r => (Number(r.qty) || 0) > 0);
+                if (!uRows.length) return [{ color: fallbackColor, qty }];
+                if (uRows.length === 1) return [{ color: uRows[0].color || fallbackColor, qty }];
+
+                const totU = uRows.reduce((s, r) => s + (Number(r.qty) || 0), 0);
+                let remToAssign = qty;
+                const out = [];
+
+                uRows.forEach((r, idx) => {
+                    const c = String(r.color || fallbackColor).trim() || fallbackColor;
+                    if (idx === uRows.length - 1) {
+                        if (remToAssign > 0) out.push({ color: c, qty: Number(remToAssign.toFixed(2)) });
+                    } else {
+                        const take = Math.min(remToAssign, Number(((qty * (Number(r.qty) || 0)) / totU).toFixed(2)));
+                        if (take > 0) {
+                            out.push({ color: c, qty: Number(take.toFixed(2)) });
+                            remToAssign = Number((remToAssign - take).toFixed(2));
+                        }
+                    }
+                });
+                return out.length ? out : [{ color: uRows[0].color || fallbackColor, qty }];
+            }
+
+            function distributeQtyAcrossAllColors(o, qty) {
+                const fallbackColor = String(o.color || 'عام').trim() || 'عام';
+                const allRows = [
+                    ...normalizeColorRows(o.flatColors, o.flatDoors, fallbackColor),
+                    ...normalizeColorRows(o.uColors, o.uDoors, fallbackColor)
+                ].filter(r => (Number(r.qty) || 0) > 0);
+                if (!allRows.length) return [{ color: fallbackColor, qty }];
+
+                const map = new Map();
+                allRows.forEach(r => {
+                    const c = String(r.color || fallbackColor).trim() || fallbackColor;
+                    map.set(c, Number(((map.get(c) || 0) + (Number(r.qty) || 0)).toFixed(2)));
+                });
+                const entries = Array.from(map.entries());
+                if (entries.length === 1) return [{ color: entries[0][0], qty }];
+
+                const totAll = entries.reduce((s, [, v]) => s + v, 0);
+                let remToAssign = qty;
+                const out = [];
+                entries.forEach(([c, w], idx) => {
+                    if (idx === entries.length - 1) {
+                        if (remToAssign > 0) out.push({ color: c, qty: Number(remToAssign.toFixed(2)) });
+                    } else {
+                        const take = Math.min(remToAssign, Number(((qty * w) / totAll).toFixed(2)));
+                        if (take > 0) {
+                            out.push({ color: c, qty: Number(take.toFixed(2)) });
+                            remToAssign = Number((remToAssign - take).toFixed(2));
+                        }
+                    }
+                });
+                return out.length ? out : [{ color: entries[0][0], qty }];
+            }
+
             window.commitStage = async function (orderId, field, colorKey = '') {
                 const o = state.production.find(x => x.id === orderId);
                 if (!o) return;
@@ -1578,56 +1642,47 @@
                     o[field] = Math.max(0, Number((rem - qty).toFixed(2)));
                 }
 
+                // 1) منشار فلات (remF) -> شريط (remH) باللون
                 if (field === 'remF') {
                     o.remH = Number(((o.remH || 0) + qty).toFixed(2));
                     const parts = distributeQtyAcrossFlatColors(o, qty);
                     parts.forEach(p => {
                         sc.remH[p.color] = Number(((sc.remH[p.color] || 0) + p.qty).toFixed(2));
                     });
-                } else if (field === 'remG') {
-                    o.remJ = Number(((o.remJ || 0) + qty).toFixed(2));
-                    o.uInJ = Number(((o.uInJ || 0) + qty).toFixed(2));
-                    if (isColorStage) {
-                        sc.remJ[colorKey] = Number(((sc.remJ[colorKey] || 0) + qty).toFixed(2));
-                        sc.uInJ[colorKey] = Number(((sc.uInJ[colorKey] || 0) + qty).toFixed(2));
-                    }
-                } else if (field === 'remH') {
+                }
+                // 2) منشار U (remG) -> صنفرة (remI) مباشرة (بدون ألوان، إجمالي عدد)
+                else if (field === 'remG') {
                     o.remI = Number(((o.remI || 0) + qty).toFixed(2));
-                } else if (field === 'remI') {
+                    const uParts = distributeQtyAcrossUColors(o, qty);
+                    uParts.forEach(p => {
+                        sc.uInJ[p.color] = Number(((sc.uInJ[p.color] || 0) + p.qty).toFixed(2));
+                    });
+                    o.uInJ = Number(((o.uInJ || 0) + qty).toFixed(2));
+                }
+                // 3) شريط (remH) -> صنفرة (remI)
+                else if (field === 'remH') {
+                    o.remI = Number(((o.remI || 0) + qty).toFixed(2));
+                }
+                // 4) صنفرة (remI) -> تلبيس (remJ) باللون (فلات و U)
+                else if (field === 'remI') {
                     o.remJ = Number(((o.remJ || 0) + qty).toFixed(2));
-                    let flatToMove = Number(qty.toFixed(2));
-                    const fallbackColor = String(o.color || 'عام').trim() || 'عام';
-                    const flatRows = normalizeColorRows(o.flatColors, o.flatDoors, fallbackColor).filter(r => (Number(r.qty) || 0) > 0);
-                    if (flatRows.length <= 1) {
-                        const c = (flatRows[0] && flatRows[0].color) || fallbackColor;
-                        sc.remJ[c] = Number(((sc.remJ[c] || 0) + flatToMove).toFixed(2));
-                    } else {
-                        const totF = flatRows.reduce((s, r) => s + (Number(r.qty) || 0), 0);
-                        flatRows.forEach((r, idx) => {
-                            if (flatToMove <= 0) return;
-                            const c = String(r.color || fallbackColor).trim() || fallbackColor;
-                            const take = idx === flatRows.length - 1
-                                ? flatToMove
-                                : Math.min(flatToMove, Number(((flatToMove * (Number(r.qty) || 0)) / totF).toFixed(2)));
-                            if (take > 0) {
-                                sc.remJ[c] = Number(((sc.remJ[c] || 0) + take).toFixed(2));
-                                flatToMove = Number((flatToMove - take).toFixed(2));
-                            }
-                        });
-                    }
-                } else if (field === 'remJ') {
+                    const parts = distributeQtyAcrossAllColors(o, qty);
+                    parts.forEach(p => {
+                        sc.remJ[p.color] = Number(((sc.remJ[p.color] || 0) + p.qty).toFixed(2));
+                    });
+                }
+                // 5) تلبيس (remJ): U -> مولدينج U (remM) | فلات -> تشييك (remN)
+                else if (field === 'remJ') {
                     if (isColorStage) {
                         const uAvailColor = Number(sc.uInJ[colorKey]) || 0;
                         const uMove = Math.min(uAvailColor, qty);
                         if (uMove > 0) {
                             sc.uInJ[colorKey] = Math.max(0, Number((uAvailColor - uMove).toFixed(2)));
                             o.uInJ = Math.max(0, Number(((o.uInJ || 0) - uMove).toFixed(2)));
-                            sc.remM[colorKey] = Number(((sc.remM[colorKey] || 0) + uMove).toFixed(2));
                             o.remM = Number(((o.remM || 0) + uMove).toFixed(2));
                         }
                         const flatMove = Math.max(0, Number((qty - uMove).toFixed(2)));
                         if (flatMove > 0) {
-                            sc.remN[colorKey] = Number(((sc.remN[colorKey] || 0) + flatMove).toFixed(2));
                             o.remN = Number(((o.remN || 0) + flatMove).toFixed(2));
                         }
                     } else {
@@ -1637,12 +1692,11 @@
                         if (uMove > 0) o.remM = Number(((o.remM || 0) + uMove).toFixed(2));
                         if (flatMove > 0) o.remN = Number(((o.remN || 0) + flatMove).toFixed(2));
                     }
-                } else if (field === 'remM') {
+                }
+                // 6) مولدينج U (remM) -> تشييك (remN)
+                else if (field === 'remM') {
                     o.remN = Number(((o.remN || 0) + qty).toFixed(2));
                     o.uDoneCheck = Number(((o.uDoneCheck || 0) + qty).toFixed(2));
-                    if (isColorStage) {
-                        sc.remN[colorKey] = Number(((sc.remN[colorKey] || 0) + qty).toFixed(2));
-                    }
                 }
 
                 const dStr = todayStr();
@@ -1683,7 +1737,7 @@
                 pendingStepValues[key] = 0;
                 openStageBox = null;
 
-                if (field === 'remJ') {
+                if (field === 'remN') {
                     await addDoorsToReadyCounter(o, qty);
                 } else {
                     await syncDoc('production', o);
@@ -1736,10 +1790,11 @@
                     }
                     if (!(await askConfirm(`إنهاء الطلب #${o.fileNo} ونقل الجزء الحالي المتبقي إلى المستودع ببطاقة مستقلة؟`))) return;
 
-                    const remainingUnaccountedDoors = Math.max(0, Number((getOrderTotalDoors(o) - (Number(o.talbeesCounted) || 0)).toFixed(2)));
+                    const remainingUnaccountedDoors = Math.max(0, Number((getOrderTotalDoors(o) - getReadyDoorsForOrder(o)).toFixed(2)));
                     if (remainingUnaccountedDoors > 0) {
                         o.talbeesCounted = getOrderTotalDoors(o);
-                        state.readyBonusDoors = Number(((Number(state.readyBonusDoors) || 0) + remainingUnaccountedDoors).toFixed(2));
+                        o.lastReadyAt = Date.now();
+                        state.readyBonusDoors = Math.max(0, Number(((Number(state.readyBonusDoors) || 0) + remainingUnaccountedDoors).toFixed(2)));
                     }
 
                     const remFlat = Math.max(0, Number(((Number(o.flatDoors) || 0) - (Number(o.sentFlat) || 0)).toFixed(2)));
@@ -1848,9 +1903,9 @@
                     flatDoors, uDoors, flatColors, uColors, stageColors,
                     remF: flatDoors, remG: uDoors,
                     remH: 0, remI: 0, remJ: 0, remK: tot * 2.5, remL: tot * 5, remM: 0, remN: 0,
-                    uInI: 0, uInJ: 0, uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0,
+                    uInJ: 0, uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0,
                     hasPartialDispatch: false, dispatchBatchCount: 0,
-                    talbeesCounted: 0, notes: '', createdAt: Date.now()
+                    talbeesCounted: 0, lastReadyAt: 0, notes: '', createdAt: Date.now()
                 };
                 state.production.unshift(ord);
                 state.clients = state.clients.filter(x => x.id !== cid);
@@ -2144,7 +2199,7 @@
             };
 
             window.exportCSV = function () {
-                const rows = [['م', 'رقم الملف', 'اسم العميل', 'اللون', 'قص فلات', 'قص U', 'شريط', 'صنفرة', 'تلبيس أبواب', 'الحلق', 'البرواز', 'مولدينج U', 'التشييك والتقفيل', 'التاريخ', 'اليوم']];
+                const rows = [['م', 'رقم الملف', 'اسم العميل', 'اللون', 'منشار فلات', 'منشار U', 'شريط', 'صنفرة', 'تلبيس', 'حلق', 'برواز', 'مولدينج U', 'تشييك', 'التاريخ', 'اليوم']];
                 dedupeReportList(state.report).forEach((r, i) => rows.push([
                     i + 1, r.fileNo, r.clientName, getColorSummaryText(r),
                     r.cutFlat || 0, r.cutU || 0, r.doneSharit || 0, r.doneSanfara || 0, r.doneTalbees || 0,
@@ -2231,6 +2286,7 @@
                     </div>`;
                 }
 
+                // مراحل بدون ألوان (منشار فلات، منشار U، صنفرة، مولدينج U، تشييك) تعرض العدد الإجمالي فقط
                 const isOpen = openStageBox === `${o.id}:${field}` && totalVal > 0;
                 return `
                 <div class="rounded-xl border-2 p-2.5 ${activeCls}">
@@ -2454,15 +2510,15 @@
 
                 document.getElementById('report-summary-card').innerHTML = `
                     <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2 bg-slate-50 p-3 rounded-2xl border text-center text-xs">
-                        <div><div class="text-slate-500 font-bold">قص فلات</div><div class="text-base font-black">${sum.cutFlat}</div></div>
-                        <div><div class="text-slate-500 font-bold">قص U</div><div class="text-base font-black">${sum.cutU}</div></div>
+                        <div><div class="text-slate-500 font-bold">منشار فلات</div><div class="text-base font-black">${sum.cutFlat}</div></div>
+                        <div><div class="text-slate-500 font-bold">منشار U</div><div class="text-base font-black">${sum.cutU}</div></div>
                         <div><div class="text-slate-500 font-bold">شريط</div><div class="text-base font-black">${sum.doneSharit}</div></div>
                         <div><div class="text-slate-500 font-bold">صنفرة</div><div class="text-base font-black">${sum.doneSanfara}</div></div>
                         <div><div class="text-slate-500 font-bold">تلبيس</div><div class="text-base font-black">${sum.doneTalbees}</div></div>
-                        <div><div class="text-slate-500 font-bold">الحلق</div><div class="text-base font-black">${sum.doneHaluq}</div></div>
-                        <div><div class="text-slate-500 font-bold">البرواز</div><div class="text-base font-black">${sum.doneBarwaz}</div></div>
+                        <div><div class="text-slate-500 font-bold">حلق</div><div class="text-base font-black">${sum.doneHaluq}</div></div>
+                        <div><div class="text-slate-500 font-bold">برواز</div><div class="text-base font-black">${sum.doneBarwaz}</div></div>
                         <div><div class="text-slate-500 font-bold">مولدينج U</div><div class="text-base font-black">${sum.doneU}</div></div>
-                        <div><div class="text-slate-500 font-bold">التشييك</div><div class="text-base font-black">${sum.doneCheck}</div></div>
+                        <div><div class="text-slate-500 font-bold">تشييك</div><div class="text-base font-black">${sum.doneCheck}</div></div>
                     </div>`;
 
                 document.getElementById('report-cards').innerHTML = cleanReport.map(r => `
@@ -2470,9 +2526,9 @@
                         <div class="flex justify-between font-black"><span>#${r.fileNo} - ${r.clientName}</span><span class="text-slate-500">${r.dateStr}</span></div>
                         <div class="text-sm font-black text-amber-950 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-lg">الألوان: ${getColorSummaryText(r)}</div>
                         <div class="grid grid-cols-3 gap-1.5 bg-slate-50 p-2 rounded-xl font-bold">
-                            <div>فلات: ${r.cutFlat || 0}</div><div>U: ${r.cutU || 0}</div><div>شريط: ${r.doneSharit || 0}</div>
+                            <div>منشار فلات: ${r.cutFlat || 0}</div><div>منشار U: ${r.cutU || 0}</div><div>شريط: ${r.doneSharit || 0}</div>
                             <div>صنفرة: ${r.doneSanfara || 0}</div><div>تلبيس: ${r.doneTalbees || 0}</div><div>حلق: ${r.doneHaluq || 0}</div>
-                            <div>برواز: ${r.doneBarwaz || 0}</div><div>مولدينج: ${r.doneU || 0}</div><div>تشييك: ${r.doneCheck || 0}</div>
+                            <div>برواز: ${r.doneBarwaz || 0}</div><div>مولدينج U: ${r.doneU || 0}</div><div>تشييك: ${r.doneCheck || 0}</div>
                         </div>
                     </div>`).join('') || '<div class="col-span-full text-center text-slate-500 py-6 font-bold">لا توجد بيانات إنتاج مسجلة اليوم</div>';
 
