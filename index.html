@@ -1470,6 +1470,7 @@
                 ]);
 
                 openStageBox = null;
+                pendingStepValues = {};
                 await addDoorsToReadyCounter(o, remainingUnaccountedDoors);
                 renderAll();
                 toast(`تم تجهيز ملف #${o.fileNo} (100%) وإضافة ${remainingUnaccountedDoors} باب`);
@@ -1485,28 +1486,34 @@
             }
 
             window.stepStage = function (orderId, field, delta, maxVal, colorKey = '') {
+                const cap = Math.max(0, Number(maxVal) || 0);
                 const key = colorKey ? `${orderId}:${field}:${colorKey}` : `${orderId}:${field}`;
                 const inp = document.getElementById(getStepDomId(orderId, field, colorKey));
-                const cur = inp ? (Number(inp.value) || 0) : (pendingStepValues[key] || 0);
-                const next = Math.max(0, Math.min(Number(maxVal) || 0, Number((cur + Number(delta)).toFixed(2))));
+                const rawCur = inp ? Number(inp.value) : Number(pendingStepValues[key] || 0);
+                const cur = Math.max(0, Math.min(cap, isNaN(rawCur) ? 0 : rawCur));
+                const next = Math.max(0, Math.min(cap, Number((cur + Number(delta)).toFixed(2))));
                 pendingStepValues[key] = next;
                 if (inp) inp.value = next;
             };
 
             window.setPresetStage = function (orderId, field, val, maxVal, colorKey = '') {
+                const cap = Math.max(0, Number(maxVal) || 0);
                 const key = colorKey ? `${orderId}:${field}:${colorKey}` : `${orderId}:${field}`;
-                const next = Math.max(0, Math.min(Number(maxVal) || 0, Number(val) || 0));
+                const next = Math.max(0, Math.min(cap, Number(val) || 0));
                 pendingStepValues[key] = next;
                 const inp = document.getElementById(getStepDomId(orderId, field, colorKey));
                 if (inp) inp.value = next;
             };
 
             window.syncInputStage = function (orderId, field, rawVal, maxVal, colorKey = '') {
+                const cap = Math.max(0, Number(maxVal) || 0);
                 const key = colorKey ? `${orderId}:${field}:${colorKey}` : `${orderId}:${field}`;
                 let num = Number(rawVal);
                 if (isNaN(num) || num < 0) num = 0;
-                if (num > Number(maxVal)) num = Number(maxVal);
+                if (num > cap) num = cap;
                 pendingStepValues[key] = num;
+                const inp = document.getElementById(getStepDomId(orderId, field, colorKey));
+                if (inp && Number(inp.value) !== num) inp.value = num;
             };
 
             window.toggleAdminStage = function (orderId, field, colorKey = '') {
@@ -1555,7 +1562,7 @@
                 const rawQty = inp ? Number(inp.value) : Number(pendingStepValues[key] || 0);
 
                 const rem = isColorStage ? (Number(sc[field][colorKey]) || 0) : (Number(o[field]) || 0);
-                const qty = Math.max(0, Math.min(rem, rawQty || 0));
+                const qty = Math.max(0, Math.min(rem, isNaN(rawQty) ? 0 : rawQty));
 
                 if (qty <= 0) {
                     toast('أدخل كمية منجزة أكبر من صفر', 'warn');
@@ -2154,25 +2161,28 @@
             };
 
             function renderStepperControl(orderId, field, remVal, colorKey = '') {
+                const cap = Math.max(0, Number(remVal) || 0);
                 const key = colorKey ? `${orderId}:${field}:${colorKey}` : `${orderId}:${field}`;
-                const curVal = pendingStepValues[key] || 0;
+                const rawCur = Number(pendingStepValues[key] || 0);
+                const curVal = Math.max(0, Math.min(cap, isNaN(rawCur) ? 0 : rawCur));
+                pendingStepValues[key] = curVal;
                 const inpId = getStepDomId(orderId, field, colorKey);
                 const cArg = colorKey ? `'${colorKey.replace(/'/g, "\\'")}'` : `''`;
                 return `
                 <div class="mt-2.5 pt-2.5 border-t-2 border-amber-300 space-y-2" onclick="event.stopPropagation()">
                     <div class="flex items-center justify-between text-xs font-black text-slate-700">
-                        <span>الكمية المنجزة الآن (من ${remVal}):</span>
+                        <span>الكمية المنجزة الآن (من ${cap}):</span>
                         <span class="text-blue-700">← ${STAGES[field].next}</span>
                     </div>
                     <div class="flex items-center gap-2">
-                        <button type="button" onclick="window.stepStage('${orderId}','${field}',-1,${remVal},${cArg})" class="w-12 h-12 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black text-2xl shadow">−</button>
-                        <input id="${inpId}" type="number" min="0" max="${remVal}" step="0.5" value="${curVal}" oninput="window.syncInputStage('${orderId}','${field}',this.value,${remVal},${cArg})" class="flex-1 h-12 rounded-2xl border-2 border-blue-600 bg-white text-center text-xl font-black text-slate-900 outline-none shadow-inner">
-                        <button type="button" onclick="window.stepStage('${orderId}','${field}',1,${remVal},${cArg})" class="w-12 h-12 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-2xl shadow">+</button>
+                        <button type="button" onclick="window.stepStage('${orderId}','${field}',-1,${cap},${cArg})" class="w-12 h-12 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black text-2xl shadow">−</button>
+                        <input id="${inpId}" type="number" min="0" max="${cap}" step="0.5" value="${curVal}" oninput="window.syncInputStage('${orderId}','${field}',this.value,${cap},${cArg})" class="flex-1 h-12 rounded-2xl border-2 border-blue-600 bg-white text-center text-xl font-black text-slate-900 outline-none shadow-inner">
+                        <button type="button" onclick="window.stepStage('${orderId}','${field}',1,${cap},${cArg})" class="w-12 h-12 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-2xl shadow">+</button>
                     </div>
                     <div class="flex flex-col gap-1.5">
                         <div class="grid grid-cols-2 gap-1.5">
-                            <button type="button" onclick="window.stepStage('${orderId}','${field}',5,${remVal},${cArg})" class="h-10 rounded-xl bg-white border-2 border-slate-300 text-xs font-black text-slate-800 shadow-sm">+5</button>
-                            <button type="button" onclick="window.setPresetStage('${orderId}','${field}',${remVal},${remVal},${cArg})" class="h-10 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border-2 border-emerald-400 text-xs font-black shadow-sm">الكل (${remVal})</button>
+                            <button type="button" onclick="window.stepStage('${orderId}','${field}',5,${cap},${cArg})" class="h-10 rounded-xl bg-white border-2 border-slate-300 text-xs font-black text-slate-800 shadow-sm">+5</button>
+                            <button type="button" onclick="window.setPresetStage('${orderId}','${field}',${cap},${cap},${cArg})" class="h-10 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border-2 border-emerald-400 text-xs font-black shadow-sm">الكل (${cap})</button>
                         </div>
                         <button type="button" onclick="window.commitStage('${orderId}','${field}',${cArg})" class="w-full h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow">
                             <i class="fa-solid fa-check"></i><span>موافق / OK</span>
@@ -2198,9 +2208,9 @@
                         : (allColors.length ? allColors.map(c => [c, 0]) : [[String(o.color || '-'), totalVal]]);
 
                     const colorLinesHtml = linesToShow.map(([cName, cVal]) => {
-                        const numVal = Number(cVal) || 0;
+                        const numVal = Math.max(0, Number(cVal) || 0);
                         const cKey = String(cName);
-                        const isOpen = openStageBox === `${o.id}:${field}:${cKey}`;
+                        const isOpen = openStageBox === `${o.id}:${field}:${cKey}` && numVal > 0;
                         const cArg = `'${cKey.replace(/'/g, "\\'")}'`;
                         const lineDone = numVal <= 0;
                         return `
@@ -2209,7 +2219,7 @@
                                 <span class="text-xs font-extrabold truncate">• ${cKey} ${lineDone ? '✓' : ''}</span>
                                 <span class="text-sm font-black ${lineDone ? 'text-emerald-700' : 'text-amber-700'}">${numVal}</span>
                             </div>
-                            ${isOpen && numVal > 0 ? renderStepperControl(o.id, field, numVal, cKey) : ''}
+                            ${isOpen ? renderStepperControl(o.id, field, numVal, cKey) : ''}
                         </div>`;
                     }).join('');
 
@@ -2223,14 +2233,14 @@
                     </div>`;
                 }
 
-                const isOpen = openStageBox === `${o.id}:${field}`;
+                const isOpen = openStageBox === `${o.id}:${field}` && totalVal > 0;
                 return `
                 <div class="rounded-xl border-2 p-2.5 ${activeCls}">
                     <div class="flex items-center justify-between gap-1 ${isDoneStage ? '' : 'cursor-pointer'}" ${isDoneStage ? '' : `onclick="window.toggleAdminStage('${o.id}','${field}')"`}>
                         <span class="text-xs sm:text-sm font-extrabold">${STAGES[field].title} ${isDoneStage ? '✓' : ''}</span>
                         <span class="text-base sm:text-lg font-black">${totalVal}</span>
                     </div>
-                    ${isOpen && totalVal > 0 ? renderStepperControl(o.id, field, totalVal) : ''}
+                    ${isOpen ? renderStepperControl(o.id, field, totalVal) : ''}
                 </div>`;
             }
 
