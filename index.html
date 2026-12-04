@@ -220,7 +220,7 @@
                     <div class="flex flex-wrap items-center gap-2 no-print">
                         <button type="button" onclick="window.exportCSV()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">تصدير CSV</button>
                         <button type="button" onclick="window.printReport()" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-extrabold">طباعة</button>
-                        <button type="button" onclick="window.resetReportRecords()" class="px-3 py-2 rounded-xl bg-red-600 text-white text-xs font-extrabold">تصفير التقرير</button>
+                        <button id="btn-reset-report" type="button" onclick="window.resetReportRecords()" class="hidden px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold">تصفير التقرير</button>
                         <div class="flex bg-slate-100 p-1 rounded-xl border">
                             <button type="button" data-layout="report:cards" onclick="window.setLayout('report','cards')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-700 text-white">بطاقات</button>
                             <button type="button" data-layout="report:table" onclick="window.setLayout('report','table')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600">جدول</button>
@@ -462,10 +462,6 @@
         (() => {
             const MAX_COLORS_PER_TYPE = 5;
             const STAGE_KEYS = ['remF', 'remG', 'remH', 'remI', 'remJ', 'remK', 'remL', 'remM', 'remN'];
-            // Workflow:
-            // remF (منشار فلات) -> remH (شريط - باللون) -> remI (صنفرة - بدون ألوان، إجمالي عدد) -> remJ (تلبيس - باللون، فلات و U)
-            // من remJ: فلات -> remN (تشييك) | U -> remM (مولدينج U) -> remN (تشييك)
-            // remK (حلق - باللون) و remL (برواز - باللون)
             const COLOR_STAGES = new Set(['remH', 'remJ', 'remK', 'remL']);
             const STAGES = {
                 remF: { title: 'منشار فلات', next: 'شريط' },
@@ -1222,6 +1218,8 @@
                     ? 'كامل الصلاحيات (Admin)'
                     : `صلاحيات مخصصة (${currentUser.permissions.filter(k => STAGE_KEYS.includes(k)).length})`;
                 document.getElementById('btn-self-pwd').classList.toggle('hidden', !hasPerm('canChangePassword'));
+                const resetRepBtn = document.getElementById('btn-reset-report');
+                if (resetRepBtn) resetRepBtn.classList.toggle('hidden', !isAdminUser);
 
                 const canTabClients = isAdminUser || hasPerm('tab_clients');
                 const canTabReport = isAdminUser || hasPerm('tab_report');
@@ -1642,37 +1640,28 @@
                     o[field] = Math.max(0, Number((rem - qty).toFixed(2)));
                 }
 
-                // 1) منشار فلات (remF) -> شريط (remH) باللون
                 if (field === 'remF') {
                     o.remH = Number(((o.remH || 0) + qty).toFixed(2));
                     const parts = distributeQtyAcrossFlatColors(o, qty);
                     parts.forEach(p => {
                         sc.remH[p.color] = Number(((sc.remH[p.color] || 0) + p.qty).toFixed(2));
                     });
-                }
-                // 2) منشار U (remG) -> صنفرة (remI) مباشرة (بدون ألوان، إجمالي عدد)
-                else if (field === 'remG') {
+                } else if (field === 'remG') {
                     o.remI = Number(((o.remI || 0) + qty).toFixed(2));
                     const uParts = distributeQtyAcrossUColors(o, qty);
                     uParts.forEach(p => {
                         sc.uInJ[p.color] = Number(((sc.uInJ[p.color] || 0) + p.qty).toFixed(2));
                     });
                     o.uInJ = Number(((o.uInJ || 0) + qty).toFixed(2));
-                }
-                // 3) شريط (remH) -> صنفرة (remI)
-                else if (field === 'remH') {
+                } else if (field === 'remH') {
                     o.remI = Number(((o.remI || 0) + qty).toFixed(2));
-                }
-                // 4) صنفرة (remI) -> تلبيس (remJ) باللون (فلات و U)
-                else if (field === 'remI') {
+                } else if (field === 'remI') {
                     o.remJ = Number(((o.remJ || 0) + qty).toFixed(2));
                     const parts = distributeQtyAcrossAllColors(o, qty);
                     parts.forEach(p => {
                         sc.remJ[p.color] = Number(((sc.remJ[p.color] || 0) + p.qty).toFixed(2));
                     });
-                }
-                // 5) تلبيس (remJ): U -> مولدينج U (remM) | فلات -> تشييك (remN)
-                else if (field === 'remJ') {
+                } else if (field === 'remJ') {
                     if (isColorStage) {
                         const uAvailColor = Number(sc.uInJ[colorKey]) || 0;
                         const uMove = Math.min(uAvailColor, qty);
@@ -1692,9 +1681,7 @@
                         if (uMove > 0) o.remM = Number(((o.remM || 0) + uMove).toFixed(2));
                         if (flatMove > 0) o.remN = Number(((o.remN || 0) + flatMove).toFixed(2));
                     }
-                }
-                // 6) مولدينج U (remM) -> تشييك (remN)
-                else if (field === 'remM') {
+                } else if (field === 'remM') {
                     o.remN = Number(((o.remN || 0) + qty).toFixed(2));
                     o.uDoneCheck = Number(((o.uDoneCheck || 0) + qty).toFixed(2));
                 }
@@ -2286,7 +2273,6 @@
                     </div>`;
                 }
 
-                // مراحل بدون ألوان (منشار فلات، منشار U، صنفرة، مولدينج U، تشييك) تعرض العدد الإجمالي فقط
                 const isOpen = openStageBox === `${o.id}:${field}` && totalVal > 0;
                 return `
                 <div class="rounded-xl border-2 p-2.5 ${activeCls}">
@@ -2494,6 +2480,9 @@
 
             function renderReport() {
                 document.getElementById('report-subtitle').textContent = `تاريخ اليوم: ${todayStr()} (${dayNameAr()})`;
+                const resetRepBtn = document.getElementById('btn-reset-report');
+                if (resetRepBtn) resetRepBtn.classList.toggle('hidden', !(currentUser && currentUser.isSuperAdmin));
+
                 const cleanReport = dedupeReportList(state.report);
                 const sum = cleanReport.reduce((a, r) => {
                     a.cutFlat += Number(r.cutFlat) || 0;
