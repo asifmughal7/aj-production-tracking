@@ -1461,6 +1461,82 @@
                 ]);
             };
 
+            function applySingleStageStep(o, rep, field, rawQty, colorKey = '') {
+                const sc = ensureOrderColorMaps(o);
+                const isColorStage = COLOR_STAGES.has(field) && Boolean(colorKey);
+                const rem = isColorStage ? (Number(sc[field][colorKey]) || 0) : (Number(o[field]) || 0);
+                const qty = Math.max(0, Math.min(rem, isNaN(rawQty) ? 0 : Number(rawQty)));
+
+                if (qty <= 0) return 0;
+
+                if (isColorStage) {
+                    const nextColorRem = Math.max(0, Number((rem - qty).toFixed(2)));
+                    sc[field][colorKey] = nextColorRem;
+                    const sumField = Object.values(sc[field]).reduce((s, v) => s + (Math.max(0, Number(v) || 0)), 0);
+                    o[field] = Math.max(0, Number(sumField.toFixed(2)));
+                } else {
+                    o[field] = Math.max(0, Number((rem - qty).toFixed(2)));
+                }
+
+                if (field === 'remF') {
+                    o.remH = Number(((o.remH || 0) + qty).toFixed(2));
+                    const parts = distributeQtyAcrossFlatColors(o, qty);
+                    parts.forEach(p => {
+                        sc.remH[p.color] = Number(((sc.remH[p.color] || 0) + p.qty).toFixed(2));
+                    });
+                } else if (field === 'remG') {
+                    o.remI = Number(((o.remI || 0) + qty).toFixed(2));
+                    const uParts = distributeQtyAcrossUColors(o, qty);
+                    uParts.forEach(p => {
+                        sc.uInJ[p.color] = Number(((sc.uInJ[p.color] || 0) + p.qty).toFixed(2));
+                    });
+                    o.uInJ = Number(((o.uInJ || 0) + qty).toFixed(2));
+                } else if (field === 'remH') {
+                    o.remI = Number(((o.remI || 0) + qty).toFixed(2));
+                } else if (field === 'remI') {
+                    o.remJ = Number(((o.remJ || 0) + qty).toFixed(2));
+                    const parts = distributeQtyAcrossAllColors(o, qty);
+                    parts.forEach(p => {
+                        sc.remJ[p.color] = Number(((sc.remJ[p.color] || 0) + p.qty).toFixed(2));
+                    });
+                } else if (field === 'remJ') {
+                    if (isColorStage) {
+                        const uAvailColor = Number(sc.uInJ[colorKey]) || 0;
+                        const uMove = Math.min(uAvailColor, qty);
+                        if (uMove > 0) {
+                            sc.uInJ[colorKey] = Math.max(0, Number((uAvailColor - uMove).toFixed(2)));
+                            o.uInJ = Math.max(0, Number(((o.uInJ || 0) - uMove).toFixed(2)));
+                            o.remM = Number(((o.remM || 0) + uMove).toFixed(2));
+                        }
+                        const flatMove = Math.max(0, Number((qty - uMove).toFixed(2)));
+                        if (flatMove > 0) {
+                            o.remN = Number(((o.remN || 0) + flatMove).toFixed(2));
+                        }
+                    } else {
+                        const uMove = Math.min(Number(o.uInJ) || 0, qty);
+                        o.uInJ = Math.max(0, Number(((o.uInJ || 0) - uMove).toFixed(2)));
+                        const flatMove = Math.max(0, Number((qty - uMove).toFixed(2)));
+                        if (uMove > 0) o.remM = Number(((o.remM || 0) + uMove).toFixed(2));
+                        if (flatMove > 0) o.remN = Number(((o.remN || 0) + flatMove).toFixed(2));
+                    }
+                } else if (field === 'remM') {
+                    o.remN = Number(((o.remN || 0) + qty).toFixed(2));
+                    o.uDoneCheck = Number(((o.uDoneCheck || 0) + qty).toFixed(2));
+                }
+
+                if (field === 'remF') rep.cutFlat = Number(((rep.cutFlat || 0) + qty).toFixed(2));
+                if (field === 'remG') rep.cutU = Number(((rep.cutU || 0) + qty).toFixed(2));
+                if (field === 'remH') rep.doneSharit = Number(((rep.doneSharit || 0) + qty).toFixed(2));
+                if (field === 'remI') rep.doneSanfara = Number(((rep.doneSanfara || 0) + qty).toFixed(2));
+                if (field === 'remJ') rep.doneTalbees = Number(((rep.doneTalbees || 0) + qty).toFixed(2));
+                if (field === 'remK') rep.doneHaluq = Number(((rep.doneHaluq || 0) + qty).toFixed(2));
+                if (field === 'remL') rep.doneBarwaz = Number(((rep.doneBarwaz || 0) + qty).toFixed(2));
+                if (field === 'remM') rep.doneU = Number(((rep.doneU || 0) + qty).toFixed(2));
+                if (field === 'remN') rep.doneCheck = Number(((rep.doneCheck || 0) + qty).toFixed(2));
+
+                return qty;
+            }
+
             window.completeAllOrderStages = async function (orderId) {
                 await enforceDailyReportRollover(true);
                 const o = state.production.find(x => x.id === orderId);
@@ -1474,7 +1550,7 @@
                     toast('هذا الطلب جاهز ومحتسب بالكامل بالفعل', 'warn');
                     return;
                 }
-                if (!(await askConfirm(`تجهيز كامل الطلب #${o.fileNo} (${o.clientName}) بنسبة 100% وإضافة المتبقي (${remainingUnaccountedDoors} باب) للجاهز؟`))) return;
+                if (!(await askConfirm(`تجهيز كامل الطلب #${o.fileNo} (${o.clientName}) خطوة بخطوة في مسار الإنتاج (100%)؟`))) return;
 
                 const dStr = todayStr();
                 const cleanFile = String(o.fileNo).trim();
@@ -1496,32 +1572,68 @@
                 rep.flatColors = o.flatColors || [];
                 rep.uColors = o.uColors || [];
 
-                const addF = Number(o.remF) || 0;
-                const addG = Number(o.remG) || 0;
-                const addH = Number(o.remH) || 0;
-                const addI = Number(o.remI) || 0;
-                const addJ = Number(o.remJ) || 0;
-                const addK = Number(o.remK) || 0;
-                const addL = Number(o.remL) || 0;
-                const addM = Number(o.remM) || 0;
-                const addN = Number(o.remN) || 0;
+                // Run stages step-by-step in exact workflow order so every stage & color flow executes cleanly
+                let safetyGuard = 0;
+                while (safetyGuard++ < 25) {
+                    let progressed = false;
 
-                rep.cutFlat = Number(((rep.cutFlat || 0) + addF).toFixed(2));
-                rep.cutU = Number(((rep.cutU || 0) + addG).toFixed(2));
-                rep.doneSharit = Number(((rep.doneSharit || 0) + addH + addF).toFixed(2));
-                rep.doneSanfara = Number(((rep.doneSanfara || 0) + addI + addG + addH).toFixed(2));
-                rep.doneTalbees = Number(((rep.doneTalbees || 0) + addJ + addI).toFixed(2));
-                rep.doneHaluq = Number(((rep.doneHaluq || 0) + addK).toFixed(2));
-                rep.doneBarwaz = Number(((rep.doneBarwaz || 0) + addL).toFixed(2));
-                rep.doneU = Number(((rep.doneU || 0) + addM + (Number(o.uInJ) || 0) + addG).toFixed(2));
-                rep.doneCheck = Number(((rep.doneCheck || 0) + addN + addM + addJ).toFixed(2));
+                    // 1. Cutting stages (feeds remH and remI / uInJ)
+                    if ((Number(o.remF) || 0) > 0) {
+                        if (applySingleStageStep(o, rep, 'remF', Number(o.remF) || 0) > 0) progressed = true;
+                    }
+                    if ((Number(o.remG) || 0) > 0) {
+                        if (applySingleStageStep(o, rep, 'remG', Number(o.remG) || 0) > 0) progressed = true;
+                    }
 
-                STAGE_KEYS.forEach(k => { o[k] = 0; });
-                o.uInJ = 0;
-                o.uDoneCheck = Number(o.uDoors) || 0;
-                o.stageColors = {
-                    remH: {}, remJ: {}, remK: {}, remL: {}, uInJ: {}
-                };
+                    // 2. Color-based stages: remH (شريط) -> remI (صنفرة) -> remJ (تلبيس -> remM / remN)
+                    const sc = ensureOrderColorMaps(o);
+                    const hEntries = Object.entries(sc.remH || {}).filter(([, v]) => (Number(v) || 0) > 0);
+                    for (const [cKey, cVal] of hEntries) {
+                        if (applySingleStageStep(o, rep, 'remH', Number(cVal) || 0, cKey) > 0) progressed = true;
+                    }
+                    if ((Number(o.remH) || 0) > 0) {
+                        if (applySingleStageStep(o, rep, 'remH', Number(o.remH) || 0) > 0) progressed = true;
+                    }
+
+                    if ((Number(o.remI) || 0) > 0) {
+                        if (applySingleStageStep(o, rep, 'remI', Number(o.remI) || 0) > 0) progressed = true;
+                    }
+
+                    const jEntries = Object.entries(sc.remJ || {}).filter(([, v]) => (Number(v) || 0) > 0);
+                    for (const [cKey, cVal] of jEntries) {
+                        if (applySingleStageStep(o, rep, 'remJ', Number(cVal) || 0, cKey) > 0) progressed = true;
+                    }
+                    if ((Number(o.remJ) || 0) > 0) {
+                        if (applySingleStageStep(o, rep, 'remJ', Number(o.remJ) || 0) > 0) progressed = true;
+                    }
+
+                    // 3. Accessories stages: remK (حلق) & remL (برواز)
+                    const kEntries = Object.entries(sc.remK || {}).filter(([, v]) => (Number(v) || 0) > 0);
+                    for (const [cKey, cVal] of kEntries) {
+                        if (applySingleStageStep(o, rep, 'remK', Number(cVal) || 0, cKey) > 0) progressed = true;
+                    }
+                    if ((Number(o.remK) || 0) > 0) {
+                        if (applySingleStageStep(o, rep, 'remK', Number(o.remK) || 0) > 0) progressed = true;
+                    }
+
+                    const lEntries = Object.entries(sc.remL || {}).filter(([, v]) => (Number(v) || 0) > 0);
+                    for (const [cKey, cVal] of lEntries) {
+                        if (applySingleStageStep(o, rep, 'remL', Number(cVal) || 0, cKey) > 0) progressed = true;
+                    }
+                    if ((Number(o.remL) || 0) > 0) {
+                        if (applySingleStageStep(o, rep, 'remL', Number(o.remL) || 0) > 0) progressed = true;
+                    }
+
+                    // 4. Molding U (remM -> remN) and Check (remN)
+                    if ((Number(o.remM) || 0) > 0) {
+                        if (applySingleStageStep(o, rep, 'remM', Number(o.remM) || 0) > 0) progressed = true;
+                    }
+                    if ((Number(o.remN) || 0) > 0) {
+                        if (applySingleStageStep(o, rep, 'remN', Number(o.remN) || 0) > 0) progressed = true;
+                    }
+
+                    if (!progressed) break;
+                }
 
                 const extraIds = matchingReps.map(r => r.id).filter(id => id && id !== canonicalId);
                 state.report = getTodayOnlyReport([
@@ -1533,7 +1645,7 @@
                 pendingStepValues = {};
                 await addDoorsToReadyCounter(o, remainingUnaccountedDoors);
                 renderAll();
-                toast(`تم تجهيز ملف #${o.fileNo} (100%) وإضافة ${remainingUnaccountedDoors} باب`);
+                toast(`تم تجهيز ملف #${o.fileNo} خطوة بخطوة بنسبة 100%`);
                 await Promise.all([
                     syncDoc('production', o),
                     syncDoc('report', rep),
@@ -1674,73 +1786,16 @@
                 await enforceDailyReportRollover(true);
                 const o = state.production.find(x => x.id === orderId);
                 if (!o) return;
-                const sc = ensureOrderColorMaps(o);
+                ensureOrderColorMaps(o);
                 const isColorStage = COLOR_STAGES.has(field) && Boolean(colorKey);
                 const key = isColorStage ? `${orderId}:${field}:${colorKey}` : `${orderId}:${field}`;
                 const inp = document.getElementById(getStepDomId(orderId, field, isColorStage ? colorKey : ''));
                 const rawQty = inp ? Number(inp.value) : Number(pendingStepValues[key] || 0);
+                const rem = isColorStage ? (Number(o.stageColors[field][colorKey]) || 0) : (Number(o[field]) || 0);
 
-                const rem = isColorStage ? (Number(sc[field][colorKey]) || 0) : (Number(o[field]) || 0);
-                const qty = Math.max(0, Math.min(rem, isNaN(rawQty) ? 0 : rawQty));
-
-                if (qty <= 0) {
-                    toast('أدخل كمية منجزة أكبر من صفر', 'warn');
+                if (isNaN(rawQty) || rawQty <= 0 || rawQty > rem) {
+                    toast('أدخل كمية منجزة أكبر من صفر ولا تتجاوز المتبقي', 'warn');
                     return;
-                }
-
-                if (isColorStage) {
-                    const nextColorRem = Math.max(0, Number((rem - qty).toFixed(2)));
-                    sc[field][colorKey] = nextColorRem;
-                    const sumField = Object.values(sc[field]).reduce((s, v) => s + (Math.max(0, Number(v) || 0)), 0);
-                    o[field] = Math.max(0, Number(sumField.toFixed(2)));
-                } else {
-                    o[field] = Math.max(0, Number((rem - qty).toFixed(2)));
-                }
-
-                if (field === 'remF') {
-                    o.remH = Number(((o.remH || 0) + qty).toFixed(2));
-                    const parts = distributeQtyAcrossFlatColors(o, qty);
-                    parts.forEach(p => {
-                        sc.remH[p.color] = Number(((sc.remH[p.color] || 0) + p.qty).toFixed(2));
-                    });
-                } else if (field === 'remG') {
-                    o.remI = Number(((o.remI || 0) + qty).toFixed(2));
-                    const uParts = distributeQtyAcrossUColors(o, qty);
-                    uParts.forEach(p => {
-                        sc.uInJ[p.color] = Number(((sc.uInJ[p.color] || 0) + p.qty).toFixed(2));
-                    });
-                    o.uInJ = Number(((o.uInJ || 0) + qty).toFixed(2));
-                } else if (field === 'remH') {
-                    o.remI = Number(((o.remI || 0) + qty).toFixed(2));
-                } else if (field === 'remI') {
-                    o.remJ = Number(((o.remJ || 0) + qty).toFixed(2));
-                    const parts = distributeQtyAcrossAllColors(o, qty);
-                    parts.forEach(p => {
-                        sc.remJ[p.color] = Number(((sc.remJ[p.color] || 0) + p.qty).toFixed(2));
-                    });
-                } else if (field === 'remJ') {
-                    if (isColorStage) {
-                        const uAvailColor = Number(sc.uInJ[colorKey]) || 0;
-                        const uMove = Math.min(uAvailColor, qty);
-                        if (uMove > 0) {
-                            sc.uInJ[colorKey] = Math.max(0, Number((uAvailColor - uMove).toFixed(2)));
-                            o.uInJ = Math.max(0, Number(((o.uInJ || 0) - uMove).toFixed(2)));
-                            o.remM = Number(((o.remM || 0) + uMove).toFixed(2));
-                        }
-                        const flatMove = Math.max(0, Number((qty - uMove).toFixed(2)));
-                        if (flatMove > 0) {
-                            o.remN = Number(((o.remN || 0) + flatMove).toFixed(2));
-                        }
-                    } else {
-                        const uMove = Math.min(Number(o.uInJ) || 0, qty);
-                        o.uInJ = Math.max(0, Number(((o.uInJ || 0) - uMove).toFixed(2)));
-                        const flatMove = Math.max(0, Number((qty - uMove).toFixed(2)));
-                        if (uMove > 0) o.remM = Number(((o.remM || 0) + uMove).toFixed(2));
-                        if (flatMove > 0) o.remN = Number(((o.remN || 0) + flatMove).toFixed(2));
-                    }
-                } else if (field === 'remM') {
-                    o.remN = Number(((o.remN || 0) + qty).toFixed(2));
-                    o.uDoneCheck = Number(((o.uDoneCheck || 0) + qty).toFixed(2));
                 }
 
                 const dStr = todayStr();
@@ -1763,15 +1818,8 @@
                 rep.flatColors = o.flatColors || [];
                 rep.uColors = o.uColors || [];
 
-                if (field === 'remF') rep.cutFlat = Number(((rep.cutFlat || 0) + qty).toFixed(2));
-                if (field === 'remG') rep.cutU = Number(((rep.cutU || 0) + qty).toFixed(2));
-                if (field === 'remH') rep.doneSharit = Number(((rep.doneSharit || 0) + qty).toFixed(2));
-                if (field === 'remI') rep.doneSanfara = Number(((rep.doneSanfara || 0) + qty).toFixed(2));
-                if (field === 'remJ') rep.doneTalbees = Number(((rep.doneTalbees || 0) + qty).toFixed(2));
-                if (field === 'remK') rep.doneHaluq = Number(((rep.doneHaluq || 0) + qty).toFixed(2));
-                if (field === 'remL') rep.doneBarwaz = Number(((rep.doneBarwaz || 0) + qty).toFixed(2));
-                if (field === 'remM') rep.doneU = Number(((rep.doneU || 0) + qty).toFixed(2));
-                if (field === 'remN') rep.doneCheck = Number(((rep.doneCheck || 0) + qty).toFixed(2));
+                const qty = applySingleStageStep(o, rep, field, rawQty, isColorStage ? colorKey : '');
+                if (qty <= 0) return;
 
                 const extraIds = matchingReps.map(r => r.id).filter(id => id && id !== canonicalId);
                 state.report = getTodayOnlyReport([
