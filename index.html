@@ -527,6 +527,48 @@
             };
             const dayNameAr = (d = new Date()) => ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d.getDay()];
 
+            function getTodayOnlyReport(list) {
+                const curDate = todayStr();
+                return dedupeReportList((list || []).filter(r => r && String(r.dateStr || '').trim() === curDate));
+            }
+
+            let lastObservedDateStr = todayStr();
+            let isDailyRolloverRunning = false;
+
+            async function enforceDailyReportRollover(silent = false) {
+                const curDate = todayStr();
+                const staleRows = (Array.isArray(state.report) ? state.report : []).filter(
+                    r => r && String(r.dateStr || '').trim() !== curDate
+                );
+                const dateChanged = lastObservedDateStr !== curDate;
+                lastObservedDateStr = curDate;
+
+                if (!staleRows.length && !dateChanged) return false;
+
+                state.report = getTodayOnlyReport(state.report);
+                saveLocal();
+
+                if (!staleRows.length) return false;
+
+                if (!isDailyRolloverRunning) {
+                    isDailyRolloverRunning = true;
+                    try {
+                        await Promise.all(
+                            staleRows
+                                .filter(r => r && r.id)
+                                .map(r => removeDoc('report', r.id))
+                        );
+                    } finally {
+                        isDailyRolloverRunning = false;
+                    }
+                }
+
+                if (!silent) {
+                    renderAll();
+                }
+                return true;
+            }
+
             function normalizeColorRows(rows, fallbackQty, fallbackColor) {
                 const clean = (Array.isArray(rows) ? rows : [])
                     .map(r => ({
@@ -784,6 +826,7 @@
                             if (Array.isArray(merged.production)) {
                                 merged.production.forEach(ensureOrderColorMaps);
                             }
+                            merged.report = getTodayOnlyReport(merged.report);
                             return merged;
                         }
                     }
@@ -1077,7 +1120,18 @@
                     state.users = syncCoreUsers(docs);
                     state.usersInitialized = true;
                 } else if (colName === 'report') {
-                    state.report = dedupeReportList(docs);
+                    const curDate = todayStr();
+                    lastObservedDateStr = curDate;
+                    const staleDocs = docs.filter(d => d && String(d.dateStr || '').trim() !== curDate);
+                    state.report = getTodayOnlyReport(docs);
+                    if (staleDocs.length > 0 && !isDailyRolloverRunning) {
+                        isDailyRolloverRunning = true;
+                        Promise.all(
+                            staleDocs.filter(d => d && d.id).map(d => removeDoc('report', d.id))
+                        ).finally(() => {
+                            isDailyRolloverRunning = false;
+                        });
+                    }
                 } else if (colName === 'production') {
                     docs.forEach(ensureOrderColorMaps);
                     state.production = docs;
@@ -1408,6 +1462,7 @@
             };
 
             window.completeAllOrderStages = async function (orderId) {
+                await enforceDailyReportRollover(true);
                 const o = state.production.find(x => x.id === orderId);
                 if (!o) return;
                 const st = calcOrderStats(o);
@@ -1424,7 +1479,8 @@
                 const dStr = todayStr();
                 const cleanFile = String(o.fileNo).trim();
                 const canonicalId = `rep_${cleanFile}_${dStr.replace(/\//g, '-')}`;
-                const matchingReps = state.report.filter(r => String(r.fileNo).trim() === cleanFile && r.dateStr === dStr);
+                const todayRows = getTodayOnlyReport(state.report);
+                const matchingReps = todayRows.filter(r => String(r.fileNo).trim() === cleanFile && r.dateStr === dStr);
 
                 let rep = matchingReps[0] || {
                     id: canonicalId,
@@ -1468,8 +1524,8 @@
                 };
 
                 const extraIds = matchingReps.map(r => r.id).filter(id => id && id !== canonicalId);
-                state.report = dedupeReportList([
-                    ...state.report.filter(r => !(String(r.fileNo).trim() === cleanFile && r.dateStr === dStr)),
+                state.report = getTodayOnlyReport([
+                    ...todayRows.filter(r => !(String(r.fileNo).trim() === cleanFile && r.dateStr === dStr)),
                     rep
                 ]);
 
@@ -1615,6 +1671,7 @@
             }
 
             window.commitStage = async function (orderId, field, colorKey = '') {
+                await enforceDailyReportRollover(true);
                 const o = state.production.find(x => x.id === orderId);
                 if (!o) return;
                 const sc = ensureOrderColorMaps(o);
@@ -1689,7 +1746,8 @@
                 const dStr = todayStr();
                 const cleanFile = String(o.fileNo).trim();
                 const canonicalId = `rep_${cleanFile}_${dStr.replace(/\//g, '-')}`;
-                const matchingReps = state.report.filter(r => String(r.fileNo).trim() === cleanFile && r.dateStr === dStr);
+                const todayRows = getTodayOnlyReport(state.report);
+                const matchingReps = todayRows.filter(r => String(r.fileNo).trim() === cleanFile && r.dateStr === dStr);
 
                 let rep = matchingReps[0] || {
                     id: canonicalId,
@@ -1716,8 +1774,8 @@
                 if (field === 'remN') rep.doneCheck = Number(((rep.doneCheck || 0) + qty).toFixed(2));
 
                 const extraIds = matchingReps.map(r => r.id).filter(id => id && id !== canonicalId);
-                state.report = dedupeReportList([
-                    ...state.report.filter(r => !(String(r.fileNo).trim() === cleanFile && r.dateStr === dStr)),
+                state.report = getTodayOnlyReport([
+                    ...todayRows.filter(r => !(String(r.fileNo).trim() === cleanFile && r.dateStr === dStr)),
                     rep
                 ]);
 
@@ -2187,7 +2245,7 @@
 
             window.exportCSV = function () {
                 const rows = [['م', 'رقم الملف', 'اسم العميل', 'اللون', 'منشار فلات', 'منشار U', 'شريط', 'صنفرة', 'تلبيس', 'حلق', 'برواز', 'مولدينج U', 'تشييك', 'التاريخ', 'اليوم']];
-                dedupeReportList(state.report).forEach((r, i) => rows.push([
+                getTodayOnlyReport(state.report).forEach((r, i) => rows.push([
                     i + 1, r.fileNo, r.clientName, getColorSummaryText(r),
                     r.cutFlat || 0, r.cutU || 0, r.doneSharit || 0, r.doneSanfara || 0, r.doneTalbees || 0,
                     r.doneHaluq || 0, r.doneBarwaz || 0, r.doneU || 0, r.doneCheck || 0,
@@ -2479,11 +2537,13 @@
             }
 
             function renderReport() {
-                document.getElementById('report-subtitle').textContent = `تاريخ اليوم: ${todayStr()} (${dayNameAr()})`;
+                const curDate = todayStr();
+                lastObservedDateStr = curDate;
+                document.getElementById('report-subtitle').textContent = `تاريخ اليوم: ${curDate} (${dayNameAr()})`;
                 const resetRepBtn = document.getElementById('btn-reset-report');
                 if (resetRepBtn) resetRepBtn.classList.toggle('hidden', !(currentUser && currentUser.isSuperAdmin));
 
-                const cleanReport = dedupeReportList(state.report);
+                const cleanReport = getTodayOnlyReport(state.report);
                 const sum = cleanReport.reduce((a, r) => {
                     a.cutFlat += Number(r.cutFlat) || 0;
                     a.cutU += Number(r.cutU) || 0;
@@ -2611,7 +2671,7 @@
                 if (mValEl) mValEl.textContent = monthlyTotal;
 
                 const repCountEl = document.getElementById('usr-report-count');
-                if (repCountEl) repCountEl.textContent = dedupeReportList(state.report).length;
+                if (repCountEl) repCountEl.textContent = getTodayOnlyReport(state.report).length;
 
                 renderSettingsDeleteLists();
 
@@ -2681,6 +2741,7 @@
             }
 
             function renderAll() {
+                state.report = getTodayOnlyReport(state.report);
                 updateKPIs();
                 window.renderProduction();
                 renderClients();
@@ -2689,7 +2750,18 @@
                 renderUsers();
             }
 
+            setInterval(() => {
+                enforceDailyReportRollover(false).catch(() => {});
+            }, 30000);
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    enforceDailyReportRollover(false).catch(() => {});
+                }
+            });
+
             document.addEventListener('DOMContentLoaded', () => {
+                enforceDailyReportRollover(true).catch(() => {});
                 try {
                     const raw = localStorage.getItem(SESSION_KEY);
                     if (raw) {
