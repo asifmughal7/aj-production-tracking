@@ -6,7 +6,6 @@
     <title>AJ Production Tracking System</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
         body { font-family: 'Cairo', sans-serif; }
@@ -24,7 +23,6 @@
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen">
     <div id="toast-box" class="fixed top-4 left-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
-    <input id="order-pdf-file-input" type="file" accept="application/pdf" class="hidden" onchange="window.handleOrderPdfSelected(event)" />
 
     <!-- Login Screen -->
     <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-slate-900">
@@ -132,9 +130,6 @@
                             <input id="quick-file-input" type="text" placeholder="رقم ملف من العملاء..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold w-36 outline-none" />
                             <button type="submit" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold">سحب للتصنيع</button>
                         </form>
-                        <button type="button" onclick="window.triggerOrderPdfImport()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
-                            <i class="fa-solid fa-file-pdf"></i><span>استيراد PDF</span>
-                        </button>
                         <button type="button" onclick="window.openOrderModal()" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold">+ طلب جديد</button>
                     </div>
                     <div id="prod-toggle-wrap" class="hidden flex bg-slate-100 p-1 rounded-xl border">
@@ -189,9 +184,6 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-base font-black text-slate-900">قاعدة بيانات العملاء</h2>
                     <div class="flex items-center gap-2">
-                        <button type="button" onclick="window.triggerOrderPdfImport()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
-                            <i class="fa-solid fa-file-pdf"></i><span>استيراد PDF</span>
-                        </button>
                         <button type="button" onclick="window.openOrderModal()" class="px-3.5 py-2 rounded-xl bg-blue-700 text-white text-xs font-extrabold">+ إضافة عميل</button>
                         <div class="flex bg-slate-100 p-1 rounded-xl border">
                             <button type="button" data-layout="clients:cards" onclick="window.setLayout('clients','cards')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-700 text-white">بطاقات</button>
@@ -378,12 +370,7 @@
     <div id="order-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto">
         <form id="order-form" onsubmit="window.handleOrderSubmit(event)" class="w-full max-w-2xl bg-white rounded-3xl p-5 shadow-2xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between border-b pb-3">
-                <div class="flex items-center gap-2">
-                    <h3 id="order-modal-title" class="text-base font-black text-slate-900">إضافة طلب عميل جديد</h3>
-                    <button type="button" onclick="window.triggerOrderPdfImport()" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-extrabold flex items-center gap-1">
-                        <i class="fa-solid fa-file-pdf"></i><span>قراءة من PDF</span>
-                    </button>
-                </div>
+                <h3 id="order-modal-title" class="text-base font-black text-slate-900">إضافة طلب عميل جديد</h3>
                 <button type="button" onclick="window.closeOrderModal()" class="text-slate-400 hover:text-slate-700 font-black text-lg">✕</button>
             </div>
             <input id="edit-cli-id" type="hidden" />
@@ -473,285 +460,6 @@
 
     <script>
         (() => {
-            if (window.pdfjsLib) {
-                pdfjsLib.GlobalWorkerOptions.workerSrc =
-                    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-            }
-
-            function normalizePdfDigitsAndSpace(s) {
-                return String(s || '')
-                    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-                    .replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)])
-                    .replace(/\s+/g, ' ')
-                    .trim();
-            }
-
-            // Reconstructs RTL Arabic text accurately from PDF.js text items
-            function buildRtlLineText(items) {
-                const sorted = [...items].sort((a, b) => b.x - a.x);
-                const tokens = [];
-                for (let i = 0; i < sorted.length; i++) {
-                    const cur = sorted[i];
-                    let str = cur.str;
-                    if (!str) continue;
-                    // Fix reversed Arabic letters if PDF.js extracted visual glyphs LTR
-                    if (/[\u0600-\u06FF]/.test(str) && str.length > 1) {
-                        const isVisualReversed = /^(ليمعلا|بلطلا|مقر|ةماخلا|عون|نوللا|ةيمكلا|خيرات)/.test(str);
-                        if (isVisualReversed) {
-                            str = str.split('').reverse().join('');
-                        }
-                    }
-                    tokens.push(str);
-                }
-                return tokens.join(' ').replace(/\s+/g, ' ').trim();
-            }
-
-            function parseOrderPdfPages(pagesItems) {
-                let fileNo = '';
-                let clientName = '';
-                const flatMap = new Map();
-                const uMap = new Map();
-
-                pagesItems.forEach((rawItems, pageIdx) => {
-                    const linesMap = new Map();
-                    (rawItems || []).forEach(it => {
-                        const str = normalizePdfDigitsAndSpace(it.str);
-                        if (!str) return;
-                        const y = Math.round((it.transform?.[5] || 0) / 5) * 5;
-                        const x = Number(it.transform?.[4]) || 0;
-                        const w = Number(it.width) || 0;
-                        if (!linesMap.has(y)) linesMap.set(y, []);
-                        linesMap.get(y).push({ x, w, str });
-                    });
-
-                    const rows = Array.from(linesMap.entries())
-                        .sort((a, b) => b[0] - a[0])
-                        .map(([y, arr]) => {
-                            const sorted = arr.sort((a, b) => b.x - a.x);
-                            return {
-                                y,
-                                items: sorted,
-                                text: buildRtlLineText(sorted)
-                            };
-                        });
-
-                    if (pageIdx === 0) {
-                        for (let i = 0; i < rows.length; i++) {
-                            const r = rows[i];
-
-                            // 1. رقم الطلب (File No) - directly below "رقم الطلب"
-                            if (!fileNo && /رقم\s*الطلب|الطلب/.test(r.text)) {
-                                const sameLineNum = r.text.match(/رقم\s*الطلب\s*[:\-]?\s*(\d{4,12})/);
-                                if (sameLineNum) {
-                                    fileNo = sameLineNum[1];
-                                } else {
-                                    const reqLabel = r.items.find(it => /رقم|الطلب/.test(it.str));
-                                    for (let k = i + 1; k <= Math.min(i + 2, rows.length - 1); k++) {
-                                        const candidateNums = rows[k].items.filter(it => /^\d{4,12}$/.test(it.str));
-                                        if (candidateNums.length) {
-                                            if (reqLabel) {
-                                                candidateNums.sort((a, b) => Math.abs(a.x - reqLabel.x) - Math.abs(b.x - reqLabel.x));
-                                            }
-                                            fileNo = candidateNums[0].str;
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
-
-                            // 2. العميل (Client Name) - directly below "العميل"
-                            if (!clientName && /العميل/.test(r.text)) {
-                                const cliLabel = r.items.find(it => /العميل/.test(it.str));
-                                const inlineClean = r.text
-                                    .replace(/.*العميل\s*[:\-]?\s*/, '')
-                                    .replace(/رقم\s*الطلب.*$/, '')
-                                    .replace(/تاريخ.*$/, '')
-                                    .trim();
-                                if (inlineClean && !/رقم|تاريخ|أمر|شغل/.test(inlineClean)) {
-                                    clientName = inlineClean;
-                                } else {
-                                    for (let k = i + 1; k <= Math.min(i + 2, rows.length - 1); k++) {
-                                        const nameTokens = rows[k].items
-                                            .filter(it => {
-                                                if (/^\d{4,12}$/.test(it.str)) return false;
-                                                if (/^\d{4}[-\/]\d{2}[-\/]\d{2}$/.test(it.str)) return false;
-                                                if (/رقم\s*الطلب|تاريخ|العميل/.test(it.str)) return false;
-                                                if (cliLabel && Math.abs(it.x - cliLabel.x) > 260) return false;
-                                                return /[\u0600-\u06FFa-zA-Z]/.test(it.str);
-                                            });
-                                        if (nameTokens.length) {
-                                            clientName = buildRtlLineText(nameTokens);
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        if (!fileNo) {
-                            const fullTxt = rows.map(r => r.text).join(' ');
-                            const mFallback = fullTxt.match(/\b(50\d{5,8})\b/);
-                            if (mFallback) fileNo = mFallback[1];
-                        }
-                    }
-
-                    // Locate column X positions for: نوع الخامة (Type), رقم اللون (Color Code), الكمية (Qty)
-                    let headerIdx = -1;
-                    let typeColX = null;
-                    let colorColX = null;
-                    let qtyColX = null;
-
-                    for (let i = 0; i < rows.length; i++) {
-                        const r = rows[i];
-                        if ((/نوع/.test(r.text) && /الخامة/.test(r.text)) || (/اللون/.test(r.text) && /الكمية/.test(r.text))) {
-                            headerIdx = i;
-                            const headerBand = [r, rows[i + 1]].filter(Boolean);
-                            headerBand.forEach(hr => {
-                                hr.items.forEach(it => {
-                                    if (/الخامة|نوع/.test(it.str) && typeColX === null) typeColX = it.x;
-                                    if (/اللون/.test(it.str) && colorColX === null) colorColX = it.x;
-                                    if (/الكمية/.test(it.str) && qtyColX === null) qtyColX = it.x;
-                                });
-                            });
-                            break;
-                        }
-                    }
-
-                    const dataRows = headerIdx >= 0 ? rows.slice(headerIdx + 1) : rows;
-                    for (const r of dataRows) {
-                        if (/الإجمالي|نسخة\s*الطباعة|توقيع|ملاحظات\s*عامة/.test(r.text)) break;
-
-                        // 3. نوع الخامة: F (Flat) vs UC40 / U... (Molding U)
-                        let rawType = '';
-                        if (typeColX !== null) {
-                            const typeCand = r.items
-                                .filter(it => Math.abs(it.x - typeColX) < 55 && /^(F|UC\d*|U\d*|UCAD|U)$/i.test(it.str))
-                                .sort((a, b) => Math.abs(a.x - typeColX) - Math.abs(b.x - typeColX))[0];
-                            if (typeCand) rawType = typeCand.str.toUpperCase();
-                        }
-                        if (!rawType) {
-                            const mType = r.text.match(/\b(UC\d+|U\d+|UCAD|F|U)\b/i);
-                            if (mType) rawType = mType[1].toUpperCase();
-                        }
-                        if (!rawType) continue;
-
-                        const isU = rawType.startsWith('U');
-
-                        // 4. رقم اللون: Extract ONLY the numeric color code (e.g., 185, 141) and ignore Arabic text
-                        let colorCode = '';
-                        if (colorColX !== null) {
-                            const colorItems = r.items
-                                .filter(it => Math.abs(it.x - colorColX) < 70)
-                                .sort((a, b) => Math.abs(a.x - colorColX) - Math.abs(b.x - colorColX));
-                            for (const ci of colorItems) {
-                                const mNum = ci.str.match(/\b(\d{2,4})\b/);
-                                if (mNum) {
-                                    colorCode = mNum[1];
-                                    break;
-                                }
-                            }
-                        }
-                        if (!colorCode) {
-                            const mFallbackColor = r.text.match(/\b(1\d{2}|2\d{2}|3\d{2}|4\d{2}|5\d{2}|6\d{2}|7\d{2}|8\d{2}|9\d{2})\b/);
-                            colorCode = mFallbackColor ? mFallbackColor[1] : 'عام';
-                        }
-
-                        // 5. الكمية: Count quantity for this row (defaults to 1 per row if not explicitly different)
-                        let rowQty = 1;
-                        if (qtyColX !== null) {
-                            const qtyCand = r.items
-                                .filter(it => Math.abs(it.x - qtyColX) < 48 && /^\d+(?:\.\d+)?$/.test(it.str))
-                                .sort((a, b) => Math.abs(a.x - qtyColX) - Math.abs(b.x - qtyColX))[0];
-                            if (qtyCand) {
-                                const parsedQ = Number(qtyCand.str);
-                                if (parsedQ > 0) rowQty = parsedQ;
-                            }
-                        } else {
-                            const leftMostNum = [...r.items]
-                                .sort((a, b) => a.x - b.x)
-                                .find(it => /^\d+(?:\.\d+)?$/.test(it.str));
-                            if (leftMostNum) {
-                                const parsedQ = Number(leftMostNum.str);
-                                if (parsedQ > 0 && parsedQ < 500) rowQty = parsedQ;
-                            }
-                        }
-
-                        const targetMap = isU ? uMap : flatMap;
-                        targetMap.set(colorCode, Number(((targetMap.get(colorCode) || 0) + rowQty).toFixed(2)));
-                    }
-                });
-
-                const flatColors = Array.from(flatMap.entries()).map(([color, qty]) => ({ color, qty }));
-                const uColors = Array.from(uMap.entries()).map(([color, qty]) => ({ color, qty }));
-
-                return {
-                    fileNo: String(fileNo || '').trim(),
-                    clientName: String(clientName || '').trim(),
-                    flatColors,
-                    uColors
-                };
-            }
-
-            async function extractOrderFromPdfFile(file) {
-                const buf = await file.arrayBuffer();
-                const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-                const pagesItems = [];
-                for (let p = 1; p <= pdf.numPages; p++) {
-                    const page = await pdf.getPage(p);
-                    const tc = await page.getTextContent();
-                    pagesItems.push(tc.items || []);
-                }
-                return parseOrderPdfPages(pagesItems);
-            }
-
-            window.triggerOrderPdfImport = function () {
-                const inp = document.getElementById('order-pdf-file-input');
-                if (inp) {
-                    inp.value = '';
-                    inp.click();
-                }
-            };
-
-            window.handleOrderPdfSelected = async function (e) {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                if (!window.pdfjsLib) {
-                    toast('مكتبة قراءة PDF غير متوفرة', 'err');
-                    return;
-                }
-                try {
-                    toast('جاري قراءة ملف PDF...', 'warn');
-                    const parsed = await extractOrderFromPdfFile(file);
-
-                    // Open Order Modal for manual review & confirmation (NO auto-save)
-                    document.getElementById('order-form').reset();
-                    document.getElementById('edit-cli-id').value = '';
-                    document.getElementById('edit-old-file-no').value = '';
-                    document.getElementById('order-modal-title').textContent = 'مراجعة بيانات PDF قبل الحفظ';
-                    document.getElementById('ord-submit-btn').textContent = 'تأكيد وحفظ';
-
-                    document.getElementById('ord-file').value = parsed.fileNo || '';
-                    document.getElementById('ord-client').value = parsed.clientName || '';
-
-                    modalFlatColors = parsed.flatColors.length
-                        ? parsed.flatColors.slice(0, MAX_COLORS_PER_TYPE)
-                        : [{ color: '', qty: 0 }];
-                    modalUColors = parsed.uColors.length
-                        ? parsed.uColors.slice(0, MAX_COLORS_PER_TYPE)
-                        : [{ color: '', qty: 0 }];
-
-                    renderColorRowsUI('flat');
-                    renderColorRowsUI('u');
-                    document.getElementById('order-modal').classList.remove('hidden');
-
-                    const totF = parsed.flatColors.reduce((s, r) => s + r.qty, 0);
-                    const totU = parsed.uColors.reduce((s, r) => s + r.qty, 0);
-                    toast(`تمت قراءة الملف #${parsed.fileNo || '-'} (فلات: ${totF} | U: ${totU}) — يرجى المراجعة والضغط على حفظ`);
-                } catch (err) {
-                    toast('تعذر قراءة ملف PDF، تأكد من أن الملف نصي وليس صورة ممسوحة', 'err');
-                }
-            };
-
             const MAX_COLORS_PER_TYPE = 5;
             const STAGE_KEYS = ['remF', 'remG', 'remH', 'remI', 'remJ', 'remK', 'remL', 'remM', 'remN'];
             const COLOR_STAGES = new Set(['remH', 'remJ', 'remK', 'remL']);
@@ -1152,7 +860,7 @@
                     <div class="grid grid-cols-12 gap-2 items-center bg-white p-2 rounded-xl border border-slate-200">
                         <div class="col-span-6 sm:col-span-7">
                             <label class="block text-xs font-extrabold text-slate-600 mb-0.5">لون ${type === 'flat' ? 'الفلات' : 'مولدينج U'} #${idx + 1}</label>
-                            <input type="text" value="${r.color || ''}" placeholder="مثال: 185 أو 141" oninput="window.onColorRowChange('${type}', ${idx}, 'color', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm sm:text-base font-black">
+                            <input type="text" value="${r.color || ''}" placeholder="مثال: 205 أو أبيض" oninput="window.onColorRowChange('${type}', ${idx}, 'color', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm sm:text-base font-black">
                         </div>
                         <div class="col-span-4 sm:col-span-3">
                             <label class="block text-xs font-extrabold text-slate-600 mb-0.5">العدد</label>
@@ -1401,7 +1109,10 @@
             };
 
             window.__ajIsLegacyRemovedUser = isLegacyRemovedUser;
-            window.__ajGetDefaultSeed = () => defaultData();
+
+            window.__ajGetDefaultSeed = function () {
+                return defaultData();
+            };
 
             window.__ajApplyCloudSnapshot = function (colName, docs) {
                 if (!Array.isArray(docs)) return;
@@ -1474,7 +1185,7 @@
                 el.className = `${bg} text-white px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 pointer-events-auto`;
                 el.innerHTML = `<i class="fa-solid ${type === 'err' ? 'fa-circle-xmark' : 'fa-circle-check'}"></i><span>${msg}</span>`;
                 box.appendChild(el);
-                setTimeout(() => { try { el.remove(); } catch (e) {} }, 2800);
+                setTimeout(() => { try { el.remove(); } catch (e) {} }, 2500);
             }
 
             function askConfirm(msg) {
@@ -1750,82 +1461,6 @@
                 ]);
             };
 
-            function applySingleStageStep(o, rep, field, rawQty, colorKey = '') {
-                const sc = ensureOrderColorMaps(o);
-                const isColorStage = COLOR_STAGES.has(field) && Boolean(colorKey);
-                const rem = isColorStage ? (Number(sc[field][colorKey]) || 0) : (Number(o[field]) || 0);
-                const qty = Math.max(0, Math.min(rem, isNaN(rawQty) ? 0 : Number(rawQty)));
-
-                if (qty <= 0) return 0;
-
-                if (isColorStage) {
-                    const nextColorRem = Math.max(0, Number((rem - qty).toFixed(2)));
-                    sc[field][colorKey] = nextColorRem;
-                    const sumField = Object.values(sc[field]).reduce((s, v) => s + (Math.max(0, Number(v) || 0)), 0);
-                    o[field] = Math.max(0, Number(sumField.toFixed(2)));
-                } else {
-                    o[field] = Math.max(0, Number((rem - qty).toFixed(2)));
-                }
-
-                if (field === 'remF') {
-                    o.remH = Number(((o.remH || 0) + qty).toFixed(2));
-                    const parts = distributeQtyAcrossFlatColors(o, qty);
-                    parts.forEach(p => {
-                        sc.remH[p.color] = Number(((sc.remH[p.color] || 0) + p.qty).toFixed(2));
-                    });
-                } else if (field === 'remG') {
-                    o.remI = Number(((o.remI || 0) + qty).toFixed(2));
-                    const uParts = distributeQtyAcrossUColors(o, qty);
-                    uParts.forEach(p => {
-                        sc.uInJ[p.color] = Number(((sc.uInJ[p.color] || 0) + p.qty).toFixed(2));
-                    });
-                    o.uInJ = Number(((o.uInJ || 0) + qty).toFixed(2));
-                } else if (field === 'remH') {
-                    o.remI = Number(((o.remI || 0) + qty).toFixed(2));
-                } else if (field === 'remI') {
-                    o.remJ = Number(((o.remJ || 0) + qty).toFixed(2));
-                    const parts = distributeQtyAcrossAllColors(o, qty);
-                    parts.forEach(p => {
-                        sc.remJ[p.color] = Number(((sc.remJ[p.color] || 0) + p.qty).toFixed(2));
-                    });
-                } else if (field === 'remJ') {
-                    if (isColorStage) {
-                        const uAvailColor = Number(sc.uInJ[colorKey]) || 0;
-                        const uMove = Math.min(uAvailColor, qty);
-                        if (uMove > 0) {
-                            sc.uInJ[colorKey] = Math.max(0, Number((uAvailColor - uMove).toFixed(2)));
-                            o.uInJ = Math.max(0, Number(((o.uInJ || 0) - uMove).toFixed(2)));
-                            o.remM = Number(((o.remM || 0) + uMove).toFixed(2));
-                        }
-                        const flatMove = Math.max(0, Number((qty - uMove).toFixed(2)));
-                        if (flatMove > 0) {
-                            o.remN = Number(((o.remN || 0) + flatMove).toFixed(2));
-                        }
-                    } else {
-                        const uMove = Math.min(Number(o.uInJ) || 0, qty);
-                        o.uInJ = Math.max(0, Number(((o.uInJ || 0) - uMove).toFixed(2)));
-                        const flatMove = Math.max(0, Number((qty - uMove).toFixed(2)));
-                        if (uMove > 0) o.remM = Number(((o.remM || 0) + uMove).toFixed(2));
-                        if (flatMove > 0) o.remN = Number(((o.remN || 0) + flatMove).toFixed(2));
-                    }
-                } else if (field === 'remM') {
-                    o.remN = Number(((o.remN || 0) + qty).toFixed(2));
-                    o.uDoneCheck = Number(((o.uDoneCheck || 0) + qty).toFixed(2));
-                }
-
-                if (field === 'remF') rep.cutFlat = Number(((rep.cutFlat || 0) + qty).toFixed(2));
-                if (field === 'remG') rep.cutU = Number(((rep.cutU || 0) + qty).toFixed(2));
-                if (field === 'remH') rep.doneSharit = Number(((rep.doneSharit || 0) + qty).toFixed(2));
-                if (field === 'remI') rep.doneSanfara = Number(((rep.doneSanfara || 0) + qty).toFixed(2));
-                if (field === 'remJ') rep.doneTalbees = Number(((rep.doneTalbees || 0) + qty).toFixed(2));
-                if (field === 'remK') rep.doneHaluq = Number(((rep.doneHaluq || 0) + qty).toFixed(2));
-                if (field === 'remL') rep.doneBarwaz = Number(((rep.doneBarwaz || 0) + qty).toFixed(2));
-                if (field === 'remM') rep.doneU = Number(((rep.doneU || 0) + qty).toFixed(2));
-                if (field === 'remN') rep.doneCheck = Number(((rep.doneCheck || 0) + qty).toFixed(2));
-
-                return qty;
-            }
-
             window.completeAllOrderStages = async function (orderId) {
                 await enforceDailyReportRollover(true);
                 const o = state.production.find(x => x.id === orderId);
@@ -1839,7 +1474,7 @@
                     toast('هذا الطلب جاهز ومحتسب بالكامل بالفعل', 'warn');
                     return;
                 }
-                if (!(await askConfirm(`تجهيز كامل الطلب #${o.fileNo} (${o.clientName}) خطوة بخطوة في مسار الإنتاج (100%)؟`))) return;
+                if (!(await askConfirm(`تجهيز كامل الطلب #${o.fileNo} (${o.clientName}) بنسبة 100% وإضافة المتبقي (${remainingUnaccountedDoors} باب) للجاهز؟`))) return;
 
                 const dStr = todayStr();
                 const cleanFile = String(o.fileNo).trim();
@@ -1861,39 +1496,32 @@
                 rep.flatColors = o.flatColors || [];
                 rep.uColors = o.uColors || [];
 
-                let safetyGuard = 0;
-                while (safetyGuard++ < 25) {
-                    let progressed = false;
-                    if ((Number(o.remF) || 0) > 0 && applySingleStageStep(o, rep, 'remF', Number(o.remF) || 0) > 0) progressed = true;
-                    if ((Number(o.remG) || 0) > 0 && applySingleStageStep(o, rep, 'remG', Number(o.remG) || 0) > 0) progressed = true;
+                const addF = Number(o.remF) || 0;
+                const addG = Number(o.remG) || 0;
+                const addH = Number(o.remH) || 0;
+                const addI = Number(o.remI) || 0;
+                const addJ = Number(o.remJ) || 0;
+                const addK = Number(o.remK) || 0;
+                const addL = Number(o.remL) || 0;
+                const addM = Number(o.remM) || 0;
+                const addN = Number(o.remN) || 0;
 
-                    const sc = ensureOrderColorMaps(o);
-                    for (const [cKey, cVal] of Object.entries(sc.remH || {}).filter(([, v]) => (Number(v) || 0) > 0)) {
-                        if (applySingleStageStep(o, rep, 'remH', Number(cVal) || 0, cKey) > 0) progressed = true;
-                    }
-                    if ((Number(o.remH) || 0) > 0 && applySingleStageStep(o, rep, 'remH', Number(o.remH) || 0) > 0) progressed = true;
-                    if ((Number(o.remI) || 0) > 0 && applySingleStageStep(o, rep, 'remI', Number(o.remI) || 0) > 0) progressed = true;
+                rep.cutFlat = Number(((rep.cutFlat || 0) + addF).toFixed(2));
+                rep.cutU = Number(((rep.cutU || 0) + addG).toFixed(2));
+                rep.doneSharit = Number(((rep.doneSharit || 0) + addH + addF).toFixed(2));
+                rep.doneSanfara = Number(((rep.doneSanfara || 0) + addI + addG + addH).toFixed(2));
+                rep.doneTalbees = Number(((rep.doneTalbees || 0) + addJ + addI).toFixed(2));
+                rep.doneHaluq = Number(((rep.doneHaluq || 0) + addK).toFixed(2));
+                rep.doneBarwaz = Number(((rep.doneBarwaz || 0) + addL).toFixed(2));
+                rep.doneU = Number(((rep.doneU || 0) + addM + (Number(o.uInJ) || 0) + addG).toFixed(2));
+                rep.doneCheck = Number(((rep.doneCheck || 0) + addN + addM + addJ).toFixed(2));
 
-                    for (const [cKey, cVal] of Object.entries(sc.remJ || {}).filter(([, v]) => (Number(v) || 0) > 0)) {
-                        if (applySingleStageStep(o, rep, 'remJ', Number(cVal) || 0, cKey) > 0) progressed = true;
-                    }
-                    if ((Number(o.remJ) || 0) > 0 && applySingleStageStep(o, rep, 'remJ', Number(o.remJ) || 0) > 0) progressed = true;
-
-                    for (const [cKey, cVal] of Object.entries(sc.remK || {}).filter(([, v]) => (Number(v) || 0) > 0)) {
-                        if (applySingleStageStep(o, rep, 'remK', Number(cVal) || 0, cKey) > 0) progressed = true;
-                    }
-                    if ((Number(o.remK) || 0) > 0 && applySingleStageStep(o, rep, 'remK', Number(o.remK) || 0) > 0) progressed = true;
-
-                    for (const [cKey, cVal] of Object.entries(sc.remL || {}).filter(([, v]) => (Number(v) || 0) > 0)) {
-                        if (applySingleStageStep(o, rep, 'remL', Number(cVal) || 0, cKey) > 0) progressed = true;
-                    }
-                    if ((Number(o.remL) || 0) > 0 && applySingleStageStep(o, rep, 'remL', Number(o.remL) || 0) > 0) progressed = true;
-
-                    if ((Number(o.remM) || 0) > 0 && applySingleStageStep(o, rep, 'remM', Number(o.remM) || 0) > 0) progressed = true;
-                    if ((Number(o.remN) || 0) > 0 && applySingleStageStep(o, rep, 'remN', Number(o.remN) || 0) > 0) progressed = true;
-
-                    if (!progressed) break;
-                }
+                STAGE_KEYS.forEach(k => { o[k] = 0; });
+                o.uInJ = 0;
+                o.uDoneCheck = Number(o.uDoors) || 0;
+                o.stageColors = {
+                    remH: {}, remJ: {}, remK: {}, remL: {}, uInJ: {}
+                };
 
                 const extraIds = matchingReps.map(r => r.id).filter(id => id && id !== canonicalId);
                 state.report = getTodayOnlyReport([
@@ -1905,7 +1533,7 @@
                 pendingStepValues = {};
                 await addDoorsToReadyCounter(o, remainingUnaccountedDoors);
                 renderAll();
-                toast(`تم تجهيز ملف #${o.fileNo} خطوة بخطوة بنسبة 100%`);
+                toast(`تم تجهيز ملف #${o.fileNo} (100%) وإضافة ${remainingUnaccountedDoors} باب`);
                 await Promise.all([
                     syncDoc('production', o),
                     syncDoc('report', rep),
@@ -2046,16 +1674,73 @@
                 await enforceDailyReportRollover(true);
                 const o = state.production.find(x => x.id === orderId);
                 if (!o) return;
-                ensureOrderColorMaps(o);
+                const sc = ensureOrderColorMaps(o);
                 const isColorStage = COLOR_STAGES.has(field) && Boolean(colorKey);
                 const key = isColorStage ? `${orderId}:${field}:${colorKey}` : `${orderId}:${field}`;
                 const inp = document.getElementById(getStepDomId(orderId, field, isColorStage ? colorKey : ''));
                 const rawQty = inp ? Number(inp.value) : Number(pendingStepValues[key] || 0);
-                const rem = isColorStage ? (Number(o.stageColors[field][colorKey]) || 0) : (Number(o[field]) || 0);
 
-                if (isNaN(rawQty) || rawQty <= 0 || rawQty > rem) {
-                    toast('أدخل كمية منجزة أكبر من صفر ولا تتجاوز المتبقي', 'warn');
+                const rem = isColorStage ? (Number(sc[field][colorKey]) || 0) : (Number(o[field]) || 0);
+                const qty = Math.max(0, Math.min(rem, isNaN(rawQty) ? 0 : rawQty));
+
+                if (qty <= 0) {
+                    toast('أدخل كمية منجزة أكبر من صفر', 'warn');
                     return;
+                }
+
+                if (isColorStage) {
+                    const nextColorRem = Math.max(0, Number((rem - qty).toFixed(2)));
+                    sc[field][colorKey] = nextColorRem;
+                    const sumField = Object.values(sc[field]).reduce((s, v) => s + (Math.max(0, Number(v) || 0)), 0);
+                    o[field] = Math.max(0, Number(sumField.toFixed(2)));
+                } else {
+                    o[field] = Math.max(0, Number((rem - qty).toFixed(2)));
+                }
+
+                if (field === 'remF') {
+                    o.remH = Number(((o.remH || 0) + qty).toFixed(2));
+                    const parts = distributeQtyAcrossFlatColors(o, qty);
+                    parts.forEach(p => {
+                        sc.remH[p.color] = Number(((sc.remH[p.color] || 0) + p.qty).toFixed(2));
+                    });
+                } else if (field === 'remG') {
+                    o.remI = Number(((o.remI || 0) + qty).toFixed(2));
+                    const uParts = distributeQtyAcrossUColors(o, qty);
+                    uParts.forEach(p => {
+                        sc.uInJ[p.color] = Number(((sc.uInJ[p.color] || 0) + p.qty).toFixed(2));
+                    });
+                    o.uInJ = Number(((o.uInJ || 0) + qty).toFixed(2));
+                } else if (field === 'remH') {
+                    o.remI = Number(((o.remI || 0) + qty).toFixed(2));
+                } else if (field === 'remI') {
+                    o.remJ = Number(((o.remJ || 0) + qty).toFixed(2));
+                    const parts = distributeQtyAcrossAllColors(o, qty);
+                    parts.forEach(p => {
+                        sc.remJ[p.color] = Number(((sc.remJ[p.color] || 0) + p.qty).toFixed(2));
+                    });
+                } else if (field === 'remJ') {
+                    if (isColorStage) {
+                        const uAvailColor = Number(sc.uInJ[colorKey]) || 0;
+                        const uMove = Math.min(uAvailColor, qty);
+                        if (uMove > 0) {
+                            sc.uInJ[colorKey] = Math.max(0, Number((uAvailColor - uMove).toFixed(2)));
+                            o.uInJ = Math.max(0, Number(((o.uInJ || 0) - uMove).toFixed(2)));
+                            o.remM = Number(((o.remM || 0) + uMove).toFixed(2));
+                        }
+                        const flatMove = Math.max(0, Number((qty - uMove).toFixed(2)));
+                        if (flatMove > 0) {
+                            o.remN = Number(((o.remN || 0) + flatMove).toFixed(2));
+                        }
+                    } else {
+                        const uMove = Math.min(Number(o.uInJ) || 0, qty);
+                        o.uInJ = Math.max(0, Number(((o.uInJ || 0) - uMove).toFixed(2)));
+                        const flatMove = Math.max(0, Number((qty - uMove).toFixed(2)));
+                        if (uMove > 0) o.remM = Number(((o.remM || 0) + uMove).toFixed(2));
+                        if (flatMove > 0) o.remN = Number(((o.remN || 0) + flatMove).toFixed(2));
+                    }
+                } else if (field === 'remM') {
+                    o.remN = Number(((o.remN || 0) + qty).toFixed(2));
+                    o.uDoneCheck = Number(((o.uDoneCheck || 0) + qty).toFixed(2));
                 }
 
                 const dStr = todayStr();
@@ -2078,8 +1763,15 @@
                 rep.flatColors = o.flatColors || [];
                 rep.uColors = o.uColors || [];
 
-                const qty = applySingleStageStep(o, rep, field, rawQty, isColorStage ? colorKey : '');
-                if (qty <= 0) return;
+                if (field === 'remF') rep.cutFlat = Number(((rep.cutFlat || 0) + qty).toFixed(2));
+                if (field === 'remG') rep.cutU = Number(((rep.cutU || 0) + qty).toFixed(2));
+                if (field === 'remH') rep.doneSharit = Number(((rep.doneSharit || 0) + qty).toFixed(2));
+                if (field === 'remI') rep.doneSanfara = Number(((rep.doneSanfara || 0) + qty).toFixed(2));
+                if (field === 'remJ') rep.doneTalbees = Number(((rep.doneTalbees || 0) + qty).toFixed(2));
+                if (field === 'remK') rep.doneHaluq = Number(((rep.doneHaluq || 0) + qty).toFixed(2));
+                if (field === 'remL') rep.doneBarwaz = Number(((rep.doneBarwaz || 0) + qty).toFixed(2));
+                if (field === 'remM') rep.doneU = Number(((rep.doneU || 0) + qty).toFixed(2));
+                if (field === 'remN') rep.doneCheck = Number(((rep.doneCheck || 0) + qty).toFixed(2));
 
                 const extraIds = matchingReps.map(r => r.id).filter(id => id && id !== canonicalId);
                 state.report = getTodayOnlyReport([
