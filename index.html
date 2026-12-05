@@ -479,59 +479,143 @@
                 items.forEach(it => {
                     const str = String(it.str || '').trim();
                     if (!str) return;
-                    const y = Math.round((it.transform?.[5] || 0) / 4) * 4;
+                    const y = Math.round((it.transform?.[5] || 0) / 5) * 5;
                     const x = it.transform?.[4] || 0;
                     if (!linesMap.has(y)) linesMap.set(y, []);
                     linesMap.get(y).push({ x, str });
                 });
 
-                const sortedLines = Array.from(linesMap.entries())
+                const rows = Array.from(linesMap.entries())
                     .sort((a, b) => b[0] - a[0])
-                    .map(([, arr]) => arr.sort((a, b) => b.x - a.x).map(o => o.str).join(' '));
+                    .map(([y, arr]) => {
+                        const sorted = arr.sort((a, b) => b.x - a.x);
+                        return {
+                            y,
+                            items: sorted,
+                            text: sorted.map(o => o.str).join(' ')
+                        };
+                    });
 
-                const fullText = sortedLines.join('\n');
-
-                const orderMatch = fullText.match(/رقم الطلب\s*[:\-]?\s*(\d{5,12})/) || fullText.match(/\b(50\d{6})\b/);
-                const fileNo = orderMatch ? orderMatch[1] : '';
-
+                let fileNo = '';
                 let clientName = '';
-                for (let i = 0; i < sortedLines.length; i++) {
-                    if (/العميل/.test(sortedLines[i])) {
-                        const inlineVal = sortedLines[i].replace(/العميل/, '').replace(/رقم الطلب.*$/, '').trim();
-                        if (inlineVal && !/رقم الطلب/.test(inlineVal)) {
-                            clientName = inlineVal;
-                            break;
-                        }
-                        for (let j = i + 1; j < Math.min(sortedLines.length, i + 4); j++) {
-                            const cand = sortedLines[j].trim();
-                            if (cand && !/رقم الطلب|أمر شغل|تاريخ/.test(cand) && !/^\d+$/.test(cand)) {
-                                clientName = cand;
-                                break;
+
+                for (let i = 0; i < rows.length; i++) {
+                    const r = rows[i];
+                    if (/رقم\s*الطلب/.test(r.text)) {
+                        const mSame = r.text.match(/رقم\s*الطلب\s*[:\-]?\s*(\d{5,12})/);
+                        if (mSame) {
+                            fileNo = mSame[1];
+                        } else if (rows[i + 1]) {
+                            const reqLabel = r.items.find(it => /رقم\s*الطلب|الطلب/.test(it.str));
+                            if (reqLabel) {
+                                const closest = rows[i + 1].items
+                                    .filter(it => /^\d{5,12}$/.test(it.str.trim()))
+                                    .sort((a, b) => Math.abs(a.x - reqLabel.x) - Math.abs(b.x - reqLabel.x))[0];
+                                if (closest) fileNo = closest.str.trim();
+                            }
+                            if (!fileNo) {
+                                const mNext = rows[i + 1].text.match(/\b(\d{5,12})\b/);
+                                if (mNext) fileNo = mNext[1];
                             }
                         }
-                        if (clientName) break;
+                    }
+
+                    if (/العميل/.test(r.text)) {
+                        const inline = r.text.replace(/.*العميل\s*[:\-]?\s*/, '').replace(/رقم\s*الطلب.*$/, '').trim();
+                        if (inline && !/رقم|تاريخ|أمر/.test(inline)) {
+                            clientName = inline;
+                        } else if (rows[i + 1]) {
+                            const cliLabel = r.items.find(it => /العميل/.test(it.str));
+                            if (cliLabel) {
+                                const rightTokens = rows[i + 1].items
+                                    .filter(it => Math.abs(it.x - cliLabel.x) < 180 && !/^\d{5,12}$/.test(it.str) && !/^\d{4}-\d{2}-\d{2}$/.test(it.str))
+                                    .map(it => it.str.trim())
+                                    .filter(Boolean);
+                                if (rightTokens.length) clientName = rightTokens.join(' ');
+                            }
+                        }
+                    }
+                }
+
+                if (!fileNo) {
+                    const allTxt = rows.map(r => r.text).join('\n');
+                    const fallbackCode = allTxt.match(/\b(50\d{6})\b/);
+                    if (fallbackCode) fileNo = fallbackCode[1];
+                }
+
+                let headerIdx = -1;
+                let typeColX = null;
+                let colorColX = null;
+                let qtyColX = null;
+
+                for (let i = 0; i < rows.length; i++) {
+                    const r = rows[i];
+                    if (/نوع/.test(r.text) && (/الخامة/.test(r.text) || /اللون/.test(r.text) || /الكمية/.test(r.text))) {
+                        headerIdx = i;
+                        const headerRows = [r, rows[i + 1]].filter(Boolean);
+                        headerRows.forEach(hr => {
+                            hr.items.forEach(it => {
+                                if (/الخامة/.test(it.str) && typeColX === null) typeColX = it.x;
+                                if (/اللون/.test(it.str) && colorColX === null) colorColX = it.x;
+                                if (/الكمية/.test(it.str) && qtyColX === null) qtyColX = it.x;
+                            });
+                        });
+                        break;
                     }
                 }
 
                 const flatMap = new Map();
                 const uMap = new Map();
 
-                sortedLines.forEach(line => {
-                    const typeMatch = line.match(/\b(UC40|UC60|U40|U60|UCAD|UC14|UC16|U|F)\b/i);
-                    if (!typeMatch) return;
-                    const rawType = typeMatch[1].toUpperCase();
+                const dataRows = headerIdx >= 0 ? rows.slice(headerIdx + 1) : rows;
+                for (const r of dataRows) {
+                    if (/الإجمالي|نسخة\s*الطباعة|توقيع/.test(r.text)) break;
+
+                    let rawType = '';
+                    if (typeColX !== null) {
+                        const typeCand = r.items
+                            .filter(it => Math.abs(it.x - typeColX) < 55)
+                            .sort((a, b) => Math.abs(a.x - typeColX) - Math.abs(b.x - typeColX))[0];
+                        if (typeCand && /^(F|UC40|UC60|U40|U60|UC14|UC16|UCAD|U)$/i.test(typeCand.str.trim())) {
+                            rawType = typeCand.str.trim().toUpperCase();
+                        }
+                    }
+                    if (!rawType) {
+                        const mType = r.text.match(/\b(UC40|UC60|U40|U60|UC14|UC16|UCAD|F)\b/i);
+                        if (mType) rawType = mType[1].toUpperCase();
+                    }
+                    if (!rawType) continue;
+
                     const isU = rawType.startsWith('U');
 
-                    const colorMatch = line.match(/(\d{2,4}\s+[\u0600-\u06FF]+)|(\b\d{2,4}\b)/);
-                    const color = colorMatch ? (colorMatch[1] || colorMatch[2]).trim() : 'عام';
+                    let color = '';
+                    if (colorColX !== null) {
+                        const colorTokens = r.items
+                            .filter(it => Math.abs(it.x - colorColX) < 60 && it.str !== '—' && it.str !== '-')
+                            .map(it => it.str.trim())
+                            .filter(Boolean);
+                        if (colorTokens.length) color = colorTokens.join(' ');
+                    }
+                    if (!color) {
+                        const mCol = r.text.match(/(\d{2,4}\s*[\u0600-\u06FF]+)|(\b\d{3}\b)/);
+                        color = mCol ? (mCol[1] || mCol[2]).trim() : 'عام';
+                    }
 
-                    const leadingQtyMatch = line.match(/^\s*(\d+(?:\.\d+)?)\b/);
-                    const qty = leadingQtyMatch ? Math.max(0, Number(leadingQtyMatch[1]) || 0) : 1;
-                    if (qty <= 0) return;
+                    let qty = 0;
+                    if (qtyColX !== null) {
+                        const qtyCand = r.items
+                            .filter(it => Math.abs(it.x - qtyColX) < 45 && /^\d+(?:\.\d+)?$/.test(it.str.trim()))
+                            .sort((a, b) => Math.abs(a.x - qtyColX) - Math.abs(b.x - qtyColX))[0];
+                        if (qtyCand) qty = Number(qtyCand.str.trim()) || 0;
+                    }
+                    if (qty <= 0) {
+                        const nums = r.items.map(it => it.str.trim()).filter(s => /^\d+(?:\.\d+)?$/.test(s));
+                        qty = nums.length ? (Number(nums[nums.length - 1]) || 1) : 1;
+                    }
 
                     const targetMap = isU ? uMap : flatMap;
                     targetMap.set(color, Number(((targetMap.get(color) || 0) + qty).toFixed(2)));
-                });
+                }
 
                 const flatColors = Array.from(flatMap.entries()).map(([color, qty]) => ({ color, qty }));
                 const uColors = Array.from(uMap.entries()).map(([color, qty]) => ({ color, qty }));
@@ -582,7 +666,7 @@
                     renderColorRowsUI('flat');
                     renderColorRowsUI('u');
                     document.getElementById('order-modal').classList.remove('hidden');
-                    toast('تم تعبئة البيانات من PDF — يمكنك التعديل اليدوي ثم الضغط على حفظ');
+                    toast('تم استخراج البيانات بدقة من PDF — راجعها واضغط حفظ');
                 } catch (err) {
                     toast('تعذر قراءة ملف PDF، يمكنك الإدخال يدوياً', 'err');
                 }
