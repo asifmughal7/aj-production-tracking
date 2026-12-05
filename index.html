@@ -6,6 +6,7 @@
     <title>AJ Production Tracking System</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
         body { font-family: 'Cairo', sans-serif; }
@@ -23,6 +24,7 @@
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen">
     <div id="toast-box" class="fixed top-4 left-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <input id="order-pdf-file-input" type="file" accept="application/pdf" class="hidden" onchange="window.handleOrderPdfSelected(event)" />
 
     <!-- Login Screen -->
     <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-slate-900">
@@ -130,6 +132,7 @@
                             <input id="quick-file-input" type="text" placeholder="رقم ملف من العملاء..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold w-36 outline-none" />
                             <button type="submit" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold">سحب للتصنيع</button>
                         </form>
+                        <button type="button" onclick="window.triggerOrderPdfImport('production')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">استيراد PDF</button>
                         <button type="button" onclick="window.openOrderModal()" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold">+ طلب جديد</button>
                     </div>
                     <div id="prod-toggle-wrap" class="hidden flex bg-slate-100 p-1 rounded-xl border">
@@ -184,6 +187,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-base font-black text-slate-900">قاعدة بيانات العملاء</h2>
                     <div class="flex items-center gap-2">
+                        <button type="button" onclick="window.triggerOrderPdfImport('clients')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">استيراد PDF</button>
                         <button type="button" onclick="window.openOrderModal()" class="px-3.5 py-2 rounded-xl bg-blue-700 text-white text-xs font-extrabold">+ إضافة عميل</button>
                         <div class="flex bg-slate-100 p-1 rounded-xl border">
                             <button type="button" data-layout="clients:cards" onclick="window.setLayout('clients','cards')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-700 text-white">بطاقات</button>
@@ -370,7 +374,10 @@
     <div id="order-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto">
         <form id="order-form" onsubmit="window.handleOrderSubmit(event)" class="w-full max-w-2xl bg-white rounded-3xl p-5 shadow-2xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between border-b pb-3">
-                <h3 id="order-modal-title" class="text-base font-black text-slate-900">إضافة طلب عميل جديد</h3>
+                <div class="flex items-center gap-2">
+                    <h3 id="order-modal-title" class="text-base font-black text-slate-900">إضافة طلب عميل جديد</h3>
+                    <button type="button" onclick="window.triggerOrderPdfImport('modal')" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-extrabold">ملء من PDF</button>
+                </div>
                 <button type="button" onclick="window.closeOrderModal()" class="text-slate-400 hover:text-slate-700 font-black text-lg">✕</button>
             </div>
             <input id="edit-cli-id" type="hidden" />
@@ -460,6 +467,127 @@
 
     <script>
         (() => {
+            if (window.pdfjsLib) {
+                pdfjsLib.GlobalWorkerOptions.workerSrc =
+                    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+            }
+
+            let pdfImportTarget = 'clients';
+
+            function parseOrderPdfItems(items) {
+                const linesMap = new Map();
+                items.forEach(it => {
+                    const str = String(it.str || '').trim();
+                    if (!str) return;
+                    const y = Math.round((it.transform?.[5] || 0) / 4) * 4;
+                    const x = it.transform?.[4] || 0;
+                    if (!linesMap.has(y)) linesMap.set(y, []);
+                    linesMap.get(y).push({ x, str });
+                });
+
+                const sortedLines = Array.from(linesMap.entries())
+                    .sort((a, b) => b[0] - a[0])
+                    .map(([, arr]) => arr.sort((a, b) => b.x - a.x).map(o => o.str).join(' '));
+
+                const fullText = sortedLines.join('\n');
+
+                const orderMatch = fullText.match(/رقم الطلب\s*[:\-]?\s*(\d{5,12})/) || fullText.match(/\b(50\d{6})\b/);
+                const fileNo = orderMatch ? orderMatch[1] : '';
+
+                let clientName = '';
+                for (let i = 0; i < sortedLines.length; i++) {
+                    if (/العميل/.test(sortedLines[i])) {
+                        const inlineVal = sortedLines[i].replace(/العميل/, '').replace(/رقم الطلب.*$/, '').trim();
+                        if (inlineVal && !/رقم الطلب/.test(inlineVal)) {
+                            clientName = inlineVal;
+                            break;
+                        }
+                        for (let j = i + 1; j < Math.min(sortedLines.length, i + 4); j++) {
+                            const cand = sortedLines[j].trim();
+                            if (cand && !/رقم الطلب|أمر شغل|تاريخ/.test(cand) && !/^\d+$/.test(cand)) {
+                                clientName = cand;
+                                break;
+                            }
+                        }
+                        if (clientName) break;
+                    }
+                }
+
+                const flatMap = new Map();
+                const uMap = new Map();
+
+                sortedLines.forEach(line => {
+                    const typeMatch = line.match(/\b(UC40|UC60|U40|U60|UCAD|UC14|UC16|U|F)\b/i);
+                    if (!typeMatch) return;
+                    const rawType = typeMatch[1].toUpperCase();
+                    const isU = rawType.startsWith('U');
+
+                    const colorMatch = line.match(/(\d{2,4}\s+[\u0600-\u06FF]+)|(\b\d{2,4}\b)/);
+                    const color = colorMatch ? (colorMatch[1] || colorMatch[2]).trim() : 'عام';
+
+                    const leadingQtyMatch = line.match(/^\s*(\d+(?:\.\d+)?)\b/);
+                    const qty = leadingQtyMatch ? Math.max(0, Number(leadingQtyMatch[1]) || 0) : 1;
+                    if (qty <= 0) return;
+
+                    const targetMap = isU ? uMap : flatMap;
+                    targetMap.set(color, Number(((targetMap.get(color) || 0) + qty).toFixed(2)));
+                });
+
+                const flatColors = Array.from(flatMap.entries()).map(([color, qty]) => ({ color, qty }));
+                const uColors = Array.from(uMap.entries()).map(([color, qty]) => ({ color, qty }));
+
+                return {
+                    fileNo,
+                    clientName,
+                    flatColors: flatColors.length ? flatColors : [{ color: '', qty: 0 }],
+                    uColors: uColors.length ? uColors : [{ color: '', qty: 0 }]
+                };
+            }
+
+            window.triggerOrderPdfImport = function (target = 'clients') {
+                pdfImportTarget = target;
+                const inp = document.getElementById('order-pdf-file-input');
+                if (inp) {
+                    inp.value = '';
+                    inp.click();
+                }
+            };
+
+            window.handleOrderPdfSelected = async function (e) {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                if (!window.pdfjsLib) {
+                    toast('مكتبة قراءة PDF غير متوفرة', 'err');
+                    return;
+                }
+                try {
+                    toast('جاري قراءة ملف PDF...', 'warn');
+                    const buf = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+                    const page1 = await pdf.getPage(1);
+                    const tc = await page1.getTextContent();
+                    const parsed = parseOrderPdfItems(tc.items || []);
+
+                    if (pdfImportTarget !== 'modal') {
+                        window.openOrderModal(null);
+                    }
+                    if (parsed.fileNo) {
+                        document.getElementById('ord-file').value = parsed.fileNo;
+                    }
+                    if (parsed.clientName) {
+                        document.getElementById('ord-client').value = parsed.clientName;
+                    }
+                    modalFlatColors = parsed.flatColors.slice(0, MAX_COLORS_PER_TYPE);
+                    modalUColors = parsed.uColors.slice(0, MAX_COLORS_PER_TYPE);
+                    renderColorRowsUI('flat');
+                    renderColorRowsUI('u');
+                    document.getElementById('order-modal').classList.remove('hidden');
+                    toast('تم تعبئة البيانات من PDF — يمكنك التعديل اليدوي ثم الضغط على حفظ');
+                } catch (err) {
+                    toast('تعذر قراءة ملف PDF، يمكنك الإدخال يدوياً', 'err');
+                }
+            };
+
             const MAX_COLORS_PER_TYPE = 5;
             const STAGE_KEYS = ['remF', 'remG', 'remH', 'remI', 'remJ', 'remK', 'remL', 'remM', 'remN'];
             const COLOR_STAGES = new Set(['remH', 'remJ', 'remK', 'remL']);
@@ -1109,10 +1237,7 @@
             };
 
             window.__ajIsLegacyRemovedUser = isLegacyRemovedUser;
-
-            window.__ajGetDefaultSeed = function () {
-                return defaultData();
-            };
+            window.__ajGetDefaultSeed = () => defaultData();
 
             window.__ajApplyCloudSnapshot = function (colName, docs) {
                 if (!Array.isArray(docs)) return;
@@ -1572,65 +1697,36 @@
                 rep.flatColors = o.flatColors || [];
                 rep.uColors = o.uColors || [];
 
-                // Run stages step-by-step in exact workflow order so every stage & color flow executes cleanly
                 let safetyGuard = 0;
                 while (safetyGuard++ < 25) {
                     let progressed = false;
+                    if ((Number(o.remF) || 0) > 0 && applySingleStageStep(o, rep, 'remF', Number(o.remF) || 0) > 0) progressed = true;
+                    if ((Number(o.remG) || 0) > 0 && applySingleStageStep(o, rep, 'remG', Number(o.remG) || 0) > 0) progressed = true;
 
-                    // 1. Cutting stages (feeds remH and remI / uInJ)
-                    if ((Number(o.remF) || 0) > 0) {
-                        if (applySingleStageStep(o, rep, 'remF', Number(o.remF) || 0) > 0) progressed = true;
-                    }
-                    if ((Number(o.remG) || 0) > 0) {
-                        if (applySingleStageStep(o, rep, 'remG', Number(o.remG) || 0) > 0) progressed = true;
-                    }
-
-                    // 2. Color-based stages: remH (شريط) -> remI (صنفرة) -> remJ (تلبيس -> remM / remN)
                     const sc = ensureOrderColorMaps(o);
-                    const hEntries = Object.entries(sc.remH || {}).filter(([, v]) => (Number(v) || 0) > 0);
-                    for (const [cKey, cVal] of hEntries) {
+                    for (const [cKey, cVal] of Object.entries(sc.remH || {}).filter(([, v]) => (Number(v) || 0) > 0)) {
                         if (applySingleStageStep(o, rep, 'remH', Number(cVal) || 0, cKey) > 0) progressed = true;
                     }
-                    if ((Number(o.remH) || 0) > 0) {
-                        if (applySingleStageStep(o, rep, 'remH', Number(o.remH) || 0) > 0) progressed = true;
-                    }
+                    if ((Number(o.remH) || 0) > 0 && applySingleStageStep(o, rep, 'remH', Number(o.remH) || 0) > 0) progressed = true;
+                    if ((Number(o.remI) || 0) > 0 && applySingleStageStep(o, rep, 'remI', Number(o.remI) || 0) > 0) progressed = true;
 
-                    if ((Number(o.remI) || 0) > 0) {
-                        if (applySingleStageStep(o, rep, 'remI', Number(o.remI) || 0) > 0) progressed = true;
-                    }
-
-                    const jEntries = Object.entries(sc.remJ || {}).filter(([, v]) => (Number(v) || 0) > 0);
-                    for (const [cKey, cVal] of jEntries) {
+                    for (const [cKey, cVal] of Object.entries(sc.remJ || {}).filter(([, v]) => (Number(v) || 0) > 0)) {
                         if (applySingleStageStep(o, rep, 'remJ', Number(cVal) || 0, cKey) > 0) progressed = true;
                     }
-                    if ((Number(o.remJ) || 0) > 0) {
-                        if (applySingleStageStep(o, rep, 'remJ', Number(o.remJ) || 0) > 0) progressed = true;
-                    }
+                    if ((Number(o.remJ) || 0) > 0 && applySingleStageStep(o, rep, 'remJ', Number(o.remJ) || 0) > 0) progressed = true;
 
-                    // 3. Accessories stages: remK (حلق) & remL (برواز)
-                    const kEntries = Object.entries(sc.remK || {}).filter(([, v]) => (Number(v) || 0) > 0);
-                    for (const [cKey, cVal] of kEntries) {
+                    for (const [cKey, cVal] of Object.entries(sc.remK || {}).filter(([, v]) => (Number(v) || 0) > 0)) {
                         if (applySingleStageStep(o, rep, 'remK', Number(cVal) || 0, cKey) > 0) progressed = true;
                     }
-                    if ((Number(o.remK) || 0) > 0) {
-                        if (applySingleStageStep(o, rep, 'remK', Number(o.remK) || 0) > 0) progressed = true;
-                    }
+                    if ((Number(o.remK) || 0) > 0 && applySingleStageStep(o, rep, 'remK', Number(o.remK) || 0) > 0) progressed = true;
 
-                    const lEntries = Object.entries(sc.remL || {}).filter(([, v]) => (Number(v) || 0) > 0);
-                    for (const [cKey, cVal] of lEntries) {
+                    for (const [cKey, cVal] of Object.entries(sc.remL || {}).filter(([, v]) => (Number(v) || 0) > 0)) {
                         if (applySingleStageStep(o, rep, 'remL', Number(cVal) || 0, cKey) > 0) progressed = true;
                     }
-                    if ((Number(o.remL) || 0) > 0) {
-                        if (applySingleStageStep(o, rep, 'remL', Number(o.remL) || 0) > 0) progressed = true;
-                    }
+                    if ((Number(o.remL) || 0) > 0 && applySingleStageStep(o, rep, 'remL', Number(o.remL) || 0) > 0) progressed = true;
 
-                    // 4. Molding U (remM -> remN) and Check (remN)
-                    if ((Number(o.remM) || 0) > 0) {
-                        if (applySingleStageStep(o, rep, 'remM', Number(o.remM) || 0) > 0) progressed = true;
-                    }
-                    if ((Number(o.remN) || 0) > 0) {
-                        if (applySingleStageStep(o, rep, 'remN', Number(o.remN) || 0) > 0) progressed = true;
-                    }
+                    if ((Number(o.remM) || 0) > 0 && applySingleStageStep(o, rep, 'remM', Number(o.remM) || 0) > 0) progressed = true;
+                    if ((Number(o.remN) || 0) > 0 && applySingleStageStep(o, rep, 'remN', Number(o.remN) || 0) > 0) progressed = true;
 
                     if (!progressed) break;
                 }
