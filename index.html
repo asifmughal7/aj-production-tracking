@@ -24,7 +24,7 @@
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen">
     <div id="toast-box" class="fixed top-4 left-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
-    <input id="order-pdf-file-input" type="file" accept="application/pdf" multiple class="hidden" onchange="window.handleOrderPdfSelected(event)" />
+    <input id="order-pdf-file-input" type="file" accept="application/pdf" class="hidden" onchange="window.handleOrderPdfSelected(event)" />
 
     <!-- Login Screen -->
     <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-slate-900">
@@ -132,8 +132,8 @@
                             <input id="quick-file-input" type="text" placeholder="رقم ملف من العملاء..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold w-36 outline-none" />
                             <button type="submit" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold">سحب للتصنيع</button>
                         </form>
-                        <button type="button" onclick="window.triggerOrderPdfImport('production')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
-                            <i class="fa-solid fa-file-pdf"></i><span>استيراد PDF تلقائي</span>
+                        <button type="button" onclick="window.triggerOrderPdfImport()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-file-pdf"></i><span>استيراد PDF</span>
                         </button>
                         <button type="button" onclick="window.openOrderModal()" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold">+ طلب جديد</button>
                     </div>
@@ -189,8 +189,8 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-base font-black text-slate-900">قاعدة بيانات العملاء</h2>
                     <div class="flex items-center gap-2">
-                        <button type="button" onclick="window.triggerOrderPdfImport('clients')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
-                            <i class="fa-solid fa-file-pdf"></i><span>استيراد PDF تلقائي</span>
+                        <button type="button" onclick="window.triggerOrderPdfImport()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-file-pdf"></i><span>استيراد PDF</span>
                         </button>
                         <button type="button" onclick="window.openOrderModal()" class="px-3.5 py-2 rounded-xl bg-blue-700 text-white text-xs font-extrabold">+ إضافة عميل</button>
                         <div class="flex bg-slate-100 p-1 rounded-xl border">
@@ -380,7 +380,9 @@
             <div class="flex items-center justify-between border-b pb-3">
                 <div class="flex items-center gap-2">
                     <h3 id="order-modal-title" class="text-base font-black text-slate-900">إضافة طلب عميل جديد</h3>
-                    <button type="button" onclick="window.triggerOrderPdfImport('modal')" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-extrabold">ملء من PDF</button>
+                    <button type="button" onclick="window.triggerOrderPdfImport()" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-extrabold flex items-center gap-1">
+                        <i class="fa-solid fa-file-pdf"></i><span>قراءة من PDF</span>
+                    </button>
                 </div>
                 <button type="button" onclick="window.closeOrderModal()" class="text-slate-400 hover:text-slate-700 font-black text-lg">✕</button>
             </div>
@@ -476,14 +478,32 @@
                     "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
             }
 
-            let pdfImportTarget = 'clients';
-
-            function normalizeArabicPdfText(s) {
+            function normalizePdfDigitsAndSpace(s) {
                 return String(s || '')
                     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
                     .replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)])
                     .replace(/\s+/g, ' ')
                     .trim();
+            }
+
+            // Reconstructs RTL Arabic text accurately from PDF.js text items
+            function buildRtlLineText(items) {
+                const sorted = [...items].sort((a, b) => b.x - a.x);
+                const tokens = [];
+                for (let i = 0; i < sorted.length; i++) {
+                    const cur = sorted[i];
+                    let str = cur.str;
+                    if (!str) continue;
+                    // Fix reversed Arabic letters if PDF.js extracted visual glyphs LTR
+                    if (/[\u0600-\u06FF]/.test(str) && str.length > 1) {
+                        const isVisualReversed = /^(ليمعلا|بلطلا|مقر|ةماخلا|عون|نوللا|ةيمكلا|خيرات)/.test(str);
+                        if (isVisualReversed) {
+                            str = str.split('').reverse().join('');
+                        }
+                    }
+                    tokens.push(str);
+                }
+                return tokens.join(' ').replace(/\s+/g, ' ').trim();
             }
 
             function parseOrderPdfPages(pagesItems) {
@@ -495,12 +515,13 @@
                 pagesItems.forEach((rawItems, pageIdx) => {
                     const linesMap = new Map();
                     (rawItems || []).forEach(it => {
-                        const str = normalizeArabicPdfText(it.str);
+                        const str = normalizePdfDigitsAndSpace(it.str);
                         if (!str) return;
-                        const y = Math.round((it.transform?.[5] || 0) / 6) * 6;
+                        const y = Math.round((it.transform?.[5] || 0) / 5) * 5;
                         const x = Number(it.transform?.[4]) || 0;
+                        const w = Number(it.width) || 0;
                         if (!linesMap.has(y)) linesMap.set(y, []);
-                        linesMap.get(y).push({ x, str });
+                        linesMap.get(y).push({ x, w, str });
                     });
 
                     const rows = Array.from(linesMap.entries())
@@ -510,7 +531,7 @@
                             return {
                                 y,
                                 items: sorted,
-                                text: sorted.map(o => o.str).join(' ')
+                                text: buildRtlLineText(sorted)
                             };
                         });
 
@@ -518,62 +539,63 @@
                         for (let i = 0; i < rows.length; i++) {
                             const r = rows[i];
 
-                            // Yellow dot: رقم الطلب (File No)
-                            if (!fileNo && /رقم\s*الطلب/.test(r.text)) {
-                                const mSame = r.text.match(/رقم\s*الطلب\s*[:\-]?\s*(\d{4,12})/);
-                                if (mSame) {
-                                    fileNo = mSame[1];
-                                } else if (rows[i + 1]) {
-                                    const reqLabel = r.items.find(it => /رقم\s*الطلب|الطلب/.test(it.str));
-                                    if (reqLabel) {
-                                        const closest = rows[i + 1].items
-                                            .filter(it => /^\d{4,12}$/.test(it.str))
-                                            .sort((a, b) => Math.abs(a.x - reqLabel.x) - Math.abs(b.x - reqLabel.x))[0];
-                                        if (closest) fileNo = closest.str;
-                                    }
-                                    if (!fileNo) {
-                                        const mNext = rows[i + 1].text.match(/\b(\d{5,12})\b/);
-                                        if (mNext) fileNo = mNext[1];
+                            // 1. رقم الطلب (File No) - directly below "رقم الطلب"
+                            if (!fileNo && /رقم\s*الطلب|الطلب/.test(r.text)) {
+                                const sameLineNum = r.text.match(/رقم\s*الطلب\s*[:\-]?\s*(\d{4,12})/);
+                                if (sameLineNum) {
+                                    fileNo = sameLineNum[1];
+                                } else {
+                                    const reqLabel = r.items.find(it => /رقم|الطلب/.test(it.str));
+                                    for (let k = i + 1; k <= Math.min(i + 2, rows.length - 1); k++) {
+                                        const candidateNums = rows[k].items.filter(it => /^\d{4,12}$/.test(it.str));
+                                        if (candidateNums.length) {
+                                            if (reqLabel) {
+                                                candidateNums.sort((a, b) => Math.abs(a.x - reqLabel.x) - Math.abs(b.x - reqLabel.x));
+                                            }
+                                            fileNo = candidateNums[0].str;
+                                            break;
+                                        }
                                     }
                                 }
                             }
 
-                            // Green dot: العميل (Client Name)
+                            // 2. العميل (Client Name) - directly below "العميل"
                             if (!clientName && /العميل/.test(r.text)) {
-                                const inline = r.text
+                                const cliLabel = r.items.find(it => /العميل/.test(it.str));
+                                const inlineClean = r.text
                                     .replace(/.*العميل\s*[:\-]?\s*/, '')
                                     .replace(/رقم\s*الطلب.*$/, '')
                                     .replace(/تاريخ.*$/, '')
                                     .trim();
-                                if (inline && !/رقم|تاريخ|أمر|شغل/.test(inline)) {
-                                    clientName = inline;
-                                } else if (rows[i + 1]) {
-                                    const cliLabel = r.items.find(it => /العميل/.test(it.str));
-                                    if (cliLabel) {
-                                        const rightTokens = rows[i + 1].items
-                                            .filter(it =>
-                                                Math.abs(it.x - cliLabel.x) < 220 &&
-                                                !/^\d{4,12}$/.test(it.str) &&
-                                                !/^\d{4}[-\/]\d{2}[-\/]\d{2}$/.test(it.str) &&
-                                                !/رقم\s*الطلب|تاريخ/.test(it.str)
-                                            )
-                                            .sort((a, b) => b.x - a.x)
-                                            .map(it => it.str)
-                                            .filter(Boolean);
-                                        if (rightTokens.length) clientName = rightTokens.join(' ');
+                                if (inlineClean && !/رقم|تاريخ|أمر|شغل/.test(inlineClean)) {
+                                    clientName = inlineClean;
+                                } else {
+                                    for (let k = i + 1; k <= Math.min(i + 2, rows.length - 1); k++) {
+                                        const nameTokens = rows[k].items
+                                            .filter(it => {
+                                                if (/^\d{4,12}$/.test(it.str)) return false;
+                                                if (/^\d{4}[-\/]\d{2}[-\/]\d{2}$/.test(it.str)) return false;
+                                                if (/رقم\s*الطلب|تاريخ|العميل/.test(it.str)) return false;
+                                                if (cliLabel && Math.abs(it.x - cliLabel.x) > 260) return false;
+                                                return /[\u0600-\u06FFa-zA-Z]/.test(it.str);
+                                            });
+                                        if (nameTokens.length) {
+                                            clientName = buildRtlLineText(nameTokens);
+                                            break;
+                                        }
                                     }
                                 }
                             }
                         }
 
                         if (!fileNo) {
-                            const allTxt = rows.map(r => r.text).join('\n');
-                            const fallbackCode = allTxt.match(/\b(50\d{5,8})\b/);
-                            if (fallbackCode) fileNo = fallbackCode[1];
+                            const fullTxt = rows.map(r => r.text).join(' ');
+                            const mFallback = fullTxt.match(/\b(50\d{5,8})\b/);
+                            if (mFallback) fileNo = mFallback[1];
                         }
                     }
 
-                    // Locate table column headers: نوع الخامة (Purple), رقم اللون (Blue), الكمية (Qty)
+                    // Locate column X positions for: نوع الخامة (Type), رقم اللون (Color Code), الكمية (Qty)
                     let headerIdx = -1;
                     let typeColX = null;
                     let colorColX = null;
@@ -586,7 +608,7 @@
                             const headerBand = [r, rows[i + 1]].filter(Boolean);
                             headerBand.forEach(hr => {
                                 hr.items.forEach(it => {
-                                    if (/الخامة/.test(it.str) && typeColX === null) typeColX = it.x;
+                                    if (/الخامة|نوع/.test(it.str) && typeColX === null) typeColX = it.x;
                                     if (/اللون/.test(it.str) && colorColX === null) colorColX = it.x;
                                     if (/الكمية/.test(it.str) && qtyColX === null) qtyColX = it.x;
                                 });
@@ -599,15 +621,13 @@
                     for (const r of dataRows) {
                         if (/الإجمالي|نسخة\s*الطباعة|توقيع|ملاحظات\s*عامة/.test(r.text)) break;
 
-                        // 1. نوع الخامة (F vs UC40 / U...)
+                        // 3. نوع الخامة: F (Flat) vs UC40 / U... (Molding U)
                         let rawType = '';
                         if (typeColX !== null) {
                             const typeCand = r.items
-                                .filter(it => Math.abs(it.x - typeColX) < 55)
+                                .filter(it => Math.abs(it.x - typeColX) < 55 && /^(F|UC\d*|U\d*|UCAD|U)$/i.test(it.str))
                                 .sort((a, b) => Math.abs(a.x - typeColX) - Math.abs(b.x - typeColX))[0];
-                            if (typeCand && /^(F|UC\d*|U\d*|UCAD|U)$/i.test(typeCand.str)) {
-                                rawType = typeCand.str.toUpperCase();
-                            }
+                            if (typeCand) rawType = typeCand.str.toUpperCase();
                         }
                         if (!rawType) {
                             const mType = r.text.match(/\b(UC\d+|U\d+|UCAD|F|U)\b/i);
@@ -617,43 +637,47 @@
 
                         const isU = rawType.startsWith('U');
 
-                        // 2. رقم اللون (e.g., "185 القهوي")
-                        let color = '';
+                        // 4. رقم اللون: Extract ONLY the numeric color code (e.g., 185, 141) and ignore Arabic text
+                        let colorCode = '';
                         if (colorColX !== null) {
-                            const colorTokens = r.items
-                                .filter(it =>
-                                    Math.abs(it.x - colorColX) < 65 &&
-                                    it.str !== '—' &&
-                                    it.str !== '-' &&
-                                    !/^(F|UC\d+|U\d+|UCAD|U)$/i.test(it.str)
-                                )
-                                .sort((a, b) => b.x - a.x)
-                                .map(it => it.str)
-                                .filter(Boolean);
-                            if (colorTokens.length) color = colorTokens.join(' ');
+                            const colorItems = r.items
+                                .filter(it => Math.abs(it.x - colorColX) < 70)
+                                .sort((a, b) => Math.abs(a.x - colorColX) - Math.abs(b.x - colorColX));
+                            for (const ci of colorItems) {
+                                const mNum = ci.str.match(/\b(\d{2,4})\b/);
+                                if (mNum) {
+                                    colorCode = mNum[1];
+                                    break;
+                                }
+                            }
                         }
-                        if (!color) {
-                            const mCol = r.text.match(/(\b\d{2,4}\s*[\u0600-\u06FF]+)|(\b\d{3}\b)/);
-                            color = mCol ? (mCol[1] || mCol[2]).trim() : 'عام';
+                        if (!colorCode) {
+                            const mFallbackColor = r.text.match(/\b(1\d{2}|2\d{2}|3\d{2}|4\d{2}|5\d{2}|6\d{2}|7\d{2}|8\d{2}|9\d{2})\b/);
+                            colorCode = mFallbackColor ? mFallbackColor[1] : 'عام';
                         }
 
-                        // 3. الكمية (Qty on the far left column)
-                        let qty = 0;
+                        // 5. الكمية: Count quantity for this row (defaults to 1 per row if not explicitly different)
+                        let rowQty = 1;
                         if (qtyColX !== null) {
                             const qtyCand = r.items
                                 .filter(it => Math.abs(it.x - qtyColX) < 48 && /^\d+(?:\.\d+)?$/.test(it.str))
                                 .sort((a, b) => Math.abs(a.x - qtyColX) - Math.abs(b.x - qtyColX))[0];
-                            if (qtyCand) qty = Number(qtyCand.str) || 0;
-                        }
-                        if (qty <= 0) {
+                            if (qtyCand) {
+                                const parsedQ = Number(qtyCand.str);
+                                if (parsedQ > 0) rowQty = parsedQ;
+                            }
+                        } else {
                             const leftMostNum = [...r.items]
                                 .sort((a, b) => a.x - b.x)
                                 .find(it => /^\d+(?:\.\d+)?$/.test(it.str));
-                            qty = leftMostNum ? (Number(leftMostNum.str) || 1) : 1;
+                            if (leftMostNum) {
+                                const parsedQ = Number(leftMostNum.str);
+                                if (parsedQ > 0 && parsedQ < 500) rowQty = parsedQ;
+                            }
                         }
 
                         const targetMap = isU ? uMap : flatMap;
-                        targetMap.set(color, Number(((targetMap.get(color) || 0) + qty).toFixed(2)));
+                        targetMap.set(colorCode, Number(((targetMap.get(colorCode) || 0) + rowQty).toFixed(2)));
                     }
                 });
 
@@ -680,60 +704,7 @@
                 return parseOrderPdfPages(pagesItems);
             }
 
-            async function saveParsedPdfOrder(parsed, autoPushToProduction = false) {
-                const fileNo = String(parsed.fileNo || '').trim() || String(Date.now()).slice(-6);
-                const clientName = String(parsed.clientName || '').trim() || `عميل #${fileNo}`;
-
-                const cleanFlatColors = (parsed.flatColors || [])
-                    .slice(0, MAX_COLORS_PER_TYPE)
-                    .map(r => ({ color: String(r.color || '').trim(), qty: Math.max(0, Number(r.qty) || 0) }))
-                    .filter(r => r.qty > 0 || r.color);
-
-                const cleanUColors = (parsed.uColors || [])
-                    .slice(0, MAX_COLORS_PER_TYPE)
-                    .map(r => ({ color: String(r.color || '').trim(), qty: Math.max(0, Number(r.qty) || 0) }))
-                    .filter(r => r.qty > 0 || r.color);
-
-                const flatDoors = Number(cleanFlatColors.reduce((s, r) => s + (Number(r.qty) || 0), 0).toFixed(2));
-                const uDoors = Number(cleanUColors.reduce((s, r) => s + (Number(r.qty) || 0), 0).toFixed(2));
-                const tot = flatDoors + uDoors;
-                const firstColor = (cleanFlatColors[0] && cleanFlatColors[0].color) || (cleanUColors[0] && cleanUColors[0].color) || 'عام';
-                const color = getColorSummaryText({ color: firstColor, flatColors: cleanFlatColors, uColors: cleanUColors, flatDoors, uDoors });
-
-                if (autoPushToProduction) {
-                    if (state.production.some(o => String(o.fileNo).trim() === fileNo)) {
-                        return { status: 'duplicate', fileNo, clientName };
-                    }
-                    const stageColors = buildInitialStageColorMap({ color, flatColors: cleanFlatColors, uColors: cleanUColors, flatDoors, uDoors });
-                    const ord = {
-                        id: `ord_${fileNo}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-                        fileNo, clientName, color,
-                        flatDoors, uDoors, flatColors: cleanFlatColors, uColors: cleanUColors, stageColors,
-                        remF: flatDoors, remG: uDoors,
-                        remH: 0, remI: 0, remJ: 0, remK: tot * 2.5, remL: tot * 5, remM: 0, remN: 0,
-                        uInJ: 0, uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0,
-                        hasPartialDispatch: false, dispatchBatchCount: 0,
-                        talbeesCounted: 0, lastReadyAt: 0, notes: '', createdAt: Date.now()
-                    };
-                    state.clients = state.clients.filter(x => String(x.fileNo).trim() !== fileNo);
-                    state.production.unshift(ord);
-                    await syncDoc('production', ord);
-                    return { status: 'production', fileNo, clientName, tot };
-                } else {
-                    const cli = {
-                        id: `cli_${fileNo}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-                        fileNo, clientName, color, flatDoors, uDoors,
-                        flatColors: cleanFlatColors, uColors: cleanUColors
-                    };
-                    state.clients = state.clients.filter(x => String(x.fileNo).trim() !== fileNo);
-                    state.clients.unshift(cli);
-                    await syncDoc('clients', cli);
-                    return { status: 'clients', fileNo, clientName, tot };
-                }
-            }
-
-            window.triggerOrderPdfImport = function (target = 'clients') {
-                pdfImportTarget = target;
+            window.triggerOrderPdfImport = function () {
                 const inp = document.getElementById('order-pdf-file-input');
                 if (inp) {
                     inp.value = '';
@@ -742,51 +713,40 @@
             };
 
             window.handleOrderPdfSelected = async function (e) {
-                const files = Array.from(e.target.files || []);
-                if (!files.length) return;
+                const file = e.target.files?.[0];
+                if (!file) return;
                 if (!window.pdfjsLib) {
                     toast('مكتبة قراءة PDF غير متوفرة', 'err');
                     return;
                 }
                 try {
-                    toast(`جاري قراءة ${files.length} ملف PDF تلقائياً...`, 'warn');
+                    toast('جاري قراءة ملف PDF...', 'warn');
+                    const parsed = await extractOrderFromPdfFile(file);
 
-                    if (pdfImportTarget === 'modal') {
-                        const parsed = await extractOrderFromPdfFile(files[0]);
-                        if (parsed.fileNo) document.getElementById('ord-file').value = parsed.fileNo;
-                        if (parsed.clientName) document.getElementById('ord-client').value = parsed.clientName;
-                        modalFlatColors = parsed.flatColors.length ? parsed.flatColors.slice(0, MAX_COLORS_PER_TYPE) : [{ color: '', qty: 0 }];
-                        modalUColors = parsed.uColors.length ? parsed.uColors.slice(0, MAX_COLORS_PER_TYPE) : [{ color: '', qty: 0 }];
-                        renderColorRowsUI('flat');
-                        renderColorRowsUI('u');
-                        toast(`تم ملء بيانات #${parsed.fileNo || ''} (${parsed.clientName || ''})`);
-                        return;
-                    }
+                    // Open Order Modal for manual review & confirmation (NO auto-save)
+                    document.getElementById('order-form').reset();
+                    document.getElementById('edit-cli-id').value = '';
+                    document.getElementById('edit-old-file-no').value = '';
+                    document.getElementById('order-modal-title').textContent = 'مراجعة بيانات PDF قبل الحفظ';
+                    document.getElementById('ord-submit-btn').textContent = 'تأكيد وحفظ';
 
-                    const autoToProd = pdfImportTarget === 'production';
-                    let addedCount = 0;
-                    let dupCount = 0;
-                    let lastSummary = '';
+                    document.getElementById('ord-file').value = parsed.fileNo || '';
+                    document.getElementById('ord-client').value = parsed.clientName || '';
 
-                    for (const f of files) {
-                        const parsed = await extractOrderFromPdfFile(f);
-                        const res = await saveParsedPdfOrder(parsed, autoToProd);
-                        if (res.status === 'duplicate') {
-                            dupCount++;
-                        } else {
-                            addedCount++;
-                            lastSummary = `#${res.fileNo} (${res.clientName}) - ${res.tot} باب`;
-                        }
-                    }
+                    modalFlatColors = parsed.flatColors.length
+                        ? parsed.flatColors.slice(0, MAX_COLORS_PER_TYPE)
+                        : [{ color: '', qty: 0 }];
+                    modalUColors = parsed.uColors.length
+                        ? parsed.uColors.slice(0, MAX_COLORS_PER_TYPE)
+                        : [{ color: '', qty: 0 }];
 
-                    renderAll();
-                    if (addedCount === 1) {
-                        toast(`تمت إضافة ${lastSummary} تلقائياً إلى ${autoToProd ? 'تحت التصنيع' : 'العملاء'}`);
-                    } else if (addedCount > 1) {
-                        toast(`تمت إضافة ${addedCount} طلبات بنجاح${dupCount ? ` (تم تخطي ${dupCount} مكرر)` : ''}`);
-                    } else if (dupCount > 0) {
-                        toast('الطلبات المختارة موجودة بالفعل في التصنيع', 'warn');
-                    }
+                    renderColorRowsUI('flat');
+                    renderColorRowsUI('u');
+                    document.getElementById('order-modal').classList.remove('hidden');
+
+                    const totF = parsed.flatColors.reduce((s, r) => s + r.qty, 0);
+                    const totU = parsed.uColors.reduce((s, r) => s + r.qty, 0);
+                    toast(`تمت قراءة الملف #${parsed.fileNo || '-'} (فلات: ${totF} | U: ${totU}) — يرجى المراجعة والضغط على حفظ`);
                 } catch (err) {
                     toast('تعذر قراءة ملف PDF، تأكد من أن الملف نصي وليس صورة ممسوحة', 'err');
                 }
@@ -1192,7 +1152,7 @@
                     <div class="grid grid-cols-12 gap-2 items-center bg-white p-2 rounded-xl border border-slate-200">
                         <div class="col-span-6 sm:col-span-7">
                             <label class="block text-xs font-extrabold text-slate-600 mb-0.5">لون ${type === 'flat' ? 'الفلات' : 'مولدينج U'} #${idx + 1}</label>
-                            <input type="text" value="${r.color || ''}" placeholder="مثال: 205 أو أبيض" oninput="window.onColorRowChange('${type}', ${idx}, 'color', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm sm:text-base font-black">
+                            <input type="text" value="${r.color || ''}" placeholder="مثال: 185 أو 141" oninput="window.onColorRowChange('${type}', ${idx}, 'color', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm sm:text-base font-black">
                         </div>
                         <div class="col-span-4 sm:col-span-3">
                             <label class="block text-xs font-extrabold text-slate-600 mb-0.5">العدد</label>
@@ -1514,7 +1474,7 @@
                 el.className = `${bg} text-white px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 pointer-events-auto`;
                 el.innerHTML = `<i class="fa-solid ${type === 'err' ? 'fa-circle-xmark' : 'fa-circle-check'}"></i><span>${msg}</span>`;
                 box.appendChild(el);
-                setTimeout(() => { try { el.remove(); } catch (e) {} }, 2500);
+                setTimeout(() => { try { el.remove(); } catch (e) {} }, 2800);
             }
 
             function askConfirm(msg) {
