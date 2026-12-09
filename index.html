@@ -15,7 +15,7 @@
         }
         .card-delay-blink { animation: delayBlink 1.5s infinite; }
         @media print {
-            .no-print, #login-screen, header, nav, #toast-box, #confirm-modal, #kpi-modal, #order-modal, #pwd-modal { display: none !important; }
+            .no-print, #login-screen, header, nav, #toast-box, #confirm-modal, #kpi-modal, #order-modal, #pwd-modal, #table-stage-modal { display: none !important; }
             .print-hide-col { display: none !important; }
             body { background: #fff !important; }
         }
@@ -119,10 +119,15 @@
                     <div class="flex flex-wrap items-center gap-2 flex-1">
                         <input id="prod-search" type="text" oninput="window.renderProduction()" placeholder="بحث برقم الملف، العميل، أو اللون..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold w-full sm:w-64 outline-none focus:border-blue-600" />
                         <select id="prod-filter" onchange="window.renderProduction()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold outline-none">
-                            <option value="all">الكل</option>
-                            <option value="active">قيد التنفيذ</option>
-                            <option value="ready">جاهز 100%</option>
+                            <option value="all">الكل (مرتب بالتاريخ)</option>
+                            <option value="active">قيد التنفيذ فقط</option>
+                            <option value="ready">جاهز 100% فقط</option>
                             <option value="delayed">متأخر (3+ أيام)</option>
+                        </select>
+                        <select id="prod-sort" onchange="window.renderProduction()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold outline-none bg-slate-50">
+                            <option value="newest">الأحدث أولاً (Date)</option>
+                            <option value="oldest">الأقدم أولاً (Date)</option>
+                            <option value="file">حسب رقم الملف</option>
                         </select>
                     </div>
                     <div id="prod-admin-actions" class="hidden flex flex-wrap items-center gap-2">
@@ -138,9 +143,34 @@
                     </div>
                 </div>
 
-                <div id="prod-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                <!-- Split Side-by-Side Layout for Cards View (Active on Right, Ready on Left) -->
+                <div id="prod-cards-container" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                    <div class="lg:col-span-8 space-y-3">
+                        <div class="flex items-center justify-between bg-blue-900 text-white px-4 py-2.5 rounded-2xl shadow-sm">
+                            <span class="text-xs sm:text-sm font-black"><i class="fa-solid fa-gears ml-1.5 text-amber-300"></i> تحت التصنيع (قيد التنفيذ)</span>
+                            <span id="badge-active-count" class="px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-black">0</span>
+                        </div>
+                        <div id="prod-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    </div>
+
+                    <div class="lg:col-span-4 space-y-3">
+                        <div class="flex items-center justify-between bg-emerald-900 text-white px-4 py-2.5 rounded-2xl shadow-sm">
+                            <span class="text-xs sm:text-sm font-black"><i class="fa-solid fa-circle-check ml-1.5 text-emerald-300"></i> جاهز 100% (مكتمل)</span>
+                            <span id="strip-ready-orders" class="px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-black">0</span>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-extrabold text-emerald-900 flex justify-between">
+                            <span>أبواب الشهر الجاهزة:</span>
+                            <span id="strip-ready-doors" class="font-black text-sm">0</span>
+                        </div>
+                        <div id="prod-ready-list" class="space-y-3"></div>
+                    </div>
+                </div>
 
                 <div id="prod-table-wrap" class="hidden bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm">
+                    <div class="bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs font-extrabold text-amber-900 flex items-center gap-2">
+                        <i class="fa-solid fa-hand-pointer"></i>
+                        <span>اضغط على أي رقم في مراحل الجدول لتعديل الكمية المنجزة مباشرة</span>
+                    </div>
                     <table class="w-full text-center text-xs border-collapse">
                         <thead class="bg-slate-900 text-white font-extrabold">
                             <tr>
@@ -168,21 +198,23 @@
                         <tbody id="prod-tbody" class="divide-y divide-slate-100 font-bold"></tbody>
                     </table>
                 </div>
-
-                <!-- Ready Strip -->
-                <div class="bg-white rounded-2xl p-4 border border-emerald-300 shadow-sm space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="font-black text-sm text-emerald-950">الطلبات الجاهزة للنقل للمستودع (<span id="strip-ready-orders">0</span>)</div>
-                        <div class="text-xs font-extrabold text-emerald-800">إجمالي الأبواب الجاهزة هذا الشهر: <span id="strip-ready-doors" class="text-base font-black">0</span></div>
-                    </div>
-                    <div id="prod-ready-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-                </div>
             </section>
 
             <!-- Clients Tab -->
             <section id="sec-clients" class="hidden bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-base font-black text-slate-900">قاعدة بيانات العملاء</h2>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2 flex-1">
+                        <h2 class="text-base font-black text-slate-900 ml-2">قاعدة بيانات العملاء</h2>
+                        <div class="relative w-full sm:w-64">
+                            <input id="clients-search" type="text" oninput="window.renderClients()" placeholder="بحث بالاسم، رقم الملف، أو اللون..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold outline-none focus:border-blue-600" />
+                        </div>
+                        <select id="clients-sort" onchange="window.renderClients()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold outline-none bg-slate-50">
+                            <option value="newest">الأحدث تاريخاً</option>
+                            <option value="oldest">الأقدم تاريخاً</option>
+                            <option value="file">رقم الملف</option>
+                            <option value="name">الاسم أبجدياً</option>
+                        </select>
+                    </div>
                     <div class="flex items-center gap-2">
                         <button type="button" onclick="window.openOrderModal()" class="px-3.5 py-2 rounded-xl bg-blue-700 text-white text-xs font-extrabold">+ إضافة عميل</button>
                         <div class="flex bg-slate-100 p-1 rounded-xl border">
@@ -202,6 +234,7 @@
                                 <th class="py-2.5 px-3">فلات</th>
                                 <th class="py-2.5 px-3">U</th>
                                 <th class="py-2.5 px-3">الإجمالي</th>
+                                <th class="py-2.5 px-3">التاريخ</th>
                                 <th class="py-2.5 px-4">إجراءات</th>
                             </tr>
                         </thead>
@@ -371,6 +404,20 @@
         </main>
     </div>
 
+    <!-- Table Stage Edit Modal (Allows editing stages directly from Table View) -->
+    <div id="table-stage-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <div>
+                    <h3 id="tsm-title" class="text-base font-black text-slate-900">تحديث المرحلة</h3>
+                    <p id="tsm-subtitle" class="text-xs font-bold text-slate-500">-</p>
+                </div>
+                <button type="button" onclick="window.closeTableStageModal()" class="text-slate-400 hover:text-slate-700 font-black text-lg">✕</button>
+            </div>
+            <div id="tsm-body" class="space-y-3"></div>
+        </div>
+    </div>
+
     <!-- Order Modal -->
     <div id="order-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto">
         <form id="order-form" onsubmit="window.handleOrderSubmit(event)" class="w-full max-w-2xl bg-white rounded-3xl p-5 shadow-2xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
@@ -380,14 +427,18 @@
             </div>
             <input id="edit-cli-id" type="hidden" />
             <input id="edit-old-file-no" type="hidden" />
+            <div id="duplicate-alarm-box" class="hidden p-3.5 rounded-2xl bg-red-600 text-white text-xs sm:text-sm font-black flex items-start gap-2.5 shadow-lg animate-pulse">
+                <i class="fa-solid fa-triangle-exclamation text-lg mt-0.5"></i>
+                <div id="duplicate-alarm-text"></div>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label class="block text-xs font-extrabold mb-1">رقم الملف</label>
-                    <input id="ord-file" type="text" required class="w-full px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold" />
+                    <input id="ord-file" type="text" oninput="window.liveCheckDuplicateOrder()" required class="w-full px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold" />
                 </div>
                 <div>
                     <label class="block text-xs font-extrabold mb-1">اسم العميل</label>
-                    <input id="ord-client" type="text" required class="w-full px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold" />
+                    <input id="ord-client" type="text" oninput="window.liveCheckDuplicateOrder()" required class="w-full px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold" />
                 </div>
             </div>
 
@@ -527,11 +578,29 @@
                 return false;
             }
 
-            const todayStr = () => {
-                const d = new Date();
+            const formatDateFromTs = (ts) => {
+                const d = new Date(Number(ts) || Date.now());
                 return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
             };
+            const todayStr = () => formatDateFromTs(Date.now());
             const dayNameAr = (d = new Date()) => ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d.getDay()];
+
+            function playWarningBeep() {
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(520, ctx.currentTime);
+                    osc.frequency.setValueAtTime(380, ctx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.36);
+                } catch (e) {}
+            }
 
             function getTodayOnlyReport(list) {
                 const curDate = todayStr();
@@ -732,15 +801,15 @@
             function renderColorChipsHtml(item) {
                 const breakdown = getColorBreakdown(item);
                 if (!breakdown.length) {
-                    return `<span class="px-3.5 py-1.5 rounded-xl bg-amber-100 border-2 border-amber-400 text-slate-950 text-base sm:text-lg font-black">اللون: ${item.color || '-'}</span>`;
+                    return `<span class="px-3 py-1 rounded-xl bg-amber-100 border border-amber-400 text-slate-950 text-xs sm:text-sm font-black">اللون: ${item.color || '-'}</span>`;
                 }
                 return `
                 <div class="flex flex-wrap gap-1.5 mt-1">
                     ${breakdown.map(b => `
-                        <span class="px-3 py-1.5 rounded-xl bg-amber-50 border-2 border-amber-300 text-slate-950 text-sm sm:text-base font-black inline-flex items-center gap-1.5">
+                        <span class="px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-300 text-slate-950 text-xs font-black inline-flex items-center gap-1.5">
                             <span class="text-amber-950 font-black">${b.color}</span>
-                            <span class="text-slate-700 font-extrabold text-xs sm:text-sm">[${b.flat > 0 ? `فلات:${b.flat}` : ''}${b.flat > 0 && b.u > 0 ? '، ' : ''}${b.u > 0 ? `U:${b.u}` : ''}${b.flat <= 0 && b.u <= 0 ? `أبواب:${b.doors}` : ''}]</span>
-                            <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-950 text-xs font-black">حلق:${b.haluq} | برواز:${b.barwaz}</span>
+                            <span class="text-slate-700 font-extrabold text-[11px]">[${b.flat > 0 ? `فلات:${b.flat}` : ''}${b.flat > 0 && b.u > 0 ? '، ' : ''}${b.u > 0 ? `U:${b.u}` : ''}${b.flat <= 0 && b.u <= 0 ? `أبواب:${b.doors}` : ''}]</span>
+                            <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-950 text-[10px] font-black">حلق:${b.haluq} | برواز:${b.barwaz}</span>
                         </span>`).join('')}
                 </div>`;
             }
@@ -754,7 +823,8 @@
                     remF: 3, remG: 4, remH: 91, remI: 0, remJ: 0,
                     remK: 245, remL: 490, remM: 0, remN: 0, uInJ: 0, uDoneCheck: 0,
                     sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0, talbeesCounted: 0, notes: '',
-                    createdAt: Date.now() - (4 * 86400000) - 3600000
+                    createdAt: Date.now() - (4 * 86400000) - 3600000,
+                    dateStr: formatDateFromTs(Date.now() - (4 * 86400000))
                 };
                 ensureOrderColorMaps(ord185);
 
@@ -766,13 +836,17 @@
                             id: 'cli_185', fileNo: '185', clientName: 'مؤسسة البناء الحديث', color: '205',
                             flatDoors: 94, uDoors: 4,
                             flatColors: [{ color: '205', qty: 94 }],
-                            uColors: [{ color: '205', qty: 4 }]
+                            uColors: [{ color: '205', qty: 4 }],
+                            createdAt: Date.now() - 86400000,
+                            dateStr: formatDateFromTs(Date.now() - 86400000)
                         },
                         {
                             id: 'cli_273', fileNo: '273', clientName: 'علي حسن الزهراني', color: '102',
                             flatDoors: 4, uDoors: 6,
                             flatColors: [{ color: '102', qty: 4 }],
-                            uColors: [{ color: '102', qty: 6 }]
+                            uColors: [{ color: '102', qty: 6 }],
+                            createdAt: Date.now(),
+                            dateStr: todayStr()
                         }
                     ],
                     production: [ord185],
@@ -848,6 +922,7 @@
             let pendingStepValues = {};
             let modalFlatColors = [];
             let modalUColors = [];
+            let activeTableModalContext = null;
 
             function renderColorRowsUI(type) {
                 const rows = type === 'flat' ? modalFlatColors : modalUColors;
@@ -1197,7 +1272,7 @@
                 el.className = `${bg} text-white px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 pointer-events-auto`;
                 el.innerHTML = `<i class="fa-solid ${type === 'err' ? 'fa-circle-xmark' : 'fa-circle-check'}"></i><span>${msg}</span>`;
                 box.appendChild(el);
-                setTimeout(() => { try { el.remove(); } catch (e) {} }, 2500);
+                setTimeout(() => { try { el.remove(); } catch (e) {} }, 3000);
             }
 
             function askConfirm(msg) {
@@ -1595,6 +1670,62 @@
                 window.renderProduction();
             };
 
+            window.closeTableStageModal = function () {
+                activeTableModalContext = null;
+                document.getElementById('table-stage-modal').classList.add('hidden');
+            };
+
+            window.openTableStageEditor = function (orderId, field) {
+                const o = state.production.find(x => x.id === orderId);
+                if (!o) return;
+                const isAdminUser = Boolean(currentUser && currentUser.isSuperAdmin);
+                if (!isAdminUser && !hasPerm(field)) {
+                    toast('ليس لديك صلاحية تعديل هذه المرحلة', 'err');
+                    return;
+                }
+                const totalVal = Number(o[field]) || 0;
+                if (totalVal <= 0) {
+                    toast(`مرحلة ${STAGES[field].title} مكتملة بالفعل (0)`, 'warn');
+                    return;
+                }
+
+                activeTableModalContext = { orderId, field };
+                document.getElementById('tsm-title').textContent = `${STAGES[field].title} - ملف #${o.fileNo}`;
+                document.getElementById('tsm-subtitle').textContent = `العميل: ${o.clientName} | المتبقي الكلي: ${totalVal}`;
+
+                const bodyEl = document.getElementById('tsm-body');
+                if (COLOR_STAGES.has(field)) {
+                    const sc = ensureOrderColorMaps(o);
+                    const stageMap = sc[field] || {};
+                    const activeEntries = Object.entries(stageMap).filter(([, v]) => (Number(v) || 0) > 0);
+                    if (activeEntries.length > 0) {
+                        bodyEl.innerHTML = activeEntries.map(([cName, cVal]) => {
+                            const numVal = Math.max(0, Number(cVal) || 0);
+                            const key = `${o.id}:${field}:${cName}`;
+                            pendingStepValues[key] = 0;
+                            return `
+                            <div class="rounded-2xl border-2 border-amber-300 bg-amber-50 p-3 space-y-1">
+                                <div class="flex items-center justify-between font-black text-sm">
+                                    <span>اللون: ${cName}</span>
+                                    <span class="text-amber-800">المتبقي: ${numVal}</span>
+                                </div>
+                                ${renderStepperControl(o.id, field, numVal, cName)}
+                            </div>`;
+                        }).join('');
+                    } else {
+                        const key = `${o.id}:${field}`;
+                        pendingStepValues[key] = 0;
+                        bodyEl.innerHTML = `<div class="rounded-2xl border-2 border-amber-300 bg-amber-50 p-3">${renderStepperControl(o.id, field, totalVal)}</div>`;
+                    }
+                } else {
+                    const key = `${o.id}:${field}`;
+                    pendingStepValues[key] = 0;
+                    bodyEl.innerHTML = `<div class="rounded-2xl border-2 border-amber-300 bg-amber-50 p-3">${renderStepperControl(o.id, field, totalVal)}</div>`;
+                }
+
+                document.getElementById('table-stage-modal').classList.remove('hidden');
+            };
+
             function distributeQtyAcrossFlatColors(o, qty) {
                 const fallbackColor = String(o.color || 'عام').trim() || 'عام';
                 const flatRows = normalizeColorRows(o.flatColors, o.flatDoors, fallbackColor).filter(r => (Number(r.qty) || 0) > 0);
@@ -1793,6 +1924,7 @@
 
                 pendingStepValues[key] = 0;
                 openStageBox = null;
+                window.closeTableStageModal();
 
                 if (field === 'remN') {
                     await addDoorsToReadyCounter(o, qty);
@@ -1930,7 +2062,7 @@
                     b.className = `layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1 ${active ? 'bg-blue-700 text-white' : 'text-slate-600'}`;
                 });
                 if (sec === 'production') {
-                    document.getElementById('prod-cards').classList.toggle('hidden', mode === 'table');
+                    document.getElementById('prod-cards-container').classList.toggle('hidden', mode === 'table');
                     document.getElementById('prod-table-wrap').classList.toggle('hidden', mode !== 'table');
                 } else if (sec === 'clients') {
                     document.getElementById('clients-cards').classList.toggle('hidden', mode === 'table');
@@ -1947,6 +2079,11 @@
             window.pushClientToProduction = async function (cid) {
                 const c = state.clients.find(x => x.id === cid);
                 if (!c) return;
+                if (state.production.some(o => String(o.fileNo).trim().toLowerCase() === String(c.fileNo).trim().toLowerCase())) {
+                    playWarningBeep();
+                    toast(`تحذير: ملف #${c.fileNo} موجود بالفعل في التصنيع!`, 'err');
+                    return;
+                }
                 const flatColors = normalizeColorRows(c.flatColors, c.flatDoors, c.color);
                 const uColors = normalizeColorRows(c.uColors, c.uDoors, c.color);
                 const flatDoors = flatColors.reduce((s, r) => s + (Number(r.qty) || 0), 0) || (Number(c.flatDoors) || 0);
@@ -1955,14 +2092,15 @@
                 const summaryColor = getColorSummaryText({ color: c.color, flatColors, uColors, flatDoors, uDoors });
                 const stageColors = buildInitialStageColorMap({ color: c.color, flatColors, uColors, flatDoors, uDoors });
 
+                const nowTs = Date.now();
                 const ord = {
-                    id: `ord_${c.fileNo}_${Date.now()}`, fileNo: c.fileNo, clientName: c.clientName, color: summaryColor,
+                    id: `ord_${c.fileNo}_${nowTs}`, fileNo: c.fileNo, clientName: c.clientName, color: summaryColor,
                     flatDoors, uDoors, flatColors, uColors, stageColors,
                     remF: flatDoors, remG: uDoors,
                     remH: 0, remI: 0, remJ: 0, remK: tot * 2.5, remL: tot * 5, remM: 0, remN: 0,
                     uInJ: 0, uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0,
                     hasPartialDispatch: false, dispatchBatchCount: 0,
-                    talbeesCounted: 0, lastReadyAt: 0, notes: '', createdAt: Date.now()
+                    talbeesCounted: 0, lastReadyAt: 0, notes: '', createdAt: nowTs, dateStr: todayStr()
                 };
                 state.production.unshift(ord);
                 state.clients = state.clients.filter(x => x.id !== cid);
@@ -1975,11 +2113,12 @@
                 e.preventDefault();
                 const fNo = document.getElementById('quick-file-input').value.trim();
                 if (!fNo) return;
-                if (state.production.some(o => o.fileNo === fNo)) {
+                if (state.production.some(o => String(o.fileNo).trim().toLowerCase() === fNo.toLowerCase())) {
+                    playWarningBeep();
                     toast('هذا الملف موجود بالفعل تحت التصنيع', 'warn');
                     return;
                 }
-                const c = state.clients.find(x => x.fileNo === fNo);
+                const c = state.clients.find(x => String(x.fileNo).trim().toLowerCase() === fNo.toLowerCase());
                 if (!c) {
                     toast('رقم الملف غير مسجل في قاعدة العملاء', 'err');
                     return;
@@ -1992,6 +2131,8 @@
                 document.getElementById('order-form').reset();
                 document.getElementById('edit-cli-id').value = '';
                 document.getElementById('edit-old-file-no').value = '';
+                const alarmBox = document.getElementById('duplicate-alarm-box');
+                if (alarmBox) alarmBox.classList.add('hidden');
                 modalFlatColors = [{ color: '', qty: 0 }];
                 modalUColors = [{ color: '', qty: 0 }];
 
@@ -2033,7 +2174,9 @@
                     flatDoors: ord.flatDoors,
                     uDoors: ord.uDoors,
                     flatColors: ord.flatColors || [],
-                    uColors: ord.uColors || []
+                    uColors: ord.uColors || [],
+                    createdAt: ord.createdAt || Date.now(),
+                    dateStr: ord.dateStr || formatDateFromTs(ord.createdAt || Date.now())
                 };
                 state.clients.unshift(newCli);
                 saveLocal();
@@ -2071,15 +2214,26 @@
             window.openPwdModal = () => document.getElementById('pwd-modal').classList.remove('hidden');
             window.closePwdModal = () => document.getElementById('pwd-modal').classList.add('hidden');
 
+            function normalizeArabicText(str) {
+                return String(str || '')
+                    .trim()
+                    .toLowerCase()
+                    .replace(/\s+/g, ' ')
+                    .replace(/[أإآ]/g, 'ا')
+                    .replace(/ة/g, 'ه')
+                    .replace(/ى/g, 'ي');
+            }
+
             function findDuplicateOrderConflicts(fileNo, clientName, ignoreFileNos = new Set()) {
                 const cleanFile = String(fileNo || '').trim().toLowerCase();
-                const cleanName = String(clientName || '').trim().toLowerCase();
+                const normName = normalizeArabicText(clientName);
                 const dupFiles = [];
                 const dupNames = [];
 
                 const allRecords = [
                     ...(Array.isArray(state.clients) ? state.clients : []).map(x => ({ ...x, _src: 'العملاء' })),
-                    ...(Array.isArray(state.production) ? state.production : []).map(x => ({ ...x, _src: 'تحت التصنيع' }))
+                    ...(Array.isArray(state.production) ? state.production : []).map(x => ({ ...x, _src: 'تحت التصنيع' })),
+                    ...(Array.isArray(state.warehouse) ? state.warehouse : []).map(x => ({ ...x, _src: 'المستودع' }))
                 ];
 
                 allRecords.forEach(rec => {
@@ -2089,7 +2243,7 @@
                     if (cleanFile && recFile.toLowerCase() === cleanFile) {
                         dupFiles.push(`#${recFile} (${recName || 'بدون اسم'} - ${rec._src})`);
                     }
-                    if (cleanName && recName.toLowerCase() === cleanName) {
+                    if (normName && normalizeArabicText(recName) === normName) {
                         dupNames.push(`${recName} (ملف #${recFile} - ${rec._src})`);
                     }
                 });
@@ -2099,6 +2253,34 @@
                     dupNames: Array.from(new Set(dupNames))
                 };
             }
+
+            window.liveCheckDuplicateOrder = function () {
+                const editId = document.getElementById('edit-cli-id').value;
+                const oldFileNo = document.getElementById('edit-old-file-no').value;
+                const fileNo = document.getElementById('ord-file').value.trim();
+                const clientName = document.getElementById('ord-client').value.trim();
+                const alarmBox = document.getElementById('duplicate-alarm-box');
+                const alarmText = document.getElementById('duplicate-alarm-text');
+                if (!alarmBox || !alarmText) return;
+
+                const ignoreSet = new Set();
+                if (editId) {
+                    const existingCli = state.clients.find(x => x.id === editId);
+                    if (existingCli && existingCli.fileNo) ignoreSet.add(String(existingCli.fileNo).trim().toLowerCase());
+                }
+                if (oldFileNo) ignoreSet.add(String(oldFileNo).trim().toLowerCase());
+
+                const conflicts = findDuplicateOrderConflicts(fileNo, clientName, ignoreSet);
+                if (conflicts.dupFiles.length > 0 || conflicts.dupNames.length > 0) {
+                    const msgs = [];
+                    if (conflicts.dupFiles.length > 0) msgs.push(`رقم الملف (${fileNo}) مكرر: ${conflicts.dupFiles.join(' ، ')}`);
+                    if (conflicts.dupNames.length > 0) msgs.push(`اسم العميل (${clientName}) مكرر: ${conflicts.dupNames.join(' ، ')}`);
+                    alarmText.innerHTML = `<div>تنبيه هام: يمنع حفظ بيانات مكررة!</div><div class="text-xs font-bold mt-0.5">${msgs.join(' | ')}</div>`;
+                    alarmBox.classList.remove('hidden');
+                } else {
+                    alarmBox.classList.add('hidden');
+                }
+            };
 
             window.handleOrderSubmit = async function (e) {
                 e.preventDefault();
@@ -2116,18 +2298,13 @@
 
                 const conflicts = findDuplicateOrderConflicts(fileNo, clientName, ignoreSet);
                 if (conflicts.dupFiles.length > 0 || conflicts.dupNames.length > 0) {
-                    const lines = ['تحذير: توجد بيانات مكررة!'];
-                    if (conflicts.dupFiles.length > 0) {
-                        lines.push(`• رقم الملف (${fileNo}) مسجل مسبقاً: ${conflicts.dupFiles.join(' ، ')}`);
-                    }
-                    if (conflicts.dupNames.length > 0) {
-                        lines.push(`• اسم العميل (${clientName}) مسجل مسبقاً: ${conflicts.dupNames.join(' ، ')}`);
-                    }
-                    lines.push('هل تريد المتابعة رغم التكرار؟');
-                    if (!(await askConfirm(lines.join('\n')))) {
-                        toast('تم إيقاف الحفظ لتجنب التكرار', 'warn');
-                        return;
-                    }
+                    playWarningBeep();
+                    window.liveCheckDuplicateOrder();
+                    const errParts = [];
+                    if (conflicts.dupFiles.length > 0) errParts.push(`رقم الملف #${fileNo} مسجل مسبقاً`);
+                    if (conflicts.dupNames.length > 0) errParts.push(`اسم العميل "${clientName}" مسجل مسبقاً`);
+                    toast(`خطأ: ${errParts.join(' و ')}! لا يمكن حفظ اسم أو ملف مكرر.`, 'err');
+                    return;
                 }
 
                 const cleanFlatColors = modalFlatColors
@@ -2149,9 +2326,12 @@
                     const existing = state.clients.find(x => x.id === editId);
                     const prevFlat = existing ? (Number(existing.flatDoors) || 0) : 0;
                     const prevU = existing ? (Number(existing.uDoors) || 0) : 0;
+                    const preservedCreatedAt = existing && existing.createdAt ? existing.createdAt : Date.now();
+                    const preservedDateStr = existing && existing.dateStr ? existing.dateStr : formatDateFromTs(preservedCreatedAt);
                     const updatedCli = {
                         id: editId, fileNo, clientName, color, flatDoors, uDoors,
-                        flatColors: cleanFlatColors, uColors: cleanUColors
+                        flatColors: cleanFlatColors, uColors: cleanUColors,
+                        createdAt: preservedCreatedAt, dateStr: preservedDateStr
                     };
                     state.clients = state.clients.filter(x => x.id !== editId && String(x.fileNo) !== String(fileNo));
                     state.clients.unshift(updatedCli);
@@ -2184,11 +2364,12 @@
                     return;
                 }
 
+                const nowTs = Date.now();
                 const cli = {
-                    id: `cli_${fileNo}_${Date.now()}`, fileNo, clientName, color, flatDoors, uDoors,
-                    flatColors: cleanFlatColors, uColors: cleanUColors
+                    id: `cli_${fileNo}_${nowTs}`, fileNo, clientName, color, flatDoors, uDoors,
+                    flatColors: cleanFlatColors, uColors: cleanUColors,
+                    createdAt: nowTs, dateStr: todayStr()
                 };
-                state.clients = state.clients.filter(x => String(x.fileNo) !== String(fileNo));
                 state.clients.unshift(cli);
                 e.target.reset();
                 window.closeOrderModal();
@@ -2260,22 +2441,19 @@
                     String(x.id) !== editId
                 );
                 if (dupUser) {
+                    playWarningBeep();
                     toast(`تحذير: اسم الدخول "${username}" مستخدم بالفعل للموظف (${dupUser.name})!`, 'err');
                     return;
                 }
 
                 const dupName = state.users.find(x =>
-                    String(x.name || '').trim().toLowerCase() === name.toLowerCase() &&
+                    normalizeArabicText(x.name) === normalizeArabicText(name) &&
                     String(x.id) !== editId
                 );
                 if (dupName) {
-                    const proceedDupName = await askConfirm(
-                        `تحذير: يوجد موظف مسجل مسبقاً بنفس الاسم "${dupName.name}" (يوزر: ${dupName.username}).\nهل تريد إضافته كسجل جديد رغم تشابه الاسم؟`
-                    );
-                    if (!proceedDupName) {
-                        toast('تم إلغاء الإضافة لتجنب تكرار الاسم', 'warn');
-                        return;
-                    }
+                    playWarningBeep();
+                    toast(`تحذير: اسم الموظف "${dupName.name}" مسجل مسبقاً (يوزر: ${dupName.username})! لا يمكن تكرار الاسم.`, 'err');
+                    return;
                 }
 
                 let targetUser;
@@ -2392,8 +2570,8 @@
                         return `
                         <div class="rounded-xl border-2 ${lineDone ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-white border-amber-300 text-slate-950'} px-2.5 py-2">
                             <div class="flex items-center justify-between gap-2 ${lineDone ? '' : 'cursor-pointer'}" ${lineDone ? '' : `onclick="window.toggleAdminStage('${o.id}','${field}',${cArg})"`}>
-                                <span class="text-base sm:text-lg font-black truncate">• ${cKey} ${lineDone ? '✓' : ''}</span>
-                                <span class="text-base sm:text-lg font-black ${lineDone ? 'text-emerald-700' : 'text-amber-700'}">${numVal}</span>
+                                <span class="text-sm sm:text-base font-black truncate">• ${cKey} ${lineDone ? '✓' : ''}</span>
+                                <span class="text-sm sm:text-base font-black ${lineDone ? 'text-emerald-700' : 'text-amber-700'}">${numVal}</span>
                             </div>
                             ${isOpen ? renderStepperControl(o.id, field, numVal, cKey) : ''}
                         </div>`;
@@ -2420,8 +2598,7 @@
                 </div>`;
             }
 
-            function renderReadyStrip() {
-                const readyOrders = state.production.filter(o => calcOrderStats(o).done);
+            function renderReadyStrip(readyOrders) {
                 const totalReadyDoors = getReadyDoorsTotal();
 
                 const doorsEl = document.getElementById('strip-ready-doors');
@@ -2442,25 +2619,36 @@
                     const curHaluq = Math.max(0, Number(((st.tot * 2.5) - (Number(o.sentHaluq) || 0)).toFixed(2)));
                     const curBarwaz = Math.max(0, Number(((st.tot * 5) - (Number(o.sentBarwaz) || 0)).toFixed(2)));
                     const isPartialFollowUp = Boolean(o.hasPartialDispatch) || (Number(o.sentFlat) || 0) > 0 || (Number(o.sentU) || 0) > 0 || (Number(o.sentHaluq) || 0) > 0 || (Number(o.sentBarwaz) || 0) > 0;
+                    const oDate = o.dateStr || formatDateFromTs(o.createdAt);
                     return `
-                    <div class="rounded-2xl border-2 border-emerald-300 bg-emerald-50/70 p-3 flex items-center justify-between gap-2">
-                        <div>
-                            <div class="text-sm font-black text-emerald-950">#${o.fileNo} - ${o.clientName} ${isPartialFollowUp ? '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] mr-1">الجزء المتبقي</span>' : ''}</div>
-                            <div class="text-xs sm:text-sm font-extrabold text-emerald-900">اللون: <span class="font-black">${getColorSummaryText(o)}</span> | الحالي: ${curFlat + curU} باب (فلات: ${curFlat}، U: ${curU})</div>
-                            <div class="text-[11px] font-bold text-emerald-700">حلق: ${curHaluq} | برواز: ${curBarwaz}</div>
+                    <div class="rounded-2xl border-2 border-emerald-400 bg-white p-3.5 shadow-sm space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-700 text-white text-xs font-black">#${o.fileNo}</span>
+                            <span class="text-[11px] font-bold text-slate-500"><i class="fa-regular fa-calendar ml-1"></i>${oDate}</span>
                         </div>
+                        <div class="text-sm font-black text-emerald-950">${o.clientName} ${isPartialFollowUp ? '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 text-[10px] mr-1">الجزء المتبقي</span>' : ''}</div>
+                        <div class="text-xs font-extrabold text-emerald-900">اللون: <span class="font-black">${getColorSummaryText(o)}</span> | الحالي: ${curFlat + curU} باب (فلات: ${curFlat}، U: ${curU})</div>
+                        <div class="text-[11px] font-bold text-emerald-700">حلق: ${curHaluq} | برواز: ${curBarwaz}</div>
                         ${canNotesActions ? `
-                            <button type="button" onclick="window.handleDispatch('${o.id}','tamm')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow shrink-0">
+                            <button type="button" onclick="window.handleDispatch('${o.id}','tamm')" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow">
                                 تم (نقل للمستودع)
                             </button>` : ''}
                     </div>`;
-                }).join('') || '<div class="col-span-full text-center text-xs font-bold text-slate-500 py-3">لا توجد طلبات مكتملة 100% بانتظار النقل إلى المستودع حالياً</div>';
+                }).join('') || '<div class="bg-white rounded-2xl border border-dashed border-emerald-300 text-center text-xs font-bold text-slate-500 py-6">لا توجد طلبات مكتملة 100% حالياً</div>';
             }
 
             window.renderProduction = function () {
                 const q = (document.getElementById('prod-search').value || '').trim().toLowerCase();
                 const flt = document.getElementById('prod-filter').value;
-                const list = state.production.filter(o => {
+                const sortMode = (document.getElementById('prod-sort')?.value) || 'newest';
+
+                const sortFn = (a, b) => {
+                    if (sortMode === 'oldest') return (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0);
+                    if (sortMode === 'file') return String(a.fileNo).localeCompare(String(b.fileNo), undefined, { numeric: true });
+                    return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+                };
+
+                const filteredList = state.production.filter(o => {
                     const colorSearch = getColorSummaryText(o).toLowerCase();
                     if (q && !String(o.fileNo).toLowerCase().includes(q) && !String(o.clientName).toLowerCase().includes(q) && !colorSearch.includes(q)) return false;
                     const st = calcOrderStats(o);
@@ -2468,7 +2656,13 @@
                     if (flt === 'ready' && !st.done) return false;
                     if (flt === 'delayed' && !st.isDelayed) return false;
                     return true;
-                });
+                }).sort(sortFn);
+
+                const activeCardsList = filteredList.filter(o => !calcOrderStats(o).done);
+                const readyCardsList = filteredList.filter(o => calcOrderStats(o).done);
+
+                const badgeAct = document.getElementById('badge-active-count');
+                if (badgeAct) badgeAct.textContent = activeCardsList.length;
 
                 const cardsEl = document.getElementById('prod-cards');
                 const tbodyEl = document.getElementById('prod-tbody');
@@ -2476,9 +2670,10 @@
                 const canNotesActions = isAdminUser || hasPerm('notes_actions');
                 const canEditDelete = isAdminUser || canManageOrders();
 
-                cardsEl.innerHTML = list.map(o => {
+                cardsEl.innerHTML = activeCardsList.map(o => {
                     const st = calcOrderStats(o);
                     const readyDoors = getReadyDoorsForOrder(o);
+                    const oDate = o.dateStr || formatDateFromTs(o.createdAt);
                     const isPartialFollowUp = Boolean(o.hasPartialDispatch) || (Number(o.sentFlat) || 0) > 0 || (Number(o.sentU) || 0) > 0 || (Number(o.sentHaluq) || 0) > 0 || (Number(o.sentBarwaz) || 0) > 0;
                     const allowedTiles = STAGE_KEYS.filter(k => isAdminUser || hasPerm(k));
                     const tilesHtml = allowedTiles.map(field => renderStageTileHtml(o, field)).join('');
@@ -2507,29 +2702,30 @@
                         </div>` : '';
 
                     const adminBtns = canEditDelete ? `
-                        <div class="flex gap-1.5">
+                        <div class="flex gap-1.5 mt-1">
                             <button type="button" onclick="window.editClientByFileNo('${o.fileNo}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">تعديل</button>
                             <button type="button" onclick="window.deleteClientByFileNo('${o.fileNo}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-bold">حذف</button>
                         </div>` : '';
 
                     return `
-                    <div class="bg-white rounded-2xl p-4 border-2 ${st.done ? 'border-emerald-400' : (st.isDelayed ? 'card-delay-blink border-red-500 bg-red-50/30' : 'border-slate-200')} shadow-sm space-y-3">
+                    <div class="bg-white rounded-2xl p-4 border-2 ${st.isDelayed ? 'card-delay-blink border-red-500 bg-red-50/30' : 'border-slate-200'} shadow-sm space-y-3">
                         <div class="flex items-start justify-between gap-2">
                             <div class="space-y-1.5">
-                                <div class="flex flex-wrap items-center gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
                                     <span class="text-xs font-black px-2.5 py-1 rounded-full bg-slate-900 text-amber-300">#${o.fileNo}</span>
-                                    <span class="px-2.5 py-1 rounded-xl bg-emerald-500 text-white text-xs font-black shadow-sm">
+                                    <span class="px-2 py-1 rounded-xl bg-emerald-500 text-white text-xs font-black shadow-sm">
                                         جاهز: ${readyDoors} / ${getOrderTotalDoors(o)}
                                     </span>
-                                    ${st.isDelayed ? `<span class="px-2.5 py-1 rounded-xl bg-red-600 text-white text-xs font-black shadow-sm">متأخر (${st.daysOld} أيام)</span>` : ''}
-                                    ${isPartialFollowUp ? '<span class="px-2.5 py-1 rounded-xl bg-amber-500 text-white text-xs font-black shadow-sm">الجزء المتبقي</span>' : ''}
+                                    <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold"><i class="fa-regular fa-calendar ml-1"></i>${oDate}</span>
+                                    ${st.isDelayed ? `<span class="px-2 py-0.5 rounded-xl bg-red-600 text-white text-xs font-black shadow-sm">متأخر (${st.daysOld} أيام)</span>` : ''}
+                                    ${isPartialFollowUp ? '<span class="px-2 py-0.5 rounded-xl bg-amber-500 text-white text-xs font-black shadow-sm">الجزء المتبقي</span>' : ''}
                                 </div>
                                 ${renderColorChipsHtml(o)}
-                                <h3 class="text-base sm:text-lg font-black text-slate-900">${o.clientName}</h3>
+                                <h3 class="text-base font-black text-slate-900">${o.clientName}</h3>
                                 <p class="text-xs font-extrabold text-slate-600">فلات: ${o.flatDoors || 0} | U: ${o.uDoors || 0}</p>
                             </div>
                             <div class="text-left">
-                                <span class="text-lg font-black ${st.done ? 'text-emerald-600' : 'text-blue-700'}">${st.pct}%</span>
+                                <span class="text-lg font-black text-blue-700">${st.pct}%</span>
                                 ${adminBtns}
                             </div>
                         </div>
@@ -2540,19 +2736,21 @@
                         ${noteBlock}
                         ${actionBlock}
                     </div>`;
-                }).join('') || '<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-500 font-bold">لا توجد طلبات مطابقة</div>';
+                }).join('') || '<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-500 font-bold">لا توجد طلبات قيد التنفيذ</div>';
 
-                tbodyEl.innerHTML = list.map(o => {
+                tbodyEl.innerHTML = filteredList.map(o => {
                     const st = calcOrderStats(o);
                     const stageCells = STAGE_KEYS.map(k => {
                         const v = Number(o[k]) || 0;
-                        return `<td class="py-2.5 px-2 font-black ${v <= 0 ? 'bg-emerald-50 text-emerald-700' : 'text-slate-900'}">${v}</td>`;
+                        const canEditCell = isAdminUser || hasPerm(k);
+                        const clickable = v > 0 && canEditCell;
+                        return `<td ${clickable ? `onclick="window.openTableStageEditor('${o.id}','${k}')"` : ''} title="${clickable ? 'اضغط لتحديث الكمية' : ''}" class="py-2.5 px-2 font-black ${v <= 0 ? 'bg-emerald-50 text-emerald-700' : (clickable ? 'text-blue-800 bg-amber-50/70 hover:bg-amber-200 cursor-pointer underline decoration-dotted' : 'text-slate-900')}">${v}</td>`;
                     }).join('');
                     return `
                     <tr class="${st.isDelayed ? 'bg-red-50' : 'hover:bg-slate-50'}">
                         <td class="py-2.5 px-2.5 font-black">#${o.fileNo}</td>
                         <td class="py-2.5 px-3 text-right font-extrabold">${o.clientName}</td>
-                        <td class="py-2.5 px-2 font-black text-sm sm:text-base text-amber-950">${getColorSummaryText(o)}</td>
+                        <td class="py-2.5 px-2 font-black text-xs sm:text-sm text-amber-950">${getColorSummaryText(o)}</td>
                         <td class="py-2.5 px-2">${o.flatDoors || 0}</td>
                         <td class="py-2.5 px-2">${o.uDoors || 0}</td>
                         ${stageCells}
@@ -2571,18 +2769,36 @@
                     </tr>`;
                 }).join('');
 
-                renderReadyStrip();
+                renderReadyStrip(readyCardsList);
             };
 
-            function renderClients() {
+            window.renderClients = function () {
                 const cards = document.getElementById('clients-cards');
                 const tbody = document.getElementById('clients-tbody');
-                cards.innerHTML = state.clients.map(c => {
+                const searchQ = (document.getElementById('clients-search')?.value || '').trim().toLowerCase();
+                const sortMode = (document.getElementById('clients-sort')?.value) || 'newest';
+
+                const filteredClients = state.clients.filter(c => {
+                    if (!searchQ) return true;
+                    const colorTxt = getColorSummaryText(c).toLowerCase();
+                    return String(c.fileNo || '').toLowerCase().includes(searchQ) ||
+                           String(c.clientName || '').toLowerCase().includes(searchQ) ||
+                           colorTxt.includes(searchQ);
+                }).sort((a, b) => {
+                    if (sortMode === 'oldest') return (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0);
+                    if (sortMode === 'file') return String(a.fileNo).localeCompare(String(b.fileNo), undefined, { numeric: true });
+                    if (sortMode === 'name') return String(a.clientName).localeCompare(String(b.clientName), 'ar');
+                    return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+                });
+
+                cards.innerHTML = filteredClients.map(c => {
                     const tot = (Number(c.flatDoors) || 0) + (Number(c.uDoors) || 0);
+                    const cDate = c.dateStr || formatDateFromTs(c.createdAt);
                     return `
                     <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <span class="px-2.5 py-0.5 rounded-full bg-slate-900 text-amber-300 text-xs font-black">#${c.fileNo}</span>
+                            <span class="text-[11px] font-bold text-slate-500"><i class="fa-regular fa-calendar ml-1"></i>${cDate}</span>
                             <span class="text-xs font-black text-slate-600">الإجمالي: ${tot} باب</span>
                         </div>
                         ${renderColorChipsHtml(c)}
@@ -2594,18 +2810,20 @@
                             <button type="button" onclick="window.deleteClient('${c.id}')" class="px-3 py-2 rounded-xl bg-red-50 text-red-700 text-xs font-bold">حذف</button>
                         </div>
                     </div>`;
-                }).join('') || '<div class="col-span-full text-center text-slate-500 py-6 font-bold">لا يوجد عملاء</div>';
+                }).join('') || '<div class="col-span-full text-center text-slate-500 py-6 font-bold">لا يوجد عملاء مطابقون للبحث</div>';
 
-                tbody.innerHTML = state.clients.map(c => {
+                tbody.innerHTML = filteredClients.map(c => {
                     const tot = (Number(c.flatDoors) || 0) + (Number(c.uDoors) || 0);
+                    const cDate = c.dateStr || formatDateFromTs(c.createdAt);
                     return `
                     <tr>
                         <td class="py-2.5 px-3 font-black">#${c.fileNo}</td>
                         <td class="py-2.5 px-4 text-right font-extrabold">${c.clientName}</td>
-                        <td class="py-2.5 px-3 font-black text-sm sm:text-base text-amber-950">${getColorSummaryText(c)}</td>
+                        <td class="py-2.5 px-3 font-black text-xs sm:text-sm text-amber-950">${getColorSummaryText(c)}</td>
                         <td class="py-2.5 px-3">${c.flatDoors || 0}</td>
                         <td class="py-2.5 px-3">${c.uDoors || 0}</td>
                         <td class="py-2.5 px-3 font-black">${tot}</td>
+                        <td class="py-2.5 px-3 text-slate-500">${cDate}</td>
                         <td class="py-2.5 px-4 whitespace-nowrap">
                             <button type="button" onclick="window.pushClientToProduction('${c.id}')" class="px-2.5 py-1 rounded bg-blue-700 text-white text-xs font-bold">تصنيع</button>
                             <button type="button" onclick="window.openOrderModal('${c.id}')" class="px-2.5 py-1 rounded bg-slate-200 text-xs font-bold">تعديل</button>
@@ -2613,7 +2831,7 @@
                         </td>
                     </tr>`;
                 }).join('');
-            }
+            };
 
             function renderReport() {
                 const curDate = todayStr();
@@ -2690,7 +2908,8 @@
             }
 
             function renderWarehouse() {
-                document.getElementById('wh-cards').innerHTML = state.warehouse.map(w => `
+                const sortedWh = [...state.warehouse].sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+                document.getElementById('wh-cards').innerHTML = sortedWh.map(w => `
                     <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2 text-xs">
                         <div class="flex justify-between items-center">
                             <span class="font-black text-sm">#${w.fileNo} - ${w.clientName}</span>
@@ -2700,7 +2919,7 @@
                         <p class="text-slate-400 font-bold">${w.dateStr} - ${w.dayName}</p>
                     </div>`).join('') || '<div class="col-span-full text-center text-slate-500 py-6 font-bold">المستودع فارغ حالياً</div>';
 
-                document.getElementById('wh-tbody').innerHTML = state.warehouse.map((w, i) => `
+                document.getElementById('wh-tbody').innerHTML = sortedWh.map((w, i) => `
                     <tr>
                         <td class="py-2 px-2">${i + 1}</td><td class="py-2 px-3 font-black">#${w.fileNo}</td>
                         <td class="py-2 px-4 text-right font-extrabold">${w.clientName}</td><td class="py-2 px-2 font-black text-sm sm:text-base text-amber-950">${getColorSummaryText(w)}</td>
@@ -2831,7 +3050,7 @@
                 state.report = getTodayOnlyReport(state.report);
                 updateKPIs();
                 window.renderProduction();
-                renderClients();
+                window.renderClients();
                 renderReport();
                 renderWarehouse();
                 window.renderUsers();
