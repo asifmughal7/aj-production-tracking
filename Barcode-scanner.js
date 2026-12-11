@@ -47,34 +47,9 @@ class BarcodeScanner {
 
 window.BarcodeScanner = BarcodeScanner;
 
-// ہر رول/صلاحیت کے مطابق مرحلے کی میپنگ (برواز، حلق، لیمینیشن/تلبيس، شريط وغیرہ)
-window.ROLE_STAGE_MAP = {
-  barwaz: 'remL',
-  haluq: 'remK',
-  lamination: 'remJ',
-  talbees: 'remJ',
-  sharit: 'remH',
-  sanfara: 'remI',
-  flat_saw: 'remF',
-  u_saw: 'remG',
-  u_molding: 'remM',
-  check: 'remN',
-  remF: 'remF',
-  remG: 'remG',
-  remH: 'remH',
-  remI: 'remI',
-  remJ: 'remJ',
-  remK: 'remK',
-  remL: 'remL',
-  remM: 'remM',
-  remN: 'remN'
-};
-
 window.getAssignedStageForUser = function (user, parsedType, order) {
   const stageKeys = ['remF', 'remG', 'remH', 'remI', 'remJ', 'remK', 'remL', 'remM', 'remN'];
   const perms = Array.isArray(user?.permissions) ? user.permissions : [];
-
-  // اگر بارکوڈ میں واضح ٹائپ ہو (مثلاً B/BARWAZ یا H/HALUQ یا L/LAMINATION)
   const codeMap = {
     B: 'remL', BARWAZ: 'remL',
     H: 'remK', HALUQ: 'remK',
@@ -123,24 +98,21 @@ window.attachBarcodeScannerUI = function (handlers) {
     if (manualInp) setTimeout(() => manualInp.focus(), 100);
 
     if (!scannerInstance) {
-      scannerInstance = new BarcodeScanner(
-        'qr-reader',
-        async (decodedText) => {
-          if (isProcessing) return;
-          isProcessing = true;
-          try {
-            await window.closeScannerModal();
-            await handlers.onBarcodeDetected(decodedText);
-          } finally {
-            isProcessing = false;
-          }
+      scannerInstance = new BarcodeScanner('qr-reader', async (decodedText) => {
+        if (isProcessing) return;
+        isProcessing = true;
+        try {
+          await window.closeScannerModal();
+          await handlers.onBarcodeDetected(decodedText);
+        } finally {
+          isProcessing = false;
         }
-      );
+      });
     }
     try {
       await scannerInstance.start();
     } catch (e) {
-      if (statusEl) statusEl.textContent = 'کیمرہ دستیاب نہیں، نیچے بارکوڈ لکھ کر Enter دبائیں';
+      if (statusEl) statusEl.textContent = 'کیمرہ دستیاب نہیں، نیچے بارکوڈ لکھ کر انٹر دبائیں';
     }
   };
 
