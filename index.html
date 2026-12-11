@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AJ Production Tracking System</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
@@ -16,7 +15,7 @@
         }
         .card-delay-blink { animation: delayBlink 1.5s infinite; }
         @media print {
-            .no-print, #login-screen, header, nav, #toast-box, #confirm-modal, #kpi-modal, #order-modal, #pwd-modal, #scanner-modal { display: none !important; }
+            .no-print, #login-screen, header, nav, #toast-box, #confirm-modal, #kpi-modal, #order-modal, #pwd-modal { display: none !important; }
             .print-hide-col { display: none !important; }
             body { background: #fff !important; }
         }
@@ -117,22 +116,14 @@
             <!-- Production Tab -->
             <section id="sec-production" class="space-y-4">
                 <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex flex-col gap-2 w-full sm:w-auto flex-1">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <input id="prod-search" type="text" oninput="window.renderProduction()" placeholder="بحث برقم الملف، العميل، أو اللون..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold w-full sm:w-64 outline-none focus:border-blue-600" />
-                            <select id="prod-filter" onchange="window.renderProduction()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold outline-none">
-                                <option value="all">الكل</option>
-                                <option value="active">قيد التنفيذ</option>
-                                <option value="ready">جاهز 100%</option>
-                                <option value="delayed">متأخر</option>
-                            </select>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <button id="btn-open-scanner" type="button" onclick="window.openScannerModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs sm:text-sm font-black flex items-center gap-2 shadow">
-                                <i class="fa-solid fa-barcode"></i>
-                                <span>اسکین بارکوڈ (حسب صلاحیت)</span>
-                            </button>
-                        </div>
+                    <div class="flex flex-wrap items-center gap-2 flex-1">
+                        <input id="prod-search" type="text" oninput="window.renderProduction()" placeholder="بحث برقم الملف، العميل، أو اللون..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold w-full sm:w-64 outline-none focus:border-blue-600" />
+                        <select id="prod-filter" onchange="window.renderProduction()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold outline-none">
+                            <option value="all">الكل</option>
+                            <option value="active">قيد التنفيذ</option>
+                            <option value="ready">جاهز 100%</option>
+                            <option value="delayed">متأخر</option>
+                        </select>
                     </div>
                     <div id="prod-admin-actions" class="hidden flex flex-wrap items-center gap-2">
                         <form onsubmit="window.handleQuickFetch(event)" class="flex gap-1.5">
@@ -456,22 +447,6 @@
         </div>
     </div>
 
-    <!-- Barcode Scanner Modal -->
-    <div id="scanner-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-        <div class="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3 text-center">
-            <div class="flex items-center justify-between border-b pb-2.5">
-                <h3 class="text-base font-black text-slate-900">اسکین بارکوڈ</h3>
-                <button type="button" onclick="window.closeScannerModal()" class="text-slate-400 hover:text-slate-700 font-black text-lg">✕</button>
-            </div>
-            <p id="scanner-status-text" class="text-xs font-extrabold text-blue-800 bg-blue-50 py-2 px-3 rounded-xl"></p>
-            <div id="qr-reader" class="w-full rounded-2xl overflow-hidden border-2 border-slate-300"></div>
-            <form onsubmit="window.handleManualBarcodeSubmit(event)" class="flex gap-2">
-                <input id="manual-barcode-inp" type="text" placeholder="مثال: 185-205-B-01 یا 185-205-H-01" class="flex-1 px-3 py-2 rounded-xl border-2 border-blue-500 text-xs sm:text-sm font-black text-center" />
-                <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-black">تأیید</button>
-            </form>
-        </div>
-    </div>
-
     <!-- Confirm Modal -->
     <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
         <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-4 text-center">
@@ -481,7 +456,8 @@
                 <button id="confirm-no" type="button" class="px-5 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">إلغاء</button>
             </div>
         </div>
-    </div><script src="barcode-scanner.js"></script>
+    </div>
+
     <script>
         (() => {
             const MAX_COLORS_PER_TYPE = 5;
@@ -687,9 +663,6 @@
                         o.stageColors[k] = {};
                     }
                 });
-                if (!o.scannedBarcodes || typeof o.scannedBarcodes !== 'object') {
-                    o.scannedBarcodes = {};
-                }
                 return o.stageColors;
             }
 
@@ -774,7 +747,7 @@
                     uColors: [{ color: '205', qty: 4 }],
                     remF: 3, remG: 4, remH: 91, remI: 0, remJ: 0,
                     remK: 245, remL: 490, remM: 0, remN: 0, uInJ: 0, uDoneCheck: 0,
-                    sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0, talbeesCounted: 0, scannedBarcodes: {}, notes: '',
+                    sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0, talbeesCounted: 0, notes: '',
                     createdAt: Date.now() - (4 * 86400000) - 3600000
                 };
                 ensureOrderColorMaps(ord185);
@@ -1697,7 +1670,7 @@
                 return out.length ? out : [{ color: entries[0][0], qty }];
             }
 
-            window.commitStage = async function (orderId, field, colorKey = '', barcodeLockCode = '') {
+            window.commitStage = async function (orderId, field, colorKey = '') {
                 await enforceDailyReportRollover(true);
                 const o = state.production.find(x => x.id === orderId);
                 if (!o) return;
@@ -1713,13 +1686,6 @@
                 if (qty <= 0) {
                     toast('أدخل كمية منجزة أكبر من صفر', 'warn');
                     return;
-                }
-
-                if (barcodeLockCode) {
-                    if (!Array.isArray(o.scannedBarcodes[field])) o.scannedBarcodes[field] = [];
-                    if (!o.scannedBarcodes[field].includes(barcodeLockCode)) {
-                        o.scannedBarcodes[field].push(barcodeLockCode);
-                    }
                 }
 
                 if (isColorStage) {
@@ -1830,17 +1796,6 @@
                     ...extraIds.map(eid => removeDoc('report', eid))
                 ]);
             };
-
-            function parseBarcodeString(rawCode) {
-                const code = String(rawCode || '').trim();
-                const parts = code.split('-').map(s => s.trim()).filter(Boolean);
-                const fileNo = parts[0] || '';
-                const colorPart = parts[1] || '';
-                const maybeType = parts[2] || '';
-                const knownTypes = new Set(['B', 'BARWAZ', 'H', 'HALUQ', 'LM', 'LAM', 'LAMINATION', 'T', 'TALBEES', 'SH', 'SHARIT', 'SN', 'SANFARA', 'F', 'U', 'M', 'C', 'CHECK']);
-                const typePart = knownTypes.has(maybeType.toUpperCase()) ? maybeType.toUpperCase() : '';
-                return { code, fileNo, colorPart, typePart };
-            }
 
             window.handleDispatch = async function (orderId, type) {
                 const o = state.production.find(x => x.id === orderId);
@@ -1994,7 +1949,7 @@
                     remF: flatDoors, remG: uDoors,
                     remH: 0, remI: 0, remJ: 0, remK: tot * 2.5, remL: tot * 5, remM: 0, remN: 0,
                     uInJ: 0, uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0,
-                    hasPartialDispatch: false, dispatchBatchCount: 0, scannedBarcodes: {},
+                    hasPartialDispatch: false, dispatchBatchCount: 0,
                     talbeesCounted: 0, lastReadyAt: 0, notes: '', createdAt: Date.now()
                 };
                 state.production.unshift(ord);
@@ -2562,25 +2517,23 @@
                     </div>`;
                 }).join('') || '<div class="col-span-full text-center text-slate-500 py-6 font-bold">لا يوجد عملاء</div>';
 
-                if (tbody) {
-                    tbody.innerHTML = state.clients.map(c => {
-                        const tot = (Number(c.flatDoors) || 0) + (Number(c.uDoors) || 0);
-                        return `
-                        <tr>
-                            <td class="py-2.5 px-3 font-black">#${c.fileNo}</td>
-                            <td class="py-2.5 px-4 text-right font-extrabold">${c.clientName}</td>
-                            <td class="py-2.5 px-3 font-black text-sm sm:text-base text-amber-950">${getColorSummaryText(c)}</td>
-                            <td class="py-2.5 px-3">${c.flatDoors || 0}</td>
-                            <td class="py-2.5 px-3">${c.uDoors || 0}</td>
-                            <td class="py-2.5 px-3 font-black">${tot}</td>
-                            <td class="py-2.5 px-4 whitespace-nowrap">
-                                <button type="button" onclick="window.pushClientToProduction('${c.id}')" class="px-2.5 py-1 rounded bg-blue-700 text-white text-xs font-bold">تصنيع</button>
-                                <button type="button" onclick="window.openOrderModal('${c.id}')" class="px-2.5 py-1 rounded bg-slate-200 text-xs font-bold">تعديل</button>
-                                <button type="button" onclick="window.deleteClient('${c.id}')" class="px-2.5 py-1 rounded bg-red-100 text-red-700 text-xs font-bold">حذف</button>
-                            </td>
-                        </tr>`;
-                    }).join('');
-                }
+                tbody.innerHTML = state.clients.map(c => {
+                    const tot = (Number(c.flatDoors) || 0) + (Number(c.uDoors) || 0);
+                    return `
+                    <tr>
+                        <td class="py-2.5 px-3 font-black">#${c.fileNo}</td>
+                        <td class="py-2.5 px-4 text-right font-extrabold">${c.clientName}</td>
+                        <td class="py-2.5 px-3 font-black text-sm sm:text-base text-amber-950">${getColorSummaryText(c)}</td>
+                        <td class="py-2.5 px-3">${c.flatDoors || 0}</td>
+                        <td class="py-2.5 px-3">${c.uDoors || 0}</td>
+                        <td class="py-2.5 px-3 font-black">${tot}</td>
+                        <td class="py-2.5 px-4 whitespace-nowrap">
+                            <button type="button" onclick="window.pushClientToProduction('${c.id}')" class="px-2.5 py-1 rounded bg-blue-700 text-white text-xs font-bold">تصنيع</button>
+                            <button type="button" onclick="window.openOrderModal('${c.id}')" class="px-2.5 py-1 rounded bg-slate-200 text-xs font-bold">تعديل</button>
+                            <button type="button" onclick="window.deleteClient('${c.id}')" class="px-2.5 py-1 rounded bg-red-100 text-red-700 text-xs font-bold">حذف</button>
+                        </td>
+                    </tr>`;
+                }).join('');
             }
 
             function renderReport() {
@@ -2628,37 +2581,33 @@
                         </div>
                     </div>`).join('') || '<div class="col-span-full text-center text-slate-500 py-6 font-bold">لا توجد بيانات إنتاج مسجلة اليوم</div>';
 
-                const tbody = document.getElementById('report-tbody');
-                const tfoot = document.getElementById('report-tfoot');
-                if (tbody && tfoot) {
-                    tbody.innerHTML = cleanReport.map((r, i) => `
-                        <tr>
-                            <td class="py-2 px-2">${i + 1}</td>
-                            <td class="py-2 px-2.5 font-black">#${r.fileNo}</td>
-                            <td class="py-2 px-3 text-right font-extrabold">${r.clientName}</td>
-                            <td class="py-2 px-2 font-black text-sm sm:text-base text-amber-950 print-hide-col">${getColorSummaryText(r)}</td>
-                            <td class="py-2 px-2">${r.cutFlat || 0}</td>
-                            <td class="py-2 px-2">${r.cutU || 0}</td>
-                            <td class="py-2 px-2">${r.doneSharit || 0}</td>
-                            <td class="py-2 px-2">${r.doneSanfara || 0}</td>
-                            <td class="py-2 px-2">${r.doneTalbees || 0}</td>
-                            <td class="py-2 px-2">${r.doneHaluq || 0}</td>
-                            <td class="py-2 px-2">${r.doneBarwaz || 0}</td>
-                            <td class="py-2 px-2">${r.doneU || 0}</td>
-                            <td class="py-2 px-2">${r.doneCheck || 0}</td>
-                            <td class="py-2 px-2.5 print-hide-col">${r.dateStr}</td>
-                            <td class="py-2 px-2.5 print-hide-col">${r.dayName}</td>
-                        </tr>`).join('');
+                document.getElementById('report-tbody').innerHTML = cleanReport.map((r, i) => `
+                    <tr>
+                        <td class="py-2 px-2">${i + 1}</td>
+                        <td class="py-2 px-2.5 font-black">#${r.fileNo}</td>
+                        <td class="py-2 px-3 text-right font-extrabold">${r.clientName}</td>
+                        <td class="py-2 px-2 font-black text-sm sm:text-base text-amber-950 print-hide-col">${getColorSummaryText(r)}</td>
+                        <td class="py-2 px-2">${r.cutFlat || 0}</td>
+                        <td class="py-2 px-2">${r.cutU || 0}</td>
+                        <td class="py-2 px-2">${r.doneSharit || 0}</td>
+                        <td class="py-2 px-2">${r.doneSanfara || 0}</td>
+                        <td class="py-2 px-2">${r.doneTalbees || 0}</td>
+                        <td class="py-2 px-2">${r.doneHaluq || 0}</td>
+                        <td class="py-2 px-2">${r.doneBarwaz || 0}</td>
+                        <td class="py-2 px-2">${r.doneU || 0}</td>
+                        <td class="py-2 px-2">${r.doneCheck || 0}</td>
+                        <td class="py-2 px-2.5 print-hide-col">${r.dateStr}</td>
+                        <td class="py-2 px-2.5 print-hide-col">${r.dayName}</td>
+                    </tr>`).join('');
 
-                    tfoot.innerHTML = `
-                        <tr>
-                            <td colspan="3" class="py-2.5 px-3 text-right">الإجمالي</td>
-                            <td class="print-hide-col"></td>
-                            <td>${sum.cutFlat}</td><td>${sum.cutU}</td><td>${sum.doneSharit}</td><td>${sum.doneSanfara}</td><td>${sum.doneTalbees}</td>
-                            <td>${sum.doneHaluq}</td><td>${sum.doneBarwaz}</td><td>${sum.doneU}</td><td>${sum.doneCheck}</td>
-                            <td class="print-hide-col"></td><td class="print-hide-col"></td>
-                        </tr>`;
-                }
+                document.getElementById('report-tfoot').innerHTML = `
+                    <tr>
+                        <td colspan="3" class="py-2.5 px-3 text-right">الإجمالي</td>
+                        <td class="print-hide-col"></td>
+                        <td>${sum.cutFlat}</td><td>${sum.cutU}</td><td>${sum.doneSharit}</td><td>${sum.doneSanfara}</td><td>${sum.doneTalbees}</td>
+                        <td>${sum.doneHaluq}</td><td>${sum.doneBarwaz}</td><td>${sum.doneU}</td><td>${sum.doneCheck}</td>
+                        <td class="print-hide-col"></td><td class="print-hide-col"></td>
+                    </tr>`;
             }
 
             function renderWarehouse() {
@@ -2672,18 +2621,15 @@
                         <p class="text-slate-400 font-bold">${w.dateStr} - ${w.dayName}</p>
                     </div>`).join('') || '<div class="col-span-full text-center text-slate-500 py-6 font-bold">المستودع فارغ حالياً</div>';
 
-                const tbody = document.getElementById('wh-tbody');
-                if (tbody) {
-                    tbody.innerHTML = state.warehouse.map((w, i) => `
-                        <tr>
-                            <td class="py-2 px-2">${i + 1}</td><td class="py-2 px-3 font-black">#${w.fileNo}</td>
-                            <td class="py-2 px-4 text-right font-extrabold">${w.clientName}</td><td class="py-2 px-2 font-black text-sm sm:text-base text-amber-950">${getColorSummaryText(w)}</td>
-                            <td class="py-2 px-3">${w.flatQty || 0}</td><td class="py-2 px-3">${w.uQty || 0}</td>
-                            <td class="py-2 px-3">${w.haluq || 0}</td><td class="py-2 px-3">${w.barwaz || 0}</td>
-                            <td class="py-2 px-3 font-black">${w.totalDoors || 0}</td><td class="py-2 px-3">${w.type}</td>
-                            <td class="py-2 px-3">${w.dateStr}</td><td class="py-2 px-3">${w.dayName}</td>
-                        </tr>`).join('');
-                }
+                document.getElementById('wh-tbody').innerHTML = state.warehouse.map((w, i) => `
+                    <tr>
+                        <td class="py-2 px-2">${i + 1}</td><td class="py-2 px-3 font-black">#${w.fileNo}</td>
+                        <td class="py-2 px-4 text-right font-extrabold">${w.clientName}</td><td class="py-2 px-2 font-black text-sm sm:text-base text-amber-950">${getColorSummaryText(w)}</td>
+                        <td class="py-2 px-3">${w.flatQty || 0}</td><td class="py-2 px-3">${w.uQty || 0}</td>
+                        <td class="py-2 px-3">${w.haluq || 0}</td><td class="py-2 px-3">${w.barwaz || 0}</td>
+                        <td class="py-2 px-3 font-black">${w.totalDoors || 0}</td><td class="py-2 px-3">${w.type}</td>
+                        <td class="py-2 px-3">${w.dateStr}</td><td class="py-2 px-3">${w.dayName}</td>
+                    </tr>`).join('');
             }
 
             function renderSettingsDeleteLists() {
@@ -2746,7 +2692,6 @@
                 }
 
                 const tbody = document.getElementById('usr-tbody');
-                if (!tbody) return;
                 const users = getUsersList();
                 tbody.innerHTML = users.map(u => {
                     const isProtected = u.isSuperAdmin || String(u.username).toLowerCase() === 'aj';
@@ -2816,66 +2761,6 @@
             });
 
             document.addEventListener('DOMContentLoaded', () => {
-                window.attachBarcodeScannerUI({
-                    canUseScanner: () => Boolean(currentUser),
-                    notify: toast,
-                    getRoleHintText: () => {
-                        if (!currentUser) return '';
-                        if (currentUser.isSuperAdmin) return 'صلاحية المدير: يقرأ جميع المراحل بدون تكرار';
-                        const s = (currentUser.permissions || []).filter(p => STAGE_KEYS.includes(p)).map(k => STAGES[k]?.title).filter(Boolean);
-                        return `مرحلتك المخصصة: ${s.join('، ') || 'غير محددة'}`;
-                    },
-                    onBarcodeDetected: async (rawCode) => {
-                        const { code, fileNo, colorPart, typePart } = parseBarcodeString(rawCode);
-                        const order = (state.production || []).find(x => String(x.fileNo).trim() === fileNo);
-                        if (!order) {
-                            toast(`فائل #${fileNo} نہیں ملا`, 'err');
-                            return;
-                        }
-                        const resolved = window.getAssignedStageForUser(currentUser, typePart, order);
-                        if (!resolved) {
-                            toast('آپ کے لیے کوئی مرحلہ مقرر نہیں ہے', 'err');
-                            return;
-                        }
-                        if (resolved.forbidden) {
-                            toast(`آپ صرف اپنے کام کا بارکوڈ اسکین کر سکتے ہیں (${STAGES[resolved.forbidden]?.title || ''} آپ کے لیے نہیں ہے)`, 'err');
-                            return;
-                        }
-                        ensureOrderColorMaps(order);
-                        if (!Array.isArray(order.scannedBarcodes[resolved])) {
-                            order.scannedBarcodes[resolved] = [];
-                        }
-                        if (order.scannedBarcodes[resolved].includes(code)) {
-                            toast(`یہ بارکوڈ (${code}) پہلے ہی اسکین ہو چکا ہے، دوبارہ شمار نہیں ہوگا`, 'err');
-                            return;
-                        }
-
-                        let chosenColor = '';
-                        let maxAvail = Number(order[resolved]) || 0;
-                        if (COLOR_STAGES.has(resolved)) {
-                            const mapObj = order.stageColors[resolved] || {};
-                            if (colorPart && (Number(mapObj[colorPart]) || 0) > 0) {
-                                chosenColor = colorPart;
-                                maxAvail = Number(mapObj[colorPart]) || 0;
-                            } else {
-                                const first = Object.entries(mapObj).find(([, v]) => (Number(v) || 0) > 0);
-                                chosenColor = first ? first[0] : '';
-                                maxAvail = first ? Number(first[1]) || 0 : 0;
-                            }
-                        }
-
-                        if (maxAvail <= 0) {
-                            toast(`${STAGES[resolved]?.title || ''} میں مقدار ختم ہو چکی ہے`, 'warn');
-                            return;
-                        }
-
-                        const deductQty = Math.min(1, maxAvail);
-                        const stepKey = chosenColor ? `${order.id}:${resolved}:${chosenColor}` : `${order.id}:${resolved}`;
-                        pendingStepValues[stepKey] = deductQty;
-                        await window.commitStage(order.id, resolved, chosenColor, code);
-                    }
-                });
-
                 enforceDailyReportRollover(true).catch(() => {});
                 try {
                     const raw = localStorage.getItem(SESSION_KEY);
