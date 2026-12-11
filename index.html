@@ -202,18 +202,17 @@
 
             <!-- Clients Tab -->
             <section id="sec-clients" class="hidden bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex flex-wrap items-center gap-2 flex-1">
-                        <h2 class="text-base font-black text-slate-900 ml-2">قاعدة بيانات العملاء</h2>
-                        <div class="relative w-full sm:w-64">
-                            <input id="clients-search" type="text" oninput="window.renderClients()" placeholder="بحث بالاسم، رقم الملف، أو اللون..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold outline-none focus:border-blue-600" />
-                        </div>
-                        <select id="clients-sort" onchange="window.renderClients()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold outline-none bg-slate-50">
-                            <option value="newest">الأحدث تاريخاً</option>
-                            <option value="oldest">الأقدم تاريخاً</option>
-                            <option value="file">رقم الملف</option>
-                            <option value="name">الاسم أبجدياً</option>
-                        </select>
+                <div class="flex items-center gap-2 my-3">
+  <!-- چھوٹی سرچ بار -->
+  <div class="relative flex-1">
+    <input id="clients-search" type="text" placeholder="بحث رقم الملف، العمیل، أو اللون..." class="w-full border border-gray-300 p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+  </div>
+
+  <!-- اسکین بٹن -->
+  <button id="open-scanner-btn" onclick="startBarcodeScanner()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors shrink-0">
+    اسکین کریں
+  </button>
+</div>
                     </div><button id="open-scanner-btn" onclick="startBarcodeScanner()">اسکین کریں</button>
                     <div class="flex items-center gap-2">
                         <button type="button" onclick="window.openOrderModal()" class="px-3.5 py-2 rounded-xl bg-blue-700 text-white text-xs font-extrabold">+ إضافة عميل</button>
