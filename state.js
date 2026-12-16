@@ -245,7 +245,7 @@
     AJ.getTotalDoorsCount = function () {
         const prodDoors = AJ.state.production.reduce((s, o) => s + AJ.getOrderTotalDoors(o), 0);
         const whDoors = AJ.state.warehouse.reduce((s, w) => s + (Number(w.totalDoors) || ((Number(w.flatQty) || 0) + (Number(w.uQty) || 0))), 0);
-        return prodDoors + whDoors;
+        return prodDoors;
     };
 
     AJ.getReadyDoorsTotal = function () {
