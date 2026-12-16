@@ -56,12 +56,11 @@
         </header>
 
         <main class="max-w-7xl w-full mx-auto p-4 space-y-5 flex-1">
-            <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div onclick="window.openKpiDetails('active')" class="cursor-pointer bg-white rounded-2xl p-4 border border-slate-200 shadow-sm"><div class="text-xs font-extrabold text-slate-500">طلبات قيد التصنيع</div><div id="kpi-active" class="text-2xl font-black text-slate-900 mt-1">0</div><div id="kpi-sub-active" class="text-[11px] font-bold text-slate-400 mt-1">إجمالي الأبواب: 0</div></div>
                 <div onclick="window.openKpiDetails('doors')" class="cursor-pointer bg-white rounded-2xl p-4 border border-slate-200 shadow-sm"><div class="text-xs font-extrabold text-slate-500">أبواب تحت التصنيع</div><div id="kpi-doors" class="text-2xl font-black text-blue-700 mt-1">0</div><div id="kpi-sub-doors" class="text-[11px] font-bold text-slate-400 mt-1">إجمالي الأبواب: 0</div></div>
                 <div onclick="window.openKpiDetails('ready')" class="cursor-pointer bg-white rounded-2xl p-4 border border-slate-200 shadow-sm"><div class="text-xs font-extrabold text-slate-500">طلبات جاهزة 100%</div><div id="kpi-ready" class="text-2xl font-black text-emerald-600 mt-1">0</div><div id="kpi-sub-ready" class="text-[11px] font-bold text-slate-400 mt-1">إجمالي الأبواب: 0</div></div>
                 <div onclick="window.openKpiDetails('wh')" class="cursor-pointer bg-white rounded-2xl p-4 border border-slate-200 shadow-sm"><div class="text-xs font-extrabold text-slate-500">دفعات المستودع</div><div id="kpi-wh" class="text-2xl font-black text-amber-600 mt-1">0</div><div id="kpi-sub-wh" class="text-[11px] font-bold text-slate-400 mt-1">إجمالي الأبواب: 0</div></div>
-                <div onclick="window.openKpiDetails('monthly')" class="cursor-pointer bg-indigo-950 text-white rounded-2xl p-4 shadow-sm col-span-2 sm:col-span-1"><div class="text-xs font-extrabold text-emerald-300">الأبواب الجاهزة (الشهر)</div><div id="kpi-monthly" class="text-2xl font-black text-emerald-300 mt-1">0</div><div id="kpi-sub-monthly" class="text-[11px] font-bold text-indigo-200 mt-1">الأبواب الجاهزة: 0 / 0</div></div>
             </section>
 
             <section id="sec-production" class="space-y-4">
@@ -433,7 +432,6 @@
             }
             const hasPerm = k => Boolean(currentUser && (currentUser.isSuperAdmin === true || (Array.isArray(currentUser.permissions) && currentUser.permissions.includes(k))));
             const canOrders = () => Boolean(currentUser && (currentUser.isSuperAdmin === true || hasPerm('manage_orders')));
-            const totDoorsAll = () => sumArr((state.production || []).map(ordDoors));
             const readyTotal = () => sumArr([
                 Math.max(0, Number(state.readyBonusDoors) || 0),
                 sumArr((state.production || []).map(readyDoorsOrd)),
@@ -479,15 +477,6 @@
                 else if (type === 'doors') { const f = sumArr(state.production.map(o => o.flatDoors)), u = sumArr(state.production.map(o => o.uDoors)); t.textContent = `أبواب تحت التصنيع (${f + u} باب)`; b.innerHTML = `<div class="grid grid-cols-2 gap-2 mb-2 text-center"><div class="p-2 rounded-xl bg-amber-50 border"><div class="text-xs font-bold">فلات</div><div class="text-lg font-black text-amber-700">${f}</div></div><div class="p-2 rounded-xl bg-blue-50 border"><div class="text-xs font-bold">U</div><div class="text-lg font-black text-blue-700">${u}</div></div></div>` + state.production.map(o => `<div class="p-3 rounded-2xl bg-slate-50 border flex justify-between"><div><div class="font-black">#${o.fileNo} - ${o.clientName}</div><div class="text-xs font-bold text-slate-600">اللون: ${colText(o)}</div></div><span class="font-black text-xs">${ordDoors(o)} باب</span></div>`).join(''); }
                 else if (type === 'ready') { const r = state.production.filter(o => calcStats(o).done); t.textContent = `الطلبات الجاهزة (${r.length})`; b.innerHTML = r.map(o => `<div class="p-3 rounded-2xl bg-emerald-50 border flex justify-between"><div><div class="font-black text-emerald-950">#${o.fileNo} - ${o.clientName}</div><div class="text-xs font-bold text-emerald-800">اللون: ${colText(o)}</div></div><span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black">100%</span></div>`).join('') || '<p class="text-center text-slate-500 py-6 font-bold">لا توجد طلبات جاهزة</p>'; }
                 else if (type === 'wh') { t.textContent = `سجل المستودع (${state.warehouse.length})`; b.innerHTML = state.warehouse.map(w => `<div class="p-3 rounded-2xl bg-slate-50 border flex justify-between"><div><div class="font-black">#${w.fileNo} - ${w.clientName}</div><div class="text-xs font-bold text-slate-600">اللون: ${colText(w)} (${w.dateStr})</div></div><span class="px-2.5 py-1 rounded-xl text-xs font-black bg-emerald-100 text-emerald-800">${whDoors(w)} باب</span></div>`).join('') || '<p class="text-center text-slate-500 py-6 font-bold">المستودع فارغ</p>'; }
-                else if (type === 'monthly') {
-                    const m = readyTotal(), list = state.production.map(o => ({ o, fin: readyDoorsOrd(o) })).filter(x => x.fin > 0);
-                    const rst = Number(state.monthlyResetAt) || 0, whList = (state.warehouse || []).filter(w => !rst || (Number(w.createdAt) || 0) >= rst);
-                    t.textContent = `الأبواب الجاهزة للشهر: ${m} باب`;
-                    b.innerHTML = `<div class="p-3 rounded-2xl bg-indigo-950 text-white flex justify-between mb-2"><span class="text-xs font-bold text-emerald-300">الإجمالي (جاهز + مستودع)</span><span class="text-xl font-black text-emerald-300">${m} باب</span></div>`
-                        + list.map(({ o, fin }) => `<div class="p-3 rounded-2xl bg-emerald-50 border flex justify-between"><div class="font-black">#${o.fileNo} - ${o.clientName} (جاهز)</div><span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black">${fin} باب</span></div>`).join('')
-                        + whList.map(w => `<div class="p-3 rounded-2xl bg-amber-50 border flex justify-between"><div class="font-black">#${w.fileNo} - ${w.clientName} (مستودع)</div><span class="px-2.5 py-1 rounded-xl bg-amber-600 text-white text-xs font-black">${whDoors(w)} باب</span></div>`).join('')
-                        + (!list.length && !whList.length ? '<p class="text-center text-slate-500 py-4 font-bold">لا توجد أبواب محتسبة</p>' : '');
-                }
                 document.getElementById('kpi-modal').classList.remove('hidden');
             };
 
@@ -599,7 +588,7 @@
                     const remAdd = Math.max(0, Number((ordDoors(o) - readyDoorsOrd(o)).toFixed(2)));
                     if (remAdd > 0) { o.talbeesCounted = ordDoors(o); o.lastReadyAt = Date.now(); state.readyBonusDoors = sumArr([state.readyBonusDoors, remAdd]); }
                     const rF = Math.max(0, Number(((Number(o.flatDoors) || 0) - (Number(o.sentFlat) || 0)).toFixed(2))), rU = Math.max(0, Number(((Number(o.uDoors) || 0) - (Number(o.sentU) || 0)).toFixed(2)));
-                    const rH = Math.max(0, Number((calcHaluq(st.tot) - (Number(o.sentHaluq) || 0)).toFixed(2))), rB = Math.max(0, Number((calcBarwaz(st.tot) - (Number(o.sentBarwaz) || 0)).toFixed(2)));
+                    const rH = Math.max(0, Number((calcHaluq(st.tot) - (Number(o.remK) || 0)).toFixed(2))), rB = Math.max(0, Number((calcBarwaz(st.tot) - (Number(o.remL) || 0)).toFixed(2)));
                     const follow = Boolean(o.hasPartialDispatch) || (Number(o.sentFlat) || 0) > 0 || (Number(o.sentU) || 0) > 0 || (Number(o.sentHaluq) || 0) > 0 || (Number(o.sentBarwaz) || 0) > 0;
                     const wh = { id: `wh_${Date.now()}_final`, fileNo: o.fileNo, clientName: o.clientName, color: o.color, flatColors: o.flatColors || [], uColors: o.uColors || [], flatQty: rF, uQty: rU, haluq: rH, barwaz: rB, totalDoors: sumArr([rF, rU]), type: follow ? 'تم (الجزء المتبقي)' : 'تم (مكتمل)', dateStr: todayStr(), dayName: dayAr(), createdAt: Date.now() };
                     state.warehouse.unshift(wh); state.production = state.production.filter(x => x.id !== oid);
@@ -950,12 +939,12 @@
             function renderAll() {
                 applyAutoMonthReset();
                 state.report = todayRep(state.report);
-                const act = state.production.length, remD = sumArr(state.production.map(ordDoors)), totD = totDoorsAll();
+                const act = state.production.length, remD = sumArr(state.production.map(ordDoors));
                 const rOrd = state.production.filter(o => calcStats(o).done), rD = sumArr(rOrd.map(ordDoors));
-                const whC = state.warehouse.length, whD = sumArr(state.warehouse.map(whDoors)), mR = readyTotal();
-                ['active', 'doors', 'ready', 'wh', 'monthly'].forEach((k, i) => {
-                    document.getElementById(`kpi-${k}`).textContent = [act, remD, rOrd.length, whC, mR][i];
-                    document.getElementById(`kpi-sub-${k}`).textContent = [`إجمالي الأبواب: ${remD}`, `إجمالي الأبواب: ${remD}`, `إجمالي الأبواب: ${rD}`, `إجمالي الأبواب: ${whD}`, `الأبواب الجاهزة: ${mR} / ${totD}`][i];
+                const whC = state.warehouse.length, whD = sumArr(state.warehouse.map(whDoors));
+                ['active', 'doors', 'ready', 'wh'].forEach((k, i) => {
+                    document.getElementById(`kpi-${k}`).textContent = [act, remD, rOrd.length, whC][i];
+                    document.getElementById(`kpi-sub-${k}`).textContent = [`إجمالي الأبواب: ${remD}`, `إجمالي الأبواب: ${remD}`, `إجمالي الأبواب: ${rD}`, `إجمالي الأبواب: ${whD}`][i];
                 });
                 document.getElementById('cnt-production').textContent = act; document.getElementById('cnt-clients').textContent = state.clients.length; document.getElementById('cnt-warehouse').textContent = whC;
                 window.renderProduction(); window.renderClients(); renderReport(); renderWarehouse(); window.renderUsers();
