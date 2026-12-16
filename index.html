@@ -70,7 +70,6 @@
                         <input id="prod-search" type="text" oninput="window.renderProduction()" placeholder="بحث برقم الملف، العميل، أو اللون..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold w-full sm:w-64 outline-none focus:border-blue-600" />
                         <select id="prod-filter" onchange="window.renderProduction()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold outline-none"><option value="all">الكل (مرتب بالتاريخ)</option><option value="active">قيد التنفيذ فقط</option><option value="ready">جاهز 100% فقط</option><option value="delayed">متأخر (3+ أيام)</option></select>
                         <select id="prod-sort" onchange="window.renderProduction()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold outline-none bg-slate-50"><option value="newest">الأحدث أولاً (Date)</option><option value="oldest">الأقدم أولاً (Date)</option><option value="file">حسب رقم الملف</option></select>
-                        <button type="button" onclick="window.refreshMonthlyDoors()" class="px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold">تحديث الحساب</button>
                     </div>
                     <div id="prod-admin-actions" class="hidden flex flex-wrap items-center gap-2">
                         <form onsubmit="window.handleQuickFetch(event)" class="flex gap-1.5"><input id="quick-file-input" type="text" placeholder="رقم ملف من العملاء..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold w-36 outline-none" /><button type="submit" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold">سحب للتصنيع</button></form>
@@ -156,7 +155,7 @@
                             <table class="w-full text-center text-xs border-collapse"><thead class="bg-slate-900 text-white font-extrabold"><tr><th class="py-2 px-3 text-right">المستخدم</th><th class="py-2 px-2">اليوزر</th><th class="py-2 px-2">كلمة المرور</th><th class="py-2 px-3 text-right">العمل / الصلاحيات</th><th class="py-2 px-3">إدارة</th></tr></thead><tbody id="usr-tbody" class="divide-y divide-slate-100 font-bold"></tbody></table>
                         </div>
                         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs font-extrabold text-slate-700">الأبواب الجاهزة للشهر: <span id="usr-monthly-val" class="text-base font-black text-emerald-700">0</span> | سجلات التقرير: <span id="usr-report-count" class="font-black">0</span></div><div class="flex gap-2"><button type="button" onclick="window.refreshMonthlyDoors()" class="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold">تحديث الحساب</button><button type="button" onclick="window.resetMonthlyTarget()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold">تصفير عداد الشهر</button></div></div>
+                            <div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs font-extrabold text-slate-700">الأبواب الجاهزة للشهر: <span id="usr-monthly-val" class="text-base font-black text-emerald-700">0</span> | سجلات التقرير: <span id="usr-report-count" class="font-black">0</span></div><button type="button" onclick="window.resetMonthlyTarget()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold">تصفير عداد الشهر</button></div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t">
                                 <div class="bg-slate-50 p-3 rounded-2xl border space-y-2"><div class="font-black text-xs text-slate-800">حذف من تحت التصنيع (<span id="cfg-prod-count">0</span>)</div><div id="cfg-prod-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div></div>
                                 <div class="bg-slate-50 p-3 rounded-2xl border space-y-2"><div class="font-black text-xs text-slate-800">حذف من المستودع (<span id="cfg-wh-count">0</span>)</div><div id="cfg-wh-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div></div>
@@ -341,10 +340,15 @@
             const workList = u => !u ? [] : (u.isSuperAdmin ? ['إدارة كاملة لكل المراحل والنظام'] : (u.permissions || []).filter(p => p !== 'tab_production' && p !== 'canChangePassword').map(p => PERM_LABELS[p] || p));
             const workHtml = u => !u ? '-' : (u.isSuperAdmin ? '<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-black text-xs inline-block">إدارة كاملة لكل المراحل والنظام</span>' : (!workList(u).length ? '<span class="text-slate-400 text-xs font-bold">لم يتم تحديد عمل بعد</span>' : `<div class="flex flex-wrap gap-1">${workList(u).map(w => `<span class="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-900 text-xs font-extrabold">${w}</span>`).join('')}</div>`));
             const ordDoors = o => (Number(o.flatDoors) || 0) + (Number(o.uDoors) || 0);
+            const whDoors = w => Number(w.totalDoors ?? ((Number(w.flatQty) || 0) + (Number(w.uQty) || 0))) || 0;
             const readyDoorsOrd = o => {
                 const tot = ordDoors(o), rst = Number(state.monthlyResetAt) || 0;
                 if (tot <= 0 || (rst > 0 && (Number(o.lastReadyAt) || 0) < rst)) return 0;
                 return Math.max(0, Math.min(tot, Number((Number(o.talbeesCounted) || 0).toFixed(2))));
+            };
+            const whMonthDoors = () => {
+                const rst = Number(state.monthlyResetAt) || 0;
+                return sumArr((state.warehouse || []).filter(w => !rst || (Number(w.createdAt) || 0) >= rst).map(whDoors));
             };
             const syncMonthCfg = () => syncDoc('settings', { id: 'monthly_config', readyBonusDoors: Math.max(0, Number(state.readyBonusDoors) || 0), monthlyResetAt: Number(state.monthlyResetAt) || 0, activeMonthKey: String(state.activeMonthKey || curMonthKey()), updatedAt: Date.now() });
 
@@ -367,19 +371,9 @@
                 const allow = Math.max(0, Math.min(Number(addQty) || 0, Number((tot - prev).toFixed(2))));
                 if (allow <= 0) return;
                 o.talbeesCounted = Number((prev + allow).toFixed(2)); o.lastReadyAt = Date.now();
-                state.readyBonusDoors = sumArr((state.production || []).map(readyDoorsOrd));
+                state.readyBonusDoors = sumArr([state.readyBonusDoors, allow]);
                 await Promise.all([syncDoc('production', o), syncMonthCfg()]);
             }
-
-            window.refreshMonthlyDoors = async () => {
-                applyAutoMonthReset();
-                const calcReady = sumArr((state.production || []).map(readyDoorsOrd));
-                state.readyBonusDoors = calcReady;
-                saveLocal();
-                renderAll();
-                toast(`تحديث الحساب: ${calcReady} باب جاهز`);
-                await Promise.all([syncMonthCfg(), ...(state.production || []).map(o => syncDoc('production', o))]);
-            };
 
             function stageInit(o, f) {
                 const fD = Number(o.flatDoors) || 0, uD = Number(o.uDoors) || 0, tot = fD + uD;
@@ -440,7 +434,11 @@
             const hasPerm = k => Boolean(currentUser && (currentUser.isSuperAdmin === true || (Array.isArray(currentUser.permissions) && currentUser.permissions.includes(k))));
             const canOrders = () => Boolean(currentUser && (currentUser.isSuperAdmin === true || hasPerm('manage_orders')));
             const totDoorsAll = () => sumArr((state.production || []).map(ordDoors));
-            const readyTotal = () => sumArr((state.production || []).map(readyDoorsOrd));
+            const readyTotal = () => sumArr([
+                Math.max(0, Number(state.readyBonusDoors) || 0),
+                sumArr((state.production || []).map(readyDoorsOrd)),
+                whMonthDoors()
+            ]);
 
             function activateSession(found, silent = false) {
                 const isAdm = Boolean(found.isSuperAdmin === true || String(found.username || '').trim().toLowerCase() === 'aj');
@@ -480,8 +478,16 @@
                 if (type === 'active') { t.textContent = `تفاصيل الطلبات قيد التصنيع (${state.production.length})`; b.innerHTML = state.production.map(o => `<div class="p-3 rounded-2xl bg-slate-50 border flex items-center justify-between"><div><div class="font-black">#${o.fileNo} - ${o.clientName}</div><div class="text-xs font-bold text-slate-600">اللون: ${colText(o)} | فلات: ${o.flatDoors || 0} | U: ${o.uDoors || 0}</div></div><span class="px-2.5 py-1 rounded-xl font-black text-xs ${calcStats(o).done ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}">${calcStats(o).pct}%</span></div>`).join('') || '<p class="text-center text-slate-500 py-6 font-bold">لا توجد طلبات</p>'; }
                 else if (type === 'doors') { const f = sumArr(state.production.map(o => o.flatDoors)), u = sumArr(state.production.map(o => o.uDoors)); t.textContent = `أبواب تحت التصنيع (${f + u} باب)`; b.innerHTML = `<div class="grid grid-cols-2 gap-2 mb-2 text-center"><div class="p-2 rounded-xl bg-amber-50 border"><div class="text-xs font-bold">فلات</div><div class="text-lg font-black text-amber-700">${f}</div></div><div class="p-2 rounded-xl bg-blue-50 border"><div class="text-xs font-bold">U</div><div class="text-lg font-black text-blue-700">${u}</div></div></div>` + state.production.map(o => `<div class="p-3 rounded-2xl bg-slate-50 border flex justify-between"><div><div class="font-black">#${o.fileNo} - ${o.clientName}</div><div class="text-xs font-bold text-slate-600">اللون: ${colText(o)}</div></div><span class="font-black text-xs">${ordDoors(o)} باب</span></div>`).join(''); }
                 else if (type === 'ready') { const r = state.production.filter(o => calcStats(o).done); t.textContent = `الطلبات الجاهزة (${r.length})`; b.innerHTML = r.map(o => `<div class="p-3 rounded-2xl bg-emerald-50 border flex justify-between"><div><div class="font-black text-emerald-950">#${o.fileNo} - ${o.clientName}</div><div class="text-xs font-bold text-emerald-800">اللون: ${colText(o)}</div></div><span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black">100%</span></div>`).join('') || '<p class="text-center text-slate-500 py-6 font-bold">لا توجد طلبات جاهزة</p>'; }
-                else if (type === 'wh') { t.textContent = `سجل المستودع (${state.warehouse.length})`; b.innerHTML = state.warehouse.map(w => `<div class="p-3 rounded-2xl bg-slate-50 border flex justify-between"><div><div class="font-black">#${w.fileNo} - ${w.clientName}</div><div class="text-xs font-bold text-slate-600">اللون: ${colText(w)} (${w.dateStr})</div></div><span class="px-2.5 py-1 rounded-xl text-xs font-black bg-emerald-100 text-emerald-800">${w.totalDoors || 0} باب</span></div>`).join('') || '<p class="text-center text-slate-500 py-6 font-bold">المستودع فارغ</p>'; }
-                else if (type === 'monthly') { const m = readyTotal(), list = state.production.map(o => ({ o, fin: readyDoorsOrd(o) })).filter(x => x.fin > 0); t.textContent = `الأبواب الجاهزة للشهر: ${m} باب`; b.innerHTML = `<div class="p-3 rounded-2xl bg-indigo-950 text-white flex justify-between mb-2"><span class="text-xs font-bold text-emerald-300">الإجمالي</span><span class="text-xl font-black text-emerald-300">${m} باب</span></div>` + (list.map(({ o, fin }) => `<div class="p-3 rounded-2xl bg-emerald-50 border flex justify-between"><div class="font-black">#${o.fileNo} - ${o.clientName}</div><span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black">جاهز: ${fin}</span></div>`).join('') || '<p class="text-center text-slate-500 py-4 font-bold">لا توجد أبواب محتسبة</p>'); }
+                else if (type === 'wh') { t.textContent = `سجل المستودع (${state.warehouse.length})`; b.innerHTML = state.warehouse.map(w => `<div class="p-3 rounded-2xl bg-slate-50 border flex justify-between"><div><div class="font-black">#${w.fileNo} - ${w.clientName}</div><div class="text-xs font-bold text-slate-600">اللون: ${colText(w)} (${w.dateStr})</div></div><span class="px-2.5 py-1 rounded-xl text-xs font-black bg-emerald-100 text-emerald-800">${whDoors(w)} باب</span></div>`).join('') || '<p class="text-center text-slate-500 py-6 font-bold">المستودع فارغ</p>'; }
+                else if (type === 'monthly') {
+                    const m = readyTotal(), list = state.production.map(o => ({ o, fin: readyDoorsOrd(o) })).filter(x => x.fin > 0);
+                    const rst = Number(state.monthlyResetAt) || 0, whList = (state.warehouse || []).filter(w => !rst || (Number(w.createdAt) || 0) >= rst);
+                    t.textContent = `الأبواب الجاهزة للشهر: ${m} باب`;
+                    b.innerHTML = `<div class="p-3 rounded-2xl bg-indigo-950 text-white flex justify-between mb-2"><span class="text-xs font-bold text-emerald-300">الإجمالي (جاهز + مستودع)</span><span class="text-xl font-black text-emerald-300">${m} باب</span></div>`
+                        + list.map(({ o, fin }) => `<div class="p-3 rounded-2xl bg-emerald-50 border flex justify-between"><div class="font-black">#${o.fileNo} - ${o.clientName} (جاهز)</div><span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black">${fin} باب</span></div>`).join('')
+                        + whList.map(w => `<div class="p-3 rounded-2xl bg-amber-50 border flex justify-between"><div class="font-black">#${w.fileNo} - ${w.clientName} (مستودع)</div><span class="px-2.5 py-1 rounded-xl bg-amber-600 text-white text-xs font-black">${whDoors(w)} باب</span></div>`).join('')
+                        + (!list.length && !whList.length ? '<p class="text-center text-slate-500 py-4 font-bold">لا توجد أبواب محتسبة</p>' : '');
+                }
                 document.getElementById('kpi-modal').classList.remove('hidden');
             };
 
@@ -591,13 +597,12 @@
                     if (!st.done) return toast('الطلب لم يكتمل 100% بعد!', 'err');
                     if (!(await askConfirm(`إنهاء الطلب #${o.fileNo} ونقل الجزء الحالي للمستودع؟`))) return;
                     const remAdd = Math.max(0, Number((ordDoors(o) - readyDoorsOrd(o)).toFixed(2)));
-                    if (remAdd > 0) { o.talbeesCounted = ordDoors(o); o.lastReadyAt = Date.now(); }
+                    if (remAdd > 0) { o.talbeesCounted = ordDoors(o); o.lastReadyAt = Date.now(); state.readyBonusDoors = sumArr([state.readyBonusDoors, remAdd]); }
                     const rF = Math.max(0, Number(((Number(o.flatDoors) || 0) - (Number(o.sentFlat) || 0)).toFixed(2))), rU = Math.max(0, Number(((Number(o.uDoors) || 0) - (Number(o.sentU) || 0)).toFixed(2)));
                     const rH = Math.max(0, Number((calcHaluq(st.tot) - (Number(o.sentHaluq) || 0)).toFixed(2))), rB = Math.max(0, Number((calcBarwaz(st.tot) - (Number(o.sentBarwaz) || 0)).toFixed(2)));
                     const follow = Boolean(o.hasPartialDispatch) || (Number(o.sentFlat) || 0) > 0 || (Number(o.sentU) || 0) > 0 || (Number(o.sentHaluq) || 0) > 0 || (Number(o.sentBarwaz) || 0) > 0;
                     const wh = { id: `wh_${Date.now()}_final`, fileNo: o.fileNo, clientName: o.clientName, color: o.color, flatColors: o.flatColors || [], uColors: o.uColors || [], flatQty: rF, uQty: rU, haluq: rH, barwaz: rB, totalDoors: sumArr([rF, rU]), type: follow ? 'تم (الجزء المتبقي)' : 'تم (مكتمل)', dateStr: todayStr(), dayName: dayAr(), createdAt: Date.now() };
                     state.warehouse.unshift(wh); state.production = state.production.filter(x => x.id !== oid);
-                    state.readyBonusDoors = sumArr(state.production.map(readyDoorsOrd));
                     renderAll(); toast('تم إغلاق الطلب ونقله للمستودع');
                     await Promise.all([syncDoc('warehouse', wh), syncMonthCfg(), removeDoc('production', oid)]);
                 }
@@ -920,7 +925,7 @@
             function renderWarehouse() {
                 const list = [...state.warehouse].sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
                 document.getElementById('wh-cards').innerHTML = list.map(w => `<div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2 text-xs"><div class="flex justify-between"><span class="font-black text-sm">#${w.fileNo} - ${w.clientName}</span><span class="px-2.5 py-0.5 rounded-full font-extrabold ${String(w.type).includes('عاجل') ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${w.type}</span></div><p class="font-bold text-slate-600">اللون: <strong class="text-amber-950 font-black">${colText(w)}</strong> | فلات: ${w.flatQty || 0} | U: ${w.uQty || 0} | حلق: ${w.haluq || 0} | برواز: ${w.barwaz || 0}</p><p class="text-slate-400 font-bold">${w.dateStr} - ${w.dayName}</p></div>`).join('') || '<div class="col-span-full text-center text-slate-500 py-6 font-bold">المستودع فارغ</div>';
-                document.getElementById('wh-tbody').innerHTML = list.map((w, i) => `<tr><td class="py-2 px-2">${i + 1}</td><td class="py-2 px-3 font-black">#${w.fileNo}</td><td class="py-2 px-4 text-right font-extrabold">${w.clientName}</td><td class="py-2 px-2 font-black text-amber-950">${colText(w)}</td><td class="py-2 px-3">${w.flatQty || 0}</td><td class="py-2 px-3">${w.uQty || 0}</td><td class="py-2 px-3">${w.haluq || 0}</td><td class="py-2 px-3">${w.barwaz || 0}</td><td class="py-2 px-3 font-black">${w.totalDoors || 0}</td><td class="py-2 px-3">${w.type}</td><td class="py-2 px-3">${w.dateStr}</td><td class="py-2 px-3">${w.dayName}</td></tr>`).join('');
+                document.getElementById('wh-tbody').innerHTML = list.map((w, i) => `<tr><td class="py-2 px-2">${i + 1}</td><td class="py-2 px-3 font-black">#${w.fileNo}</td><td class="py-2 px-4 text-right font-extrabold">${w.clientName}</td><td class="py-2 px-2 font-black text-amber-950">${colText(w)}</td><td class="py-2 px-3">${w.flatQty || 0}</td><td class="py-2 px-3">${w.uQty || 0}</td><td class="py-2 px-3">${w.haluq || 0}</td><td class="py-2 px-3">${w.barwaz || 0}</td><td class="py-2 px-3 font-black">${whDoors(w)}</td><td class="py-2 px-3">${w.type}</td><td class="py-2 px-3">${w.dateStr}</td><td class="py-2 px-3">${w.dayName}</td></tr>`).join('');
             }
 
             window.renderUsers = () => {
@@ -929,7 +934,7 @@
                 if (document.getElementById('cfg-prod-count')) document.getElementById('cfg-prod-count').textContent = state.production.length;
                 if (document.getElementById('cfg-wh-count')) document.getElementById('cfg-wh-count').textContent = state.warehouse.length;
                 if (document.getElementById('cfg-prod-list')) document.getElementById('cfg-prod-list').innerHTML = state.production.map(o => `<div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border text-xs"><div><span class="font-black">#${o.fileNo} - ${o.clientName}</span><span class="text-slate-600 font-extrabold mr-1">(${ordDoors(o)} باب)</span></div><button type="button" onclick="window.settingsDeleteProduction('${o.id}')" class="px-3 py-1.5 rounded-lg bg-red-600 text-white font-extrabold">حذف</button></div>`).join('') || '<div class="text-center text-slate-400 py-4 text-xs font-bold">لا توجد عناصر</div>';
-                if (document.getElementById('cfg-wh-list')) document.getElementById('cfg-wh-list').innerHTML = state.warehouse.map(w => `<div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border text-xs"><div><span class="font-black">#${w.fileNo} - ${w.clientName}</span><span class="text-slate-500 font-bold mr-1">(${w.totalDoors || 0} باب)</span></div><button type="button" onclick="window.settingsDeleteWarehouse('${w.id}')" class="px-3 py-1.5 rounded-lg bg-red-600 text-white font-extrabold">حذف</button></div>`).join('') || '<div class="text-center text-slate-400 py-4 text-xs font-bold">المستودع فارغ</div>';
+                if (document.getElementById('cfg-wh-list')) document.getElementById('cfg-wh-list').innerHTML = state.warehouse.map(w => `<div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border text-xs"><div><span class="font-black">#${w.fileNo} - ${w.clientName}</span><span class="text-slate-500 font-bold mr-1">(${whDoors(w)} باب)</span></div><button type="button" onclick="window.settingsDeleteWarehouse('${w.id}')" class="px-3 py-1.5 rounded-lg bg-red-600 text-white font-extrabold">حذف</button></div>`).join('') || '<div class="text-center text-slate-400 py-4 text-xs font-bold">المستودع فارغ</div>';
                 const box = document.getElementById('usr-perms-box');
                 if (box && !box.dataset.built) {
                     box.dataset.built = '1';
@@ -947,8 +952,7 @@
                 state.report = todayRep(state.report);
                 const act = state.production.length, remD = sumArr(state.production.map(ordDoors)), totD = totDoorsAll();
                 const rOrd = state.production.filter(o => calcStats(o).done), rD = sumArr(rOrd.map(ordDoors));
-                const whC = state.warehouse.length, whD = sumArr(state.warehouse.map(w => w.totalDoors || ((Number(w.flatQty) || 0) + (Number(w.uQty) || 0)))), mR = readyTotal();
-                state.readyBonusDoors = mR;
+                const whC = state.warehouse.length, whD = sumArr(state.warehouse.map(whDoors)), mR = readyTotal();
                 ['active', 'doors', 'ready', 'wh', 'monthly'].forEach((k, i) => {
                     document.getElementById(`kpi-${k}`).textContent = [act, remD, rOrd.length, whC, mR][i];
                     document.getElementById(`kpi-sub-${k}`).textContent = [`إجمالي الأبواب: ${remD}`, `إجمالي الأبواب: ${remD}`, `إجمالي الأبواب: ${rD}`, `إجمالي الأبواب: ${whD}`, `الأبواب الجاهزة: ${mR} / ${totD}`][i];
