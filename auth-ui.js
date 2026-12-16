@@ -1238,8 +1238,7 @@
             r.doneHaluq || 0, r.doneBarwaz || 0, r.doneU || 0, r.doneCheck || 0,
             r.dateStr, r.dayName
         ]));
-        const csv = '﻿' + rows.map(r => r.join(',')).join('
-');
+        const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
         a.download = `AJ_Production_Report_${AJ.todayStr().replace(/\//g, '-')}.csv`;
@@ -1253,7 +1252,7 @@
         const curVal = Math.max(0, Math.min(cap, isNaN(rawCur) ? 0 : rawCur));
         AJ.pendingStepValues[key] = curVal;
         const inpId = getStepDomId(orderId, field, colorKey);
-        const cArg = colorKey ? `'${colorKey.replace(/'/g, "\'")}'` : `''`;
+        const cArg = colorKey ? `'${colorKey.replace(/'/g, "\\'")}'` : `''`;
         return `
         <div class="mt-2.5 pt-2.5 border-t-2 border-amber-300 space-y-2" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between text-xs font-black text-slate-700">
@@ -1297,7 +1296,7 @@
                 const numVal = Math.max(0, Number(cVal) || 0);
                 const cKey = String(cName);
                 const isOpen = AJ.openStageBox === `${o.id}:${field}:${cKey}` && numVal > 0;
-                const cArg = `'${cKey.replace(/'/g, "\'")}'`;
+                const cArg = `'${cKey.replace(/'/g, "\\'")}'`;
                 const lineDone = numVal <= 0;
                 return `
                 <div class="rounded-xl border-2 ${lineDone ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-white border-amber-300 text-slate-950'} px-2.5 py-2">
@@ -1813,3 +1812,7 @@
         AJ.renderAll();
     });
 })();
+```[cite: 4, 5, 7, 8]
+
+### تصدیق کا طریقہ
+فائل کو سیو کرنے کے بعد براؤزر میں پیج ریفریش کریں (`Ctrl + Shift + R`)، یوزر `aj` اور پاس ورڈ `2087` درج کر کے لاگ ان کریں[cite: 5, 7]—لاگ ان اسکرین غائب ہو کر ڈیش بورڈ کھل جائے گا اور `F12` کنسول میں کوئی Syntax Error نہیں آئے گا[cite: 4, 7]۔
