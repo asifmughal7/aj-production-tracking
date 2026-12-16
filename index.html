@@ -70,6 +70,7 @@
                         <input id="prod-search" type="text" oninput="window.renderProduction()" placeholder="بحث برقم الملف، العميل، أو اللون..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold w-full sm:w-64 outline-none focus:border-blue-600" />
                         <select id="prod-filter" onchange="window.renderProduction()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold outline-none"><option value="all">الكل (مرتب بالتاريخ)</option><option value="active">قيد التنفيذ فقط</option><option value="ready">جاهز 100% فقط</option><option value="delayed">متأخر (3+ أيام)</option></select>
                         <select id="prod-sort" onchange="window.renderProduction()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold outline-none bg-slate-50"><option value="newest">الأحدث أولاً (Date)</option><option value="oldest">الأقدم أولاً (Date)</option><option value="file">حسب رقم الملف</option></select>
+                        <button type="button" onclick="window.refreshMonthlyDoors()" class="px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold">تحديث الحساب</button>
                     </div>
                     <div id="prod-admin-actions" class="hidden flex flex-wrap items-center gap-2">
                         <form onsubmit="window.handleQuickFetch(event)" class="flex gap-1.5"><input id="quick-file-input" type="text" placeholder="رقم ملف من العملاء..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold w-36 outline-none" /><button type="submit" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold">سحب للتصنيع</button></form>
@@ -155,7 +156,7 @@
                             <table class="w-full text-center text-xs border-collapse"><thead class="bg-slate-900 text-white font-extrabold"><tr><th class="py-2 px-3 text-right">المستخدم</th><th class="py-2 px-2">اليوزر</th><th class="py-2 px-2">كلمة المرور</th><th class="py-2 px-3 text-right">العمل / الصلاحيات</th><th class="py-2 px-3">إدارة</th></tr></thead><tbody id="usr-tbody" class="divide-y divide-slate-100 font-bold"></tbody></table>
                         </div>
                         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs font-extrabold text-slate-700">الأبواب الجاهزة للشهر: <span id="usr-monthly-val" class="text-base font-black text-emerald-700">0</span> | سجلات التقرير: <span id="usr-report-count" class="font-black">0</span></div><button type="button" onclick="window.resetMonthlyTarget()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold">تصفير عداد الشهر</button></div>
+                            <div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs font-extrabold text-slate-700">الأبواب الجاهزة للشهر: <span id="usr-monthly-val" class="text-base font-black text-emerald-700">0</span> | سجلات التقرير: <span id="usr-report-count" class="font-black">0</span></div><div class="flex gap-2"><button type="button" onclick="window.refreshMonthlyDoors()" class="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold">تحديث الحساب</button><button type="button" onclick="window.resetMonthlyTarget()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold">تصفير عداد الشهر</button></div></div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t">
                                 <div class="bg-slate-50 p-3 rounded-2xl border space-y-2"><div class="font-black text-xs text-slate-800">حذف من تحت التصنيع (<span id="cfg-prod-count">0</span>)</div><div id="cfg-prod-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div></div>
                                 <div class="bg-slate-50 p-3 rounded-2xl border space-y-2"><div class="font-black text-xs text-slate-800">حذف من المستودع (<span id="cfg-wh-count">0</span>)</div><div id="cfg-wh-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div></div>
@@ -224,6 +225,7 @@
             };
             const fmtDate = ts => { const d = new Date(Number(ts) || Date.now()); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; };
             const todayStr = () => fmtDate(Date.now());
+            const curMonthKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
             const dayAr = (d = new Date()) => ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d.getDay()];
             const normAr = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
             const sumArr = arr => Number((arr || []).reduce((s, v) => s + Math.max(0, Number(v) || 0), 0).toFixed(2));
@@ -255,9 +257,11 @@
             async function checkRollover(silent = false) {
                 const cur = todayStr(), stale = (state.report || []).filter(r => r && String(r.dateStr || '').trim() !== cur), changed = lastDate !== cur;
                 lastDate = cur;
-                if (!stale.length && !changed) return false;
+                const monthReset = applyAutoMonthReset();
+                if (!stale.length && !changed && !monthReset) return false;
                 state.report = todayRep(state.report); saveLocal();
-                if (!stale.length) return false;
+                if (monthReset) await Promise.all([syncMonthCfg(), ...(state.production || []).map(o => syncDoc('production', o))]);
+                if (!stale.length) { if (!silent) renderAll(); return monthReset; }
                 if (!rolloverBusy) { rolloverBusy = true; try { await Promise.all(stale.filter(r => r.id).map(r => removeDoc('report', r.id))); } finally { rolloverBusy = false; } }
                 if (!silent) renderAll();
                 return true;
@@ -276,8 +280,8 @@
                     const c = String(r.color || fb || '').trim(), q = Math.max(0, Number(r.qty) || 0);
                     if (c) m.set(c, Number(((m.get(c) || 0) + q).toFixed(2)));
                 });
-                const totDoorsAll = () => sumArr(state.production.map(ordDoors));
-            const readyTotal = () => sumArr(state.production.map(readyDoorsOrd));
+                const entries = Array.from(m.entries());
+                return !entries.length ? String(item.color || '-') : (entries.length === 1 ? entries[0][0] : entries.map(([c, q]) => `${c} (${q})`).join(' + '));
             };
 
             function defaultData() {
@@ -297,7 +301,7 @@
                         hasPartialDispatch: false, dispatchBatchCount: 0, talbeesCounted: 0, lastReadyAt: 0,
                         notes: '', createdAt: Date.now() - (4 * 86400000) - 3600000, dateStr: fmtDate(Date.now() - (4 * 86400000))
                     }],
-                    report: [], warehouse: [], readyBonusDoors: 0, monthlyResetAt: 0
+                    report: [], warehouse: [], readyBonusDoors: 0, monthlyResetAt: 0, activeMonthKey: curMonthKey()
                 };
             }
 
@@ -342,16 +346,40 @@
                 if (tot <= 0 || (rst > 0 && (Number(o.lastReadyAt) || 0) < rst)) return 0;
                 return Math.max(0, Math.min(tot, Number((Number(o.talbeesCounted) || 0).toFixed(2))));
             };
-            const syncMonthCfg = () => syncDoc('settings', { id: 'monthly_config', readyBonusDoors: Math.max(0, Number(state.readyBonusDoors) || 0), monthlyResetAt: Number(state.monthlyResetAt) || 0, updatedAt: Date.now() });
+            const syncMonthCfg = () => syncDoc('settings', { id: 'monthly_config', readyBonusDoors: Math.max(0, Number(state.readyBonusDoors) || 0), monthlyResetAt: Number(state.monthlyResetAt) || 0, activeMonthKey: String(state.activeMonthKey || curMonthKey()), updatedAt: Date.now() });
+
+            function applyAutoMonthReset() {
+                const nowKey = curMonthKey();
+                if (!state.activeMonthKey) { state.activeMonthKey = nowKey; return false; }
+                if (state.activeMonthKey === nowKey) return false;
+                const stamp = Date.now();
+                state.activeMonthKey = nowKey;
+                state.monthlyResetAt = stamp;
+                state.readyBonusDoors = 0;
+                (state.production || []).forEach(o => { if ((Number(o.lastReadyAt) || 0) < stamp) o.talbeesCounted = 0; });
+                return true;
+            }
+
             async function addReadyDoors(o, addQty) {
+                applyAutoMonthReset();
                 const tot = ordDoors(o), rst = Number(state.monthlyResetAt) || 0;
                 const prev = (rst > 0 && (Number(o.lastReadyAt) || 0) < rst) ? 0 : (Number(o.talbeesCounted) || 0);
                 const allow = Math.max(0, Math.min(Number(addQty) || 0, Number((tot - prev).toFixed(2))));
                 if (allow <= 0) return;
                 o.talbeesCounted = Number((prev + allow).toFixed(2)); o.lastReadyAt = Date.now();
-                state.readyBonusDoors = Math.max(0, Number(((Number(state.readyBonusDoors) || 0) + allow).toFixed(2)));
+                state.readyBonusDoors = sumArr((state.production || []).map(readyDoorsOrd));
                 await Promise.all([syncDoc('production', o), syncMonthCfg()]);
             }
+
+            window.refreshMonthlyDoors = async () => {
+                applyAutoMonthReset();
+                const calcReady = sumArr((state.production || []).map(readyDoorsOrd));
+                state.readyBonusDoors = calcReady;
+                saveLocal();
+                renderAll();
+                toast(`تحديث الحساب: ${calcReady} باب جاهز`);
+                await Promise.all([syncMonthCfg(), ...(state.production || []).map(o => syncDoc('production', o))]);
+            };
 
             function stageInit(o, f) {
                 const fD = Number(o.flatDoors) || 0, uD = Number(o.uDoors) || 0, tot = fD + uD;
@@ -411,8 +439,8 @@
             }
             const hasPerm = k => Boolean(currentUser && (currentUser.isSuperAdmin === true || (Array.isArray(currentUser.permissions) && currentUser.permissions.includes(k))));
             const canOrders = () => Boolean(currentUser && (currentUser.isSuperAdmin === true || hasPerm('manage_orders')));
-            const totDoorsAll = () => sumArr(state.production.map(ordDoors)) + sumArr(state.warehouse.map(w => w.totalDoors || ((Number(w.flatQty) || 0) + (Number(w.uQty) || 0))));
-            const readyTotal = () => Math.max(0, Number(state.readyBonusDoors) || 0);
+            const totDoorsAll = () => sumArr((state.production || []).map(ordDoors));
+            const readyTotal = () => sumArr((state.production || []).map(readyDoorsOrd));
 
             function activateSession(found, silent = false) {
                 const isAdm = Boolean(found.isSuperAdmin === true || String(found.username || '').trim().toLowerCase() === 'aj');
@@ -459,7 +487,7 @@
 
             window.resetMonthlyTarget = async () => {
                 if (!currentUser || !currentUser.isSuperAdmin || !(await askConfirm('هل تريد تصفير عداد الأبواب الجاهزة الشهري؟'))) return;
-                const stamp = Date.now(); state.readyBonusDoors = 0; state.monthlyResetAt = stamp;
+                const stamp = Date.now(); state.readyBonusDoors = 0; state.monthlyResetAt = stamp; state.activeMonthKey = curMonthKey();
                 state.production.forEach(o => { if ((Number(o.lastReadyAt) || 0) < stamp) o.talbeesCounted = 0; });
                 saveLocal(); renderAll(); toast('تم تصفير عداد الشهر');
                 await Promise.all([syncMonthCfg(), ...state.production.map(o => syncDoc('production', o))]);
@@ -563,12 +591,13 @@
                     if (!st.done) return toast('الطلب لم يكتمل 100% بعد!', 'err');
                     if (!(await askConfirm(`إنهاء الطلب #${o.fileNo} ونقل الجزء الحالي للمستودع؟`))) return;
                     const remAdd = Math.max(0, Number((ordDoors(o) - readyDoorsOrd(o)).toFixed(2)));
-                    if (remAdd > 0) { o.talbeesCounted = ordDoors(o); o.lastReadyAt = Date.now(); state.readyBonusDoors = sumArr([state.readyBonusDoors, remAdd]); }
+                    if (remAdd > 0) { o.talbeesCounted = ordDoors(o); o.lastReadyAt = Date.now(); }
                     const rF = Math.max(0, Number(((Number(o.flatDoors) || 0) - (Number(o.sentFlat) || 0)).toFixed(2))), rU = Math.max(0, Number(((Number(o.uDoors) || 0) - (Number(o.sentU) || 0)).toFixed(2)));
                     const rH = Math.max(0, Number((calcHaluq(st.tot) - (Number(o.sentHaluq) || 0)).toFixed(2))), rB = Math.max(0, Number((calcBarwaz(st.tot) - (Number(o.sentBarwaz) || 0)).toFixed(2)));
                     const follow = Boolean(o.hasPartialDispatch) || (Number(o.sentFlat) || 0) > 0 || (Number(o.sentU) || 0) > 0 || (Number(o.sentHaluq) || 0) > 0 || (Number(o.sentBarwaz) || 0) > 0;
                     const wh = { id: `wh_${Date.now()}_final`, fileNo: o.fileNo, clientName: o.clientName, color: o.color, flatColors: o.flatColors || [], uColors: o.uColors || [], flatQty: rF, uQty: rU, haluq: rH, barwaz: rB, totalDoors: sumArr([rF, rU]), type: follow ? 'تم (الجزء المتبقي)' : 'تم (مكتمل)', dateStr: todayStr(), dayName: dayAr(), createdAt: Date.now() };
                     state.warehouse.unshift(wh); state.production = state.production.filter(x => x.id !== oid);
+                    state.readyBonusDoors = sumArr(state.production.map(readyDoorsOrd));
                     renderAll(); toast('تم إغلاق الطلب ونقله للمستودع');
                     await Promise.all([syncDoc('warehouse', wh), syncMonthCfg(), removeDoc('production', oid)]);
                 }
@@ -608,7 +637,7 @@
                     color: colText({ color: c.color, flatColors: fc, uColors: uc, flatDoors: fd, uDoors: ud }),
                     flatDoors: fd, uDoors: ud, flatColors: fc, uColors: uc,
                     remF: fd, remG: ud, remH: fd, remI: tot, remJ: tot,
-                    remK: calcHaluq(tot), remL: calcBarwaz(tot), remM: uD = ud, remN: tot,
+                    remK: calcHaluq(tot), remL: calcBarwaz(tot), remM: ud, remN: tot,
                     uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0,
                     hasPartialDispatch: false, dispatchBatchCount: 0, talbeesCounted: 0, lastReadyAt: 0,
                     notes: '', createdAt: now, dateStr: todayStr()
@@ -914,10 +943,12 @@
             };
 
             function renderAll() {
+                applyAutoMonthReset();
                 state.report = todayRep(state.report);
                 const act = state.production.length, remD = sumArr(state.production.map(ordDoors)), totD = totDoorsAll();
                 const rOrd = state.production.filter(o => calcStats(o).done), rD = sumArr(rOrd.map(ordDoors));
                 const whC = state.warehouse.length, whD = sumArr(state.warehouse.map(w => w.totalDoors || ((Number(w.flatQty) || 0) + (Number(w.uQty) || 0)))), mR = readyTotal();
+                state.readyBonusDoors = mR;
                 ['active', 'doors', 'ready', 'wh', 'monthly'].forEach((k, i) => {
                     document.getElementById(`kpi-${k}`).textContent = [act, remD, rOrd.length, whC, mR][i];
                     document.getElementById(`kpi-sub-${k}`).textContent = [`إجمالي الأبواب: ${remD}`, `إجمالي الأبواب: ${remD}`, `إجمالي الأبواب: ${rD}`, `إجمالي الأبواب: ${whD}`, `الأبواب الجاهزة: ${mR} / ${totD}`][i];
@@ -942,8 +973,14 @@
                     if (stale.length && !rolloverBusy) { rolloverBusy = true; Promise.all(stale.filter(d => d.id).map(d => removeDoc('report', d.id))).finally(() => { rolloverBusy = false; }); }
                 } else if (col === 'settings') {
                     const cfg = docs.find(d => d.id === 'monthly_config');
-                    if (cfg) { state.monthlyResetAt = Number(cfg.monthlyResetAt) || 0; state.readyBonusDoors = Math.max(0, Number(cfg.readyBonusDoors) || 0); if (state.monthlyResetAt > 0) state.production.forEach(o => { if ((Number(o.lastReadyAt) || 0) < state.monthlyResetAt) o.talbeesCounted = 0; }); }
+                    if (cfg) {
+                        state.monthlyResetAt = Number(cfg.monthlyResetAt) || 0;
+                        state.readyBonusDoors = Math.max(0, Number(cfg.readyBonusDoors) || 0);
+                        if (cfg.activeMonthKey) state.activeMonthKey = String(cfg.activeMonthKey);
+                        if (state.monthlyResetAt > 0) state.production.forEach(o => { if ((Number(o.lastReadyAt) || 0) < state.monthlyResetAt) o.talbeesCounted = 0; });
+                    }
                 } else state[col] = docs;
+                applyAutoMonthReset();
                 saveLocal();
                 const ref = currentUser && getUsers().find(u => String(u.username).trim().toLowerCase() === String(currentUser.username).trim().toLowerCase());
                 if (ref) activateSession(ref, true); else renderAll();
