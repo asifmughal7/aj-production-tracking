@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AJ Production Tracking System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
+        body { font-family: 'Cairo', sans-serif; }
+        @keyframes delayBlink {
+            0%, 100% { border-color: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
+            50% { border-color: #fca5a5; box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+        }
+        .card-delay-blink { animation: delayBlink 1.5s infinite; }
+        @media print {
+            .no-print, #login-screen, header, nav, #toast-box, #confirm-modal, #kpi-modal, #order-modal, #pwd-modal { display: none !important; }
+            .print-hide-col { display: none !important; }
+            body { background: #fff !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+    <div id="toast-box" class="fixed top-4 left-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-slate-900">
+        <form onsubmit="window.handleLoginSubmit(event)" class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl space-y-4">
+            <div class="text-center space-y-1">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-900 text-amber-300 flex items-center justify-center text-2xl font-black">AJ</div>
+                <h1 class="text-xl font-black text-slate-900">نظام متابعة الإنتاج</h1>
+                <p class="text-xs font-bold text-slate-500">تسجيل الدخول للمتابعة والإدارة</p>
+            </div>
+            <div id="login-err" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-extrabold text-center"></div>
+            <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">اسم المستخدم</label>
+                <input id="login-user" type="text" autocomplete="username" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold text-sm outline-none focus:border-blue-600" />
+            </div>
+            <div>
+                <label class="block text-xs font-extrabold text-slate-700 mb-1">كلمة المرور</label>
+                <input id="login-pass" type="password" autocomplete="current-password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold text-sm outline-none focus:border-blue-600" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-black text-sm shadow">دخول</button>
+        </form>
+    </div>
+
+    <!-- App Shell -->
+    <div id="app-shell" class="hidden min-h-screen flex flex-col">
+        <header class="bg-slate-900 text-white px-4 py-3 shadow sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div id="hdr-avatar" class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-black text-lg">A</div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="hdr-name" class="font-black text-sm sm:text-base">-</span>
+                            <span id="sync-tick" title="" class="w-4 h-4 rounded-full bg-amber-500/20 text-amber-300 flex items-center justify-center text-[10px]"><i class="fa-solid fa-exclamation"></i></span>
+                        </div>
+                        <div id="hdr-role" class="text-[11px] font-bold text-slate-300">-</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btn-self-pwd" type="button" onclick="window.openPwdModal()" class="hidden px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-extrabold">تغيير كلمة المرور</button>
+                    <button type="button" onclick="window.doLogout()" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold">خروج</button>
+                </div>
+            </div>
+            <nav id="mainNavTabs" class="max-w-7xl mx-auto mt-3 flex gap-2 overflow-x-auto pb-1">
+                <button type="button" data-tab="production" onclick="window.switchTab('production')" class="nav-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap flex items-center gap-2 bg-blue-700 text-white">
+                    <span>تحت التصنيع</span><span id="cnt-production" class="px-2 py-0.5 rounded-full bg-black/25 text-[11px]">0</span>
+                </button>
+                <button type="button" data-tab="clients" onclick="window.switchTab('clients')" class="nav-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap flex items-center gap-2 text-slate-300 hover:bg-white/10">
+                    <span>العملاء</span><span id="cnt-clients" class="px-2 py-0.5 rounded-full bg-black/25 text-[11px]">0</span>
+                </button>
+                <button type="button" data-tab="report" onclick="window.switchTab('report')" class="nav-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap flex items-center gap-2 text-slate-300 hover:bg-white/10">
+                    <span>تقرير الإنتاج</span>
+                </button>
+                <button type="button" data-tab="warehouse" onclick="window.switchTab('warehouse')" class="nav-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap flex items-center gap-2 text-slate-300 hover:bg-white/10">
+                    <span>المستودع</span><span id="cnt-warehouse" class="px-2 py-0.5 rounded-full bg-black/25 text-[11px]">0</span>
+                </button>
+                <button type="button" data-tab="users" onclick="window.switchTab('users')" class="nav-tab px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap flex items-center gap-2 text-slate-300 hover:bg-white/10">
+                    <span>العمل / المستخدمون</span>
+                </button>
+            </nav>
+        </header>
+
+        <main class="max-w-7xl w-full mx-auto p-4 space-y-5 flex-1">
+            <!-- KPIs -->
+            <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                <div onclick="window.openKpiDetails('active')" class="cursor-pointer bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:border-blue-400">
+                    <div class="text-xs font-extrabold text-slate-500">طلبات قيد التصنيع</div>
+                    <div id="kpi-active" class="text-2xl font-black text-slate-900 mt-1">0</div>
+                    <div id="kpi-sub-active" class="text-[11px] font-bold text-slate-400 mt-1">إجمالي الأبواب: 0</div>
+                </div>
+                <div onclick="window.openKpiDetails('doors')" class="cursor-pointer bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:border-blue-400">
+                    <div class="text-xs font-extrabold text-slate-500">أبواب تحت التصنيع</div>
+                    <div id="kpi-doors" class="text-2xl font-black text-blue-700 mt-1">0</div>
+                    <div id="kpi-sub-doors" class="text-[11px] font-bold text-slate-400 mt-1">إجمالي الأبواب: 0</div>
+                </div>
+                <div onclick="window.openKpiDetails('ready')" class="cursor-pointer bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:border-emerald-400">
+                    <div class="text-xs font-extrabold text-slate-500">طلبات جاهزة 100%</div>
+                    <div id="kpi-ready" class="text-2xl font-black text-emerald-600 mt-1">0</div>
+                    <div id="kpi-sub-ready" class="text-[11px] font-bold text-slate-400 mt-1">إجمالي الأبواب: 0</div>
+                </div>
+                <div onclick="window.openKpiDetails('wh')" class="cursor-pointer bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:border-amber-400">
+                    <div class="text-xs font-extrabold text-slate-500">دفعات المستودع</div>
+                    <div id="kpi-wh" class="text-2xl font-black text-amber-600 mt-1">0</div>
+                    <div id="kpi-sub-wh" class="text-[11px] font-bold text-slate-400 mt-1">إجمالي الأبواب: 0</div>
+                </div>
+                <div onclick="window.openKpiDetails('monthly')" class="cursor-pointer bg-indigo-950 text-white rounded-2xl p-4 shadow-sm col-span-2 sm:col-span-1">
+                    <div class="text-xs font-extrabold text-emerald-300">الأبواب الجاهزة (الشهر)</div>
+                    <div id="kpi-monthly" class="text-2xl font-black text-emerald-300 mt-1">0</div>
+                    <div id="kpi-sub-monthly" class="text-[11px] font-bold text-indigo-200 mt-1">الأبواب الجاهزة: 0 / 0</div>
+                </div>
+            </section>
+
+            <!-- Production Tab -->
+            <section id="sec-production" class="space-y-4">
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2 flex-1">
+                        <input id="prod-search" type="text" oninput="window.renderProduction()" placeholder="بحث برقم الملف، العميل، أو اللون..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold w-full sm:w-64 outline-none focus:border-blue-600" />
+                        <select id="prod-filter" onchange="window.renderProduction()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold outline-none">
+                            <option value="all">الكل</option>
+                            <option value="active">قيد التنفيذ</option>
+                            <option value="ready">جاهز 100%</option>
+                            <option value="delayed">متأخر (3+ أيام)</option>
+                        </select>
+                    </div>
+                    <div id="prod-admin-actions" class="hidden flex flex-wrap items-center gap-2">
+                        <form onsubmit="window.handleQuickFetch(event)" class="flex gap-1.5">
+                            <input id="quick-file-input" type="text" placeholder="رقم ملف من العملاء..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold w-36 outline-none" />
+                            <button type="submit" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold">سحب للتصنيع</button>
+                        </form>
+                        <button type="button" onclick="window.openOrderModal()" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold">+ طلب جديد</button>
+                    </div>
+                    <div id="prod-toggle-wrap" class="hidden flex bg-slate-100 p-1 rounded-xl border">
+                        <button type="button" data-layout="production:cards" onclick="window.setLayout('production','cards')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1 bg-blue-700 text-white">بطاقات</button>
+                        <button type="button" data-layout="production:table" onclick="window.setLayout('production','table')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1 text-slate-600">جدول</button>
+                    </div>
+                </div>
+
+                <div id="prod-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+                <div id="prod-table-wrap" class="hidden bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm">
+                    <table class="w-full text-center text-xs border-collapse">
+                        <thead class="bg-slate-900 text-white font-extrabold">
+                            <tr>
+                                <th class="py-2.5 px-2.5">ملف</th>
+                                <th class="py-2.5 px-3 text-right">العميل</th>
+                                <th class="py-2.5 px-2">اللون</th>
+                                <th class="py-2.5 px-2">فلات</th>
+                                <th class="py-2.5 px-2">U</th>
+                                <th class="py-2.5 px-2">منشار فلات</th>
+                                <th class="py-2.5 px-2">منشار U</th>
+                                <th class="py-2.5 px-2">شريط</th>
+                                <th class="py-2.5 px-2">صنفرة</th>
+                                <th class="py-2.5 px-2">تلبيس</th>
+                                <th class="py-2.5 px-2">حلق</th>
+                                <th class="py-2.5 px-2">برواز</th>
+                                <th class="py-2.5 px-2">مولدينج U</th>
+                                <th class="py-2.5 px-2">تشييك</th>
+                                <th class="py-2.5 px-2">النسبة</th>
+                                <th class="py-2.5 px-2">الحالة</th>
+                                <th class="py-2.5 px-3">إجراءات</th>
+                                <th class="py-2.5 px-3">ملاحظات</th>
+                                <th class="py-2.5 px-3">إدارة</th>
+                            </tr>
+                        </thead>
+                        <tbody id="prod-tbody" class="divide-y divide-slate-100 font-bold"></tbody>
+                    </table>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 border border-emerald-300 shadow-sm space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="font-black text-sm text-emerald-950">الطلبات الجاهزة للنقل للمستودع (<span id="strip-ready-orders">0</span>)</div>
+                        <div class="text-xs font-extrabold text-emerald-800">إجمالي الأبواب الجاهزة هذا الشهر: <span id="strip-ready-doors" class="text-base font-black">0</span></div>
+                    </div>
+                    <div id="prod-ready-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                </div>
+            </section>
+
+            <!-- Clients Tab -->
+            <section id="sec-clients" class="hidden bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-base font-black text-slate-900">قاعدة بيانات العملاء</h2>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input id="clients-search" type="text" oninput="window.renderClients()" placeholder="بحث برقم الملف، العميل، أو اللون..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold w-full sm:w-64 outline-none focus:border-blue-600" />
+                        <button type="button" onclick="window.openOrderModal()" class="px-3.5 py-2 rounded-xl bg-blue-700 text-white text-xs font-extrabold">+ إضافة عميل</button>
+                        <div class="flex bg-slate-100 p-1 rounded-xl border">
+                            <button type="button" data-layout="clients:cards" onclick="window.setLayout('clients','cards')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-700 text-white">بطاقات</button>
+                            <button type="button" data-layout="clients:table" onclick="window.setLayout('clients','table')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600">جدول</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="clients-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                <div id="clients-table-wrap" class="hidden overflow-x-auto">
+                    <table class="w-full text-center text-xs border-collapse">
+                        <thead class="bg-slate-900 text-white font-extrabold">
+                            <tr>
+                                <th class="py-2.5 px-3">ملف</th>
+                                <th class="py-2.5 px-4 text-right">العميل</th>
+                                <th class="py-2.5 px-3">اللون</th>
+                                <th class="py-2.5 px-3">فلات</th>
+                                <th class="py-2.5 px-3">U</th>
+                                <th class="py-2.5 px-3">الإجمالي</th>
+                                <th class="py-2.5 px-4">إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clients-tbody" class="divide-y divide-slate-100 font-bold"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Report Tab -->
+            <section id="sec-report" class="hidden bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-black text-slate-900">تقرير الإنتاج اليومي</h2>
+                        <p id="report-subtitle" class="text-xs font-bold text-slate-500">-</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 no-print">
+                        <button type="button" onclick="window.exportCSV()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">تصدير CSV</button>
+                        <button type="button" onclick="window.printReport()" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-extrabold">طباعة</button>
+                        <button id="btn-reset-report" type="button" onclick="window.resetReportRecords()" class="hidden px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold">تصفير التقرير</button>
+                        <div class="flex bg-slate-100 p-1 rounded-xl border">
+                            <button type="button" data-layout="report:cards" onclick="window.setLayout('report','cards')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-700 text-white">بطاقات</button>
+                            <button type="button" data-layout="report:table" onclick="window.setLayout('report','table')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600">جدول</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="report-summary-card"></div>
+                <div id="report-cards-wrap">
+                    <div id="report-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+                <div id="report-table-wrap" class="hidden overflow-x-auto">
+                    <table class="w-full text-center text-xs border-collapse">
+                        <thead class="bg-slate-900 text-white font-extrabold">
+                            <tr>
+                                <th class="py-2 px-2">م</th>
+                                <th class="py-2 px-2.5">ملف</th>
+                                <th class="py-2 px-3 text-right">العميل</th>
+                                <th class="py-2 px-2 print-hide-col">اللون</th>
+                                <th class="py-2 px-2">منشار فلات</th>
+                                <th class="py-2 px-2">منشار U</th>
+                                <th class="py-2 px-2">شريط</th>
+                                <th class="py-2 px-2">صنفرة</th>
+                                <th class="py-2 px-2">تلبيس</th>
+                                <th class="py-2 px-2">حلق</th>
+                                <th class="py-2 px-2">برواز</th>
+                                <th class="py-2 px-2">مولدينج U</th>
+                                <th class="py-2 px-2">تشييك</th>
+                                <th class="py-2 px-2.5 print-hide-col">التاريخ</th>
+                                <th class="py-2 px-2.5 print-hide-col">اليوم</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-tbody" class="divide-y divide-slate-100 font-bold"></tbody>
+                        <tfoot id="report-tfoot" class="bg-slate-100 font-black"></tfoot>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Warehouse Tab -->
+            <section id="sec-warehouse" class="hidden bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-base font-black text-slate-900">سجل المستودع</h2>
+                    <div class="flex bg-slate-100 p-1 rounded-xl border">
+                        <button type="button" data-layout="warehouse:cards" onclick="window.setLayout('warehouse','cards')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold bg-blue-700 text-white">بطاقات</button>
+                        <button type="button" data-layout="warehouse:table" onclick="window.setLayout('warehouse','table')" class="layout-btn px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600">جدول</button>
+                    </div>
+                </div>
+                <div id="wh-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                <div id="wh-table-wrap" class="hidden overflow-x-auto">
+                    <table class="w-full text-center text-xs border-collapse">
+                        <thead class="bg-slate-900 text-white font-extrabold">
+                            <tr>
+                                <th class="py-2 px-2">م</th>
+                                <th class="py-2 px-3">ملف</th>
+                                <th class="py-2 px-4 text-right">العميل</th>
+                                <th class="py-2 px-2">اللون</th>
+                                <th class="py-2 px-3">فلات</th>
+                                <th class="py-2 px-3">U</th>
+                                <th class="py-2 px-3">حلق</th>
+                                <th class="py-2 px-3">برواز</th>
+                                <th class="py-2 px-3">الإجمالي</th>
+                                <th class="py-2 px-3">النوع</th>
+                                <th class="py-2 px-3">التاريخ</th>
+                                <th class="py-2 px-3">اليوم</th>
+                            </tr>
+                        </thead>
+                        <tbody id="wh-tbody" class="divide-y divide-slate-100 font-bold"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Users & Work Tab -->
+            <section id="sec-users" class="hidden space-y-4">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <form id="usr-form" onsubmit="window.handleUserSubmit(event)" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3 lg:col-span-1">
+                        <div class="flex items-center justify-between">
+                            <h3 id="usr-form-title" class="font-black text-sm text-slate-900">إضافة عمل / مستخدم</h3>
+                            <button id="btn-cancel-usr" type="button" onclick="window.resetUserForm()" class="hidden text-xs font-bold text-red-600">إلغاء التعديل</button>
+                        </div>
+                        <input id="edit-usr-id" type="hidden" />
+                        <div>
+                            <label class="block text-xs font-extrabold mb-1">الاسم الكامل</label>
+                            <input id="usr-name" type="text" required class="w-full px-3 py-2 rounded-xl border text-xs font-bold" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-extrabold mb-1">اسم الدخول</label>
+                                <input id="usr-username" type="text" required class="w-full px-3 py-2 rounded-xl border text-xs font-bold" />
+                            </div>
+                            <div>
+                                <label class="block text-xs font-extrabold mb-1">كلمة المرور</label>
+                                <input id="usr-password" type="text" required class="w-full px-3 py-2 rounded-xl border text-xs font-bold" />
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between pt-1">
+                            <span class="text-xs font-extrabold text-slate-700">العمل / الصلاحيات:</span>
+                            <div class="space-x-2 space-x-reverse text-[11px] font-bold">
+                                <button type="button" onclick="window.toggleAllPerms(true)" class="text-blue-700">تحديد الكل</button>
+                                <button type="button" onclick="window.toggleAllPerms(false)" class="text-slate-500">إلغاء الكل</button>
+                            </div>
+                        </div>
+                        <div id="usr-perms-box" class="bg-slate-50 p-2.5 rounded-xl border space-y-2 max-h-64 overflow-y-auto"></div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-black text-xs">حفظ المستخدم</button>
+                    </form>
+
+                    <div class="lg:col-span-2 space-y-4">
+                        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm overflow-x-auto space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="font-black text-sm text-slate-900">قائمة العمل والمستخدمين</h3>
+                                <div class="relative w-full sm:w-64">
+                                    <input id="usr-search" type="text" oninput="window.renderUsers()" placeholder="بحث في العمل، الاسم، أو اليوزر..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold outline-none focus:border-blue-600" />
+                                </div>
+                            </div>
+                            <table class="w-full text-center text-xs border-collapse">
+                                <thead class="bg-slate-900 text-white font-extrabold">
+                                    <tr>
+                                        <th class="py-2 px-3 text-right">المستخدم</th>
+                                        <th class="py-2 px-2">اليوزر</th>
+                                        <th class="py-2 px-2">كلمة المرور</th>
+                                        <th class="py-2 px-3 text-right">العمل / الصلاحيات</th>
+                                        <th class="py-2 px-3">إدارة</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usr-tbody" class="divide-y divide-slate-100 font-bold"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="text-xs font-extrabold text-slate-700">
+                                    الأبواب الجاهزة للشهر: <span id="usr-monthly-val" class="text-base font-black text-emerald-700">0</span> | سجلات التقرير: <span id="usr-report-count" class="font-black">0</span>
+                                </div>
+                                <button type="button" onclick="window.resetMonthlyTarget()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold">تصفير عداد الشهر</button>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t">
+                                <div class="bg-slate-50 p-3 rounded-2xl border space-y-2">
+                                    <div class="font-black text-xs text-slate-800">حذف من تحت التصنيع (<span id="cfg-prod-count">0</span>)</div>
+                                    <div id="cfg-prod-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+                                </div>
+                                <div class="bg-slate-50 p-3 rounded-2xl border space-y-2">
+                                    <div class="font-black text-xs text-slate-800">حذف من المستودع (<span id="cfg-wh-count">0</span>)</div>
+                                    <div id="cfg-wh-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Order Modal -->
+    <div id="order-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 overflow-y-auto">
+        <form id="order-form" onsubmit="window.handleOrderSubmit(event)" class="w-full max-w-2xl bg-white rounded-3xl p-5 shadow-2xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b pb-3">
+                <h3 id="order-modal-title" class="text-base font-black text-slate-900">إضافة طلب عميل جديد</h3>
+                <button type="button" onclick="window.closeOrderModal()" class="text-slate-400 hover:text-slate-700 font-black text-lg">✕</button>
+            </div>
+            <input id="edit-cli-id" type="hidden" />
+            <input id="edit-old-file-no" type="hidden" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-extrabold mb-1">رقم الملف</label>
+                    <input id="ord-file" type="text" required class="w-full px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold" />
+                </div>
+                <div>
+                    <label class="block text-xs font-extrabold mb-1">اسم العميل</label>
+                    <input id="ord-client" type="text" required class="w-full px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold" />
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-2xl border space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-black text-slate-800">أبواب الفلات (إجمالي: <span id="ord-flat" class="text-blue-700">0</span>)</span>
+                    <button id="btn-add-flat-color" type="button" onclick="window.addColorRow('flat')" class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 text-xs font-extrabold">+ لون فلات</button>
+                </div>
+                <div id="flat-color-rows" class="space-y-2"></div>
+            </div>
+
+            <div class="bg-slate-50 p-3 rounded-2xl border space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-black text-slate-800">أبواب مولدينج U (إجمالي: <span id="ord-u" class="text-blue-700">0</span>)</span>
+                    <button id="btn-add-u-color" type="button" onclick="window.addColorRow('u')" class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 text-xs font-extrabold">+ لون U</button>
+                </div>
+                <div id="u-color-rows" class="space-y-2"></div>
+            </div>
+
+            <div class="bg-indigo-50/70 p-3 rounded-2xl border border-indigo-200 space-y-2">
+                <div class="flex items-center justify-between text-xs font-black text-indigo-950">
+                    <span>توزيع الحلق والبرواز حسب الألوان</span>
+                    <span id="modal-hb-totals">حلق: 0 | برواز: 0</span>
+                </div>
+                <div id="modal-hb-breakdown" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="window.closeOrderModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">إلغاء</button>
+                <button id="ord-submit-btn" type="submit" class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-black">حفظ</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Self Password Modal -->
+    <div id="pwd-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <form onsubmit="window.handleSelfPwdSubmit(event)" class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3">
+            <h3 class="text-base font-black text-slate-900">تغيير كلمة المرور</h3>
+            <div>
+                <label class="block text-xs font-extrabold mb-1">كلمة المرور الحالية</label>
+                <input id="old-pwd" type="password" required class="w-full px-3 py-2 rounded-xl border text-xs font-bold" />
+            </div>
+            <div>
+                <label class="block text-xs font-extrabold mb-1">كلمة المرور الجديدة</label>
+                <input id="new-pwd" type="password" required class="w-full px-3 py-2 rounded-xl border text-xs font-bold" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="window.closePwdModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-xs font-extrabold">إلغاء</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-black">تحديث</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- KPI Modal -->
+    <div id="kpi-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div class="w-full max-w-lg bg-white rounded-3xl p-5 shadow-2xl space-y-3 max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between border-b pb-2.5">
+                <h3 id="kpi-modal-title" class="text-base font-black text-slate-900">-</h3>
+                <button type="button" onclick="window.closeKpiModal()" class="text-slate-400 hover:text-slate-700 font-black text-lg">✕</button>
+            </div>
+            <div id="kpi-modal-body" class="space-y-2 overflow-y-auto flex-1"></div>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-4 text-center">
+            <p id="confirm-msg" class="text-sm font-black text-slate-900 whitespace-pre-line"></p>
+            <div class="flex justify-center gap-3">
+                <button id="confirm-yes" type="button" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black">تأكيد</button>
+                <button id="confirm-no" type="button" class="px-5 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Linked Module Folders -->
+    <script src="./firebase/sync.js"></script>
+    <script src="./clients/clients.js"></script>
+    <script src="./production/production.js"></script>
+    <script src="./report-warehouse/report-wh.js"></script>
+    <script src="./users/users.js"></script>
+    <script type="module" src="./firebase/cloud.js"></script>
+</body>
+</html>
