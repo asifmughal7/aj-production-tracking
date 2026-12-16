@@ -276,8 +276,8 @@
                     const c = String(r.color || fb || '').trim(), q = Math.max(0, Number(r.qty) || 0);
                     if (c) m.set(c, Number(((m.get(c) || 0) + q).toFixed(2)));
                 });
-                const entries = Array.from(m.entries());
-                return !entries.length ? String(item.color || '-') : (entries.length === 1 ? entries[0][0] : entries.map(([c, q]) => `${c} (${q})`).join(' + '));
+                const totDoorsAll = () => sumArr(state.production.map(ordDoors));
+            const readyTotal = () => sumArr(state.production.map(readyDoorsOrd));
             };
 
             function defaultData() {
