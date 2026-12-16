@@ -192,16 +192,17 @@
 
     <div id="pwd-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"><form onsubmit="window.handleSelfPwdSubmit(event)" class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3"><h3 class="text-base font-black text-slate-900">تغيير كلمة المرور</h3><div><label class="block text-xs font-extrabold mb-1">كلمة المرور الحالية</label><input id="old-pwd" type="password" required class="w-full px-3 py-2 rounded-xl border text-xs font-bold" /></div><div><label class="block text-xs font-extrabold mb-1">كلمة المرور الجديدة</label><input id="new-pwd" type="password" required class="w-full px-3 py-2 rounded-xl border text-xs font-bold" /></div><div class="flex justify-end gap-2 pt-2"><button type="button" onclick="window.closePwdModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-xs font-extrabold">إلغاء</button><button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 text-white text-xs font-black">تحديث</button></div></form></div>
     <div id="kpi-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"><div class="w-full max-w-lg bg-white rounded-3xl p-5 shadow-2xl space-y-3 max-h-[85vh] flex flex-col"><div class="flex items-center justify-between border-b pb-2.5"><h3 id="kpi-modal-title" class="text-base font-black text-slate-900">-</h3><button type="button" onclick="window.closeKpiModal()" class="text-slate-400 hover:text-slate-700 font-black text-lg">✕</button></div><div id="kpi-modal-body" class="space-y-2 overflow-y-auto flex-1"></div></div></div>
-    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"><div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-4 text-center"><p id="confirm-msg" class="text-sm font-black text-slate-900 whitespace-pre-line"></p><div class="flex justify-center gap-3"><button id="confirm-yes" type="button" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black">تأكيد</button><button id="confirm-no" type="button" class="px-5 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">إلغاء</button></div></div></div><script>
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"><div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-4 text-center"><p id="confirm-msg" class="text-sm font-black text-slate-900 whitespace-pre-line"></p><div class="flex justify-center gap-3"><button id="confirm-yes" type="button" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black">تأكيد</button><button id="confirm-no" type="button" class="px-5 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">إلغاء</button></div></div></div>
+
+    <script>
         (() => {
             const MAX_COLORS = 5, DELAY_DAYS = 3;
             const STAGE_KEYS = ['remF', 'remG', 'remH', 'remI', 'remJ', 'remK', 'remL', 'remM', 'remN'];
-            const COLOR_STAGES = new Set(['remH', 'remJ', 'remK', 'remL']);
             const STAGES = {
-                remF: { title: 'منشار فلات', next: 'شريط' }, remG: { title: 'منشار U', next: 'صنفرة' },
-                remH: { title: 'شريط', next: 'صنفرة' }, remI: { title: 'صنفرة', next: 'تلبيس' },
-                remJ: { title: 'تلبيس', next: 'مولدينج U / تشييك' }, remK: { title: 'حلق', next: 'جاهز' },
-                remL: { title: 'برواز', next: 'جاهز' }, remM: { title: 'مولدينج U', next: 'تشييك' },
+                remF: { title: 'منشار فلات', next: 'منجز' }, remG: { title: 'منشار U', next: 'منجز' },
+                remH: { title: 'شريط', next: 'منجز' }, remI: { title: 'صنفرة', next: 'منجز' },
+                remJ: { title: 'تلبيس', next: 'منجز' }, remK: { title: 'حلق', next: 'منجز' },
+                remL: { title: 'برواز', next: 'منجز' }, remM: { title: 'مولدينج U', next: 'تشييك' },
                 remN: { title: 'تشييك', next: 'جاهز' }
             };
             const PERM_GROUPS = [
@@ -226,6 +227,8 @@
             const dayAr = (d = new Date()) => ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d.getDay()];
             const normAr = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
             const sumArr = arr => Number((arr || []).reduce((s, v) => s + Math.max(0, Number(v) || 0), 0).toFixed(2));
+            const calcHaluq = doors => Math.ceil(Math.max(0, Number(doors) || 0) * 2.5);
+            const calcBarwaz = doors => Number((Math.max(0, Number(doors) || 0) * 5).toFixed(2));
 
             function beep() {
                 try {
@@ -267,46 +270,6 @@
                 return (q > 0 || fbCol) ? [{ color: String(fbCol || '').trim(), qty: q }] : [{ color: '', qty: 0 }];
             };
 
-            function initStageColors(item) {
-                const fb = String(item.color || 'عام').trim() || 'عام', byCol = {};
-                [...normRows(item.flatColors, item.flatDoors, fb), ...normRows(item.uColors, item.uDoors, fb)].forEach(r => {
-                    const c = String(r.color || fb).trim() || fb, q = Math.max(0, Number(r.qty) || 0);
-                    if (q > 0) byCol[c] = Number(((byCol[c] || 0) + q).toFixed(2));
-                });
-                const remK = {}, remL = {};
-                Object.entries(byCol).forEach(([c, tot]) => { remK[c] = Number((tot * 2.5).toFixed(2)); remL[c] = Number((tot * 5).toFixed(2)); });
-                return { remH: {}, remJ: {}, remK, remL, uInJ: {} };
-            }
-
-            function ensureStageColors(o) {
-                if (!o.stageColors || typeof o.stageColors !== 'object') {
-                    const fb = String(o.color || 'عام').trim() || 'عام', fRows = normRows(o.flatColors, o.flatDoors, fb), uRows = normRows(o.uColors, o.uDoors, fb);
-                    const alloc = (val, rows) => {
-                        const v = Number(val) || 0, res = {}; if (v <= 0) return res;
-                        const valid = rows.filter(r => (Number(r.qty) || 0) > 0), wSum = valid.reduce((s, r) => s + (Number(r.qty) || 0), 0);
-                        if (!valid.length || wSum <= 0) { res[fb] = v; return res; }
-                        let used = 0;
-                        valid.forEach((r, i) => {
-                            const c = String(r.color || fb).trim() || fb;
-                            const share = i === valid.length - 1 ? Math.max(0, v - used) : Number(((v * (Number(r.qty) || 0)) / wSum).toFixed(2));
-                            res[c] = Number(((res[c] || 0) + share).toFixed(2)); used = Number((used + share).toFixed(2));
-                        });
-                        return res;
-                    };
-                    o.stageColors = { remH: alloc(o.remH, fRows), remJ: alloc(o.remJ, [...fRows, ...uRows]), remK: alloc(o.remK, [...fRows, ...uRows]), remL: alloc(o.remL, [...fRows, ...uRows]), uInJ: alloc(o.uInJ, uRows) };
-                }
-                ['remH', 'remJ', 'remK', 'remL', 'uInJ'].forEach(k => { if (!o.stageColors[k] || typeof o.stageColors[k] !== 'object') o.stageColors[k] = {}; });
-                return o.stageColors;
-            }
-
-            const definedColors = o => {
-                const list = [], add = c => { const cl = String(c || '').trim(); if (cl && !list.includes(cl)) list.push(cl); };
-                [...(o.flatColors || []), ...(o.uColors || [])].forEach(r => add(r.color));
-                if (o.stageColors) Object.values(o.stageColors).forEach(m => m && Object.keys(m).forEach(add));
-                if (!list.length && o.color) add(o.color);
-                return list;
-            };
-
             const colText = item => {
                 const fb = String(item.color || '').trim(), m = new Map();
                 [...normRows(item.flatColors, item.flatDoors, fb), ...normRows(item.uColors, item.uDoors, fb)].forEach(r => {
@@ -318,20 +281,28 @@
             };
 
             function defaultData() {
-                const ord185 = { id: 'ord_185', fileNo: '185', clientName: 'مؤسسة البناء الحديث', color: '205', flatDoors: 94, uDoors: 4, flatColors: [{ color: '205', qty: 94 }], uColors: [{ color: '205', qty: 4 }], remF: 3, remG: 4, remH: 91, remI: 0, remJ: 0, remK: 245, remL: 490, remM: 0, remN: 0, uInJ: 0, uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0, talbeesCounted: 0, notes: '', createdAt: Date.now() - (4 * 86400000) - 3600000, dateStr: fmtDate(Date.now() - (4 * 86400000)) };
-                ensureStageColors(ord185);
+                const fD = 4, uD = 1, tot = fD + uD;
                 return {
                     users: INITIAL_USERS.map(u => ({ ...u, permissions: [...u.permissions] })), usersInitialized: true,
                     clients: [
-                        { id: 'cli_185', fileNo: '185', clientName: 'مؤسسة البناء الحديث', color: '205', flatDoors: 94, uDoors: 4, flatColors: [{ color: '205', qty: 94 }], uColors: [{ color: '205', qty: 4 }], createdAt: Date.now() - 86400000, dateStr: fmtDate(Date.now() - 86400000) },
+                        { id: 'cli_185', fileNo: '185', clientName: 'مؤسسة البناء الحديث', color: '205', flatDoors: 4, uDoors: 1, flatColors: [{ color: '205', qty: 4 }], uColors: [{ color: '205', qty: 1 }], createdAt: Date.now() - 86400000, dateStr: fmtDate(Date.now() - 86400000) },
                         { id: 'cli_273', fileNo: '273', clientName: 'علي حسن الزهراني', color: '102', flatDoors: 4, uDoors: 6, flatColors: [{ color: '102', qty: 4 }], uColors: [{ color: '102', qty: 6 }], createdAt: Date.now(), dateStr: todayStr() }
                     ],
-                    production: [ord185], report: [], warehouse: [], readyBonusDoors: 0, monthlyResetAt: 0
+                    production: [{
+                        id: 'ord_185', fileNo: '185', clientName: 'مؤسسة البناء الحديث', color: '205',
+                        flatDoors: fD, uDoors: uD, flatColors: [{ color: '205', qty: fD }], uColors: [{ color: '205', qty: uD }],
+                        remF: fD, remG: uD, remH: fD, remI: tot, remJ: tot,
+                        remK: calcHaluq(tot), remL: calcBarwaz(tot), remM: uD, remN: tot,
+                        uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0,
+                        hasPartialDispatch: false, dispatchBatchCount: 0, talbeesCounted: 0, lastReadyAt: 0,
+                        notes: '', createdAt: Date.now() - (4 * 86400000) - 3600000, dateStr: fmtDate(Date.now() - (4 * 86400000))
+                    }],
+                    report: [], warehouse: [], readyBonusDoors: 0, monthlyResetAt: 0
                 };
             }
 
-            const STORAGE_KEY = 'aj_prod_tracking_v2087_clean', SESSION_KEY = 'aj_prod_session_v2087_clean';
-            try { ['aj_prod_tracking_v12', 'aj_prod_session_v12', 'aj_prod_tracking_v2087', 'aj_prod_session_v2087'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
+            const STORAGE_KEY = 'aj_prod_tracking_v2087_flat_pool', SESSION_KEY = 'aj_prod_session_v2087_flat_pool';
+            try { ['aj_prod_tracking_v12', 'aj_prod_session_v12', 'aj_prod_tracking_v2087', 'aj_prod_session_v2087', 'aj_prod_tracking_v2087_clean', 'aj_prod_session_v2087_clean'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
 
             function syncUsers(list) {
                 const m = new Map();
@@ -348,7 +319,6 @@
                     if (p && typeof p === 'object') {
                         const m = Object.assign(defaultData(), p);
                         m.users = syncUsers(m.users); m.usersInitialized = true;
-                        if (Array.isArray(m.production)) m.production.forEach(ensureStageColors);
                         m.report = todayRep(m.report); return m;
                     }
                 } catch (e) {}
@@ -383,34 +353,23 @@
                 await Promise.all([syncDoc('production', o), syncMonthCfg()]);
             }
 
-            // شرط سبز ٹک: صرف جب اس مرحلے کا کام شروع ہو کر صفر ہوا ہو
-            function stageDone(o, field, val) {
-                const fTot = Number(o.flatDoors) || 0, uTot = Number(o.uDoors) || 0;
-                const fCut = fTot > 0 && (Number(o.remF) || 0) < fTot, uCut = uTot > 0 && (Number(o.remG) || 0) < uTot;
-                const started = fCut || uCut || (Number(o.sentFlat) || 0) > 0 || (Number(o.sentU) || 0) > 0;
-                if (field === 'remF') return fTot > 0 && val <= 0;
-                if (field === 'remG') return uTot > 0 && val <= 0;
-                if (field === 'remM') return uTot > 0 && uCut && val <= 0;
-                if (field === 'remN') return started && val <= 0 && (Number(o.remJ) || 0) <= 0 && (Number(o.remM) || 0) <= 0;
-                return started && val <= 0;
+            function stageInit(o, f) {
+                const fD = Number(o.flatDoors) || 0, uD = Number(o.uDoors) || 0, tot = fD + uD;
+                return { remF: fD, remG: uD, remH: fD, remI: tot, remJ: tot, remK: calcHaluq(tot), remL: calcBarwaz(tot), remM: uD, remN: tot }[f] || 0;
             }
 
-            // نیا آرڈر شروع نہ ہونے پر 0%
+            function stageDone(o, f, val) {
+                const init = stageInit(o, f);
+                return init > 0 && (Number(val) || 0) <= 0;
+            }
+
             function calcStats(o) {
-                const fTot = Number(o.flatDoors) || 0, uTot = Number(o.uDoors) || 0, tot = fTot + uTot;
-                const remF = Math.max(0, Number(o.remF) || 0), remG = Math.max(0, Number(o.remG) || 0);
-                const remH = Math.max(0, Number(o.remH) || 0), remI = Math.max(0, Number(o.remI) || 0);
-                const remJ = Math.max(0, Number(o.remJ) || 0), remM = Math.max(0, Number(o.remM) || 0), remN = Math.max(0, Number(o.remN) || 0);
-                const fDone = Math.max(0, fTot - remF), uDone = Math.max(0, uTot - remG);
-                const started = fDone > 0 || uDone > 0 || (Number(o.sentFlat) || 0) > 0 || (Number(o.sentU) || 0) > 0 || (Number(o.talbeesCounted) || 0) > 0;
-                const done = tot > 0 && remF <= 0 && remG <= 0 && remH <= 0 && remI <= 0 && remJ <= 0 && remM <= 0 && remN <= 0;
-                let pct = 0;
-                if (done) pct = 100;
-                else if (started && tot > 0) {
-                    const units = (fTot * 4) + (uTot * 4);
-                    const prog = fDone + Math.max(0, fTot - remH) + Math.max(0, fTot - remI) + Math.max(0, fTot - remJ) + uDone + Math.max(0, uTot - remM) + Math.max(0, uTot - remN);
-                    pct = Math.max(1, Math.min(99, Math.round((Math.min(units - 0.01, prog) / units) * 100)));
-                }
+                const fD = Number(o.flatDoors) || 0, uD = Number(o.uDoors) || 0, tot = fD + uD;
+                const pools = STAGE_KEYS.map(k => ({ init: stageInit(o, k), rem: Math.max(0, Number(o[k]) || 0) })).filter(x => x.init > 0);
+                const totalInit = pools.reduce((s, x) => s + x.init, 0);
+                const totalDone = pools.reduce((s, x) => s + Math.max(0, x.init - x.rem), 0);
+                const done = tot > 0 && pools.length > 0 && pools.every(x => x.rem <= 0);
+                const pct = done ? 100 : (totalInit <= 0 || totalDone <= 0 ? 0 : Math.max(1, Math.min(99, Math.round((totalDone / totalInit) * 100))));
                 const daysOld = Math.floor((Date.now() - (o.createdAt || Date.now())) / 86400000);
                 return { tot, pct, done, daysOld, isDelayed: !done && daysOld >= DELAY_DAYS && !(o.notes && String(o.notes).trim()) };
             }
@@ -523,36 +482,36 @@
                 if (!(await askConfirm(`تجهيز كامل الطلب #${o.fileNo} (100%) وإضافة ${remAdd} باب للجاهز؟`))) return;
                 const { rep, extra } = upsertRep(o, r => {
                     r.cutFlat = sumArr([r.cutFlat, o.remF]); r.cutU = sumArr([r.cutU, o.remG]);
-                    r.doneSharit = sumArr([r.doneSharit, o.remH, o.remF]); r.doneSanfara = sumArr([r.doneSanfara, o.remI, o.remG, o.remH]);
-                    r.doneTalbees = sumArr([r.doneTalbees, o.remJ, o.remI]); r.doneHaluq = sumArr([r.doneHaluq, o.remK]);
-                    r.doneBarwaz = sumArr([r.doneBarwaz, o.remL]); r.doneU = sumArr([r.doneU, o.remM, o.uInJ, o.remG]);
-                    r.doneCheck = sumArr([r.doneCheck, o.remN, o.remM, o.remJ]);
+                    r.doneSharit = sumArr([r.doneSharit, o.remH]); r.doneSanfara = sumArr([r.doneSanfara, o.remI]);
+                    r.doneTalbees = sumArr([r.doneTalbees, o.remJ]); r.doneHaluq = sumArr([r.doneHaluq, o.remK]);
+                    r.doneBarwaz = sumArr([r.doneBarwaz, o.remL]); r.doneU = sumArr([r.doneU, o.remM]);
+                    r.doneCheck = sumArr([r.doneCheck, o.remN]);
                 });
                 STAGE_KEYS.forEach(k => { o[k] = 0; });
-                o.uInJ = 0; o.uDoneCheck = Number(o.uDoors) || 0; o.stageColors = { remH: {}, remJ: {}, remK: {}, remL: {}, uInJ: {} };
+                o.uDoneCheck = Number(o.uDoors) || 0;
                 openStageBox = null; pendingStep = {};
                 await addReadyDoors(o, remAdd); renderAll(); toast(`تم تجهيز ملف #${o.fileNo} (100%)`);
                 await Promise.all([syncDoc('production', o), syncDoc('report', rep), ...extra.map(x => removeDoc('report', x))]);
             };
 
-            const stepId = (oid, f, ck) => ck ? `inp_${oid}_${f}_${encodeURIComponent(ck)}` : `inp_${oid}_${f}`;
-            window.stepStage = (oid, f, d, mx, ck = '') => {
-                const cap = Math.max(0, Number(mx) || 0), k = ck ? `${oid}:${f}:${ck}` : `${oid}:${f}`, inp = document.getElementById(stepId(oid, f, ck));
+            const stepId = (oid, f) => `inp_${oid}_${f}`;
+            window.stepStage = (oid, f, d, mx) => {
+                const cap = Math.max(0, Number(mx) || 0), k = `${oid}:${f}`, inp = document.getElementById(stepId(oid, f));
                 const cur = Math.max(0, Math.min(cap, isNaN(inp ? Number(inp.value) : Number(pendingStep[k] || 0)) ? 0 : (inp ? Number(inp.value) : Number(pendingStep[k] || 0))));
                 const nxt = Math.max(0, Math.min(cap, Number((cur + Number(d)).toFixed(2))));
                 pendingStep[k] = nxt; if (inp) inp.value = nxt;
             };
-            window.setPresetStage = (oid, f, v, mx, ck = '') => {
-                const cap = Math.max(0, Number(mx) || 0), k = ck ? `${oid}:${f}:${ck}` : `${oid}:${f}`, nxt = Math.max(0, Math.min(cap, Number(v) || 0));
-                pendingStep[k] = nxt; const inp = document.getElementById(stepId(oid, f, ck)); if (inp) inp.value = nxt;
+            window.setPresetStage = (oid, f, v, mx) => {
+                const cap = Math.max(0, Number(mx) || 0), k = `${oid}:${f}`, nxt = Math.max(0, Math.min(cap, Number(v) || 0));
+                pendingStep[k] = nxt; const inp = document.getElementById(stepId(oid, f)); if (inp) inp.value = nxt;
             };
-            window.syncInputStage = (oid, f, rv, mx, ck = '') => {
-                const cap = Math.max(0, Number(mx) || 0), k = ck ? `${oid}:${f}:${ck}` : `${oid}:${f}`;
+            window.syncInputStage = (oid, f, rv, mx) => {
+                const cap = Math.max(0, Number(mx) || 0), k = `${oid}:${f}`;
                 let n = Number(rv); if (isNaN(n) || n < 0) n = 0; if (n > cap) n = cap;
-                pendingStep[k] = n; const inp = document.getElementById(stepId(oid, f, ck)); if (inp && Number(inp.value) !== n) inp.value = n;
+                pendingStep[k] = n; const inp = document.getElementById(stepId(oid, f)); if (inp && Number(inp.value) !== n) inp.value = n;
             };
-            window.toggleAdminStage = (oid, f, ck = '') => {
-                const k = ck ? `${oid}:${f}:${ck}` : `${oid}:${f}`;
+            window.toggleAdminStage = (oid, f) => {
+                const k = `${oid}:${f}`;
                 openStageBox = openStageBox === k ? null : k; if (openStageBox) pendingStep[k] = 0; window.renderProduction();
             };
             window.closeTableStageModal = () => document.getElementById('table-stage-modal').classList.add('hidden');
@@ -562,60 +521,26 @@
                 const tot = Number(o[f]) || 0; if (tot <= 0) return toast('المرحلة مكتملة بالفعل', 'warn');
                 document.getElementById('tsm-title').textContent = `${STAGES[f].title} - ملف #${o.fileNo}`;
                 document.getElementById('tsm-subtitle').textContent = `${o.clientName} | المتبقي: ${tot}`;
-                const entries = COLOR_STAGES.has(f) ? Object.entries(ensureStageColors(o)[f] || {}).filter(([, v]) => (Number(v) || 0) > 0) : [];
-                document.getElementById('tsm-body').innerHTML = entries.length ? entries.map(([c, v]) => {
-                    const nv = Math.max(0, Number(v) || 0); pendingStep[`${o.id}:${f}:${c}`] = 0;
-                    return `<div class="rounded-2xl border-2 border-amber-300 bg-amber-50 p-3 space-y-1"><div class="flex justify-between font-black text-sm"><span>اللون: ${c}</span><span class="text-amber-800">${nv}</span></div>${stepperHtml(o.id, f, nv, c)}</div>`;
-                }).join('') : (pendingStep[`${o.id}:${f}`] = 0, `<div class="rounded-2xl border-2 border-amber-300 bg-amber-50 p-3">${stepperHtml(o.id, f, tot)}</div>`);
+                pendingStep[`${o.id}:${f}`] = 0;
+                document.getElementById('tsm-body').innerHTML = `<div class="rounded-2xl border-2 border-amber-300 bg-amber-50 p-3">${stepperHtml(o.id, f, tot)}</div>`;
                 document.getElementById('table-stage-modal').classList.remove('hidden');
             };
 
-            function distQty(rows, fb, qty, capMap = null) {
-                const fCol = String(fb || 'عام').trim() || 'عام', valid = (rows || []).filter(r => (Number(r.qty) || 0) > 0);
-                if (!valid.length) return [{ color: fCol, qty }];
-                if (valid.length === 1) return [{ color: valid[0].color || fCol, qty }];
-                const wSum = valid.reduce((s, r) => s + (Number(r.qty) || 0), 0);
-                let rem = qty; const out = [];
-                valid.forEach((r, i) => {
-                    const c = String(r.color || fCol).trim() || fCol;
-                    if (i === valid.length - 1) { if (rem > 0) out.push({ color: c, qty: Number(rem.toFixed(2)) }); }
-                    else {
-                        const mx = capMap ? Math.max(0, Number(((Number(r.qty) || 0) - (Number(capMap[c]) || 0)).toFixed(2))) : qty;
-                        const prop = Number(((qty * (Number(r.qty) || 0)) / wSum).toFixed(2));
-                        const take = Math.min(rem, mx > 0 ? Math.min(mx, prop || rem) : prop);
-                        if (take > 0) { out.push({ color: c, qty: Number(take.toFixed(2)) }); rem = Number((rem - take).toFixed(2)); }
-                    }
-                });
-                return out.length ? out : [{ color: valid[0].color || fCol, qty }];
-            }
-
-            window.commitStage = async (oid, f, ck = '') => {
+            window.commitStage = async (oid, f) => {
                 await checkRollover(true);
                 const o = state.production.find(x => x.id === oid); if (!o) return;
-                const sc = ensureStageColors(o), isCol = COLOR_STAGES.has(f) && Boolean(ck), k = isCol ? `${oid}:${f}:${ck}` : `${oid}:${f}`;
-                const inp = document.getElementById(stepId(oid, f, isCol ? ck : '')), rem = isCol ? (Number(sc[f][ck]) || 0) : (Number(o[f]) || 0);
+                const k = `${oid}:${f}`, inp = document.getElementById(stepId(oid, f)), rem = Number(o[f]) || 0;
                 const qty = Math.max(0, Math.min(rem, isNaN(inp ? Number(inp.value) : Number(pendingStep[k] || 0)) ? 0 : (inp ? Number(inp.value) : Number(pendingStep[k] || 0))));
                 if (qty <= 0) return toast('أدخل كمية أكبر من صفر', 'warn');
 
-                if (isCol) { sc[f][ck] = Math.max(0, Number((rem - qty).toFixed(2))); o[f] = sumArr(Object.values(sc[f])); }
-                else o[f] = Math.max(0, Number((rem - qty).toFixed(2)));
-
-                const fRows = normRows(o.flatColors, o.flatDoors, o.color), uRows = normRows(o.uColors, o.uDoors, o.color);
-                if (f === 'remF') { o.remH = sumArr([o.remH, qty]); distQty(fRows, o.color, qty, sc.remH).forEach(p => { sc.remH[p.color] = sumArr([sc.remH[p.color], p.qty]); }); }
-                else if (f === 'remG') { o.remI = sumArr([o.remI, qty]); distQty(uRows, o.color, qty).forEach(p => { sc.uInJ[p.color] = sumArr([sc.uInJ[p.color], p.qty]); }); o.uInJ = sumArr([o.uInJ, qty]); }
-                else if (f === 'remH') o.remI = sumArr([o.remI, qty]);
-                else if (f === 'remI') { o.remJ = sumArr([o.remJ, qty]); distQty([...fRows, ...uRows], o.color, qty).forEach(p => { sc.remJ[p.color] = sumArr([sc.remJ[p.color], p.qty]); }); }
-                else if (f === 'remJ') {
-                    const uAv = isCol ? (Number(sc.uInJ[ck]) || 0) : (Number(o.uInJ) || 0), uMv = Math.min(uAv, qty), fMv = Math.max(0, Number((qty - uMv).toFixed(2)));
-                    if (uMv > 0) { if (isCol) sc.uInJ[ck] = Math.max(0, Number((uAv - uMv).toFixed(2))); o.uInJ = Math.max(0, Number(((o.uInJ || 0) - uMv).toFixed(2))); o.remM = sumArr([o.remM, uMv]); }
-                    if (fMv > 0) o.remN = sumArr([o.remN, fMv]);
-                } else if (f === 'remM') { o.remN = sumArr([o.remN, qty]); o.uDoneCheck = sumArr([o.uDoneCheck, qty]); }
+                o[f] = Math.max(0, Number((rem - qty).toFixed(2)));
+                if (f === 'remM') o.uDoneCheck = sumArr([o.uDoneCheck, qty]);
 
                 const rMap = { remF: 'cutFlat', remG: 'cutU', remH: 'doneSharit', remI: 'doneSanfara', remJ: 'doneTalbees', remK: 'doneHaluq', remL: 'doneBarwaz', remM: 'doneU', remN: 'doneCheck' };
                 const { rep, extra } = upsertRep(o, r => { r[rMap[f]] = sumArr([r[rMap[f]], qty]); });
                 pendingStep[k] = 0; openStageBox = null; window.closeTableStageModal();
                 if (f === 'remN') await addReadyDoors(o, qty); else await syncDoc('production', o);
-                renderAll(); toast(`تم إنجاز (${qty}) في ${STAGES[f].title}${isCol ? ` (${ck})` : ''}`);
+                renderAll(); toast(`تم خصم (${qty}) من ${STAGES[f].title}`);
                 await Promise.all([syncDoc('report', rep), ...extra.map(x => removeDoc('report', x))]);
             };
 
@@ -625,8 +550,8 @@
                 if (type === 'ajil') {
                     const dF = Math.max(0, Number((((Number(o.flatDoors) || 0) - (Number(o.remF) || 0)) - (Number(o.sentFlat) || 0)).toFixed(2)));
                     const dU = Math.max(0, Number((Math.min(Number(o.uDoors) || 0, Number(o.uDoneCheck) || 0) - (Number(o.sentU) || 0)).toFixed(2)));
-                    const dH = Math.max(0, Number((((st.tot * 2.5) - (Number(o.remK) || 0)) - (Number(o.sentHaluq) || 0)).toFixed(2)));
-                    const dB = Math.max(0, Number((((st.tot * 5) - (Number(o.remL) || 0)) - (Number(o.sentBarwaz) || 0)).toFixed(2)));
+                    const dH = Math.max(0, Number(((calcHaluq(st.tot) - (Number(o.remK) || 0)) - (Number(o.sentHaluq) || 0)).toFixed(2)));
+                    const dB = Math.max(0, Number(((calcBarwaz(st.tot) - (Number(o.remL) || 0)) - (Number(o.sentBarwaz) || 0)).toFixed(2)));
                     if (dF + dU + dH + dB <= 0) return toast('لا توجد كميات جديدة للإرسال العاجل', 'warn');
                     if (!(await askConfirm(`إرسال دفعة عاجلة للمستودع لملف #${o.fileNo}؟`))) return;
                     o.sentFlat = sumArr([o.sentFlat, dF]); o.sentU = sumArr([o.sentU, dU]); o.sentHaluq = sumArr([o.sentHaluq, dH]); o.sentBarwaz = sumArr([o.sentBarwaz, dB]);
@@ -640,7 +565,7 @@
                     const remAdd = Math.max(0, Number((ordDoors(o) - readyDoorsOrd(o)).toFixed(2)));
                     if (remAdd > 0) { o.talbeesCounted = ordDoors(o); o.lastReadyAt = Date.now(); state.readyBonusDoors = sumArr([state.readyBonusDoors, remAdd]); }
                     const rF = Math.max(0, Number(((Number(o.flatDoors) || 0) - (Number(o.sentFlat) || 0)).toFixed(2))), rU = Math.max(0, Number(((Number(o.uDoors) || 0) - (Number(o.sentU) || 0)).toFixed(2)));
-                    const rH = Math.max(0, Number(((st.tot * 2.5) - (Number(o.sentHaluq) || 0)).toFixed(2))), rB = Math.max(0, Number(((st.tot * 5) - (Number(o.sentBarwaz) || 0)).toFixed(2)));
+                    const rH = Math.max(0, Number((calcHaluq(st.tot) - (Number(o.sentHaluq) || 0)).toFixed(2))), rB = Math.max(0, Number((calcBarwaz(st.tot) - (Number(o.sentBarwaz) || 0)).toFixed(2)));
                     const follow = Boolean(o.hasPartialDispatch) || (Number(o.sentFlat) || 0) > 0 || (Number(o.sentU) || 0) > 0 || (Number(o.sentHaluq) || 0) > 0 || (Number(o.sentBarwaz) || 0) > 0;
                     const wh = { id: `wh_${Date.now()}_final`, fileNo: o.fileNo, clientName: o.clientName, color: o.color, flatColors: o.flatColors || [], uColors: o.uColors || [], flatQty: rF, uQty: rU, haluq: rH, barwaz: rB, totalDoors: sumArr([rF, rU]), type: follow ? 'تم (الجزء المتبقي)' : 'تم (مكتمل)', dateStr: todayStr(), dayName: dayAr(), createdAt: Date.now() };
                     state.warehouse.unshift(wh); state.production = state.production.filter(x => x.id !== oid);
@@ -678,7 +603,16 @@
                 if (state.production.some(o => String(o.fileNo).trim().toLowerCase() === String(c.fileNo).trim().toLowerCase())) { beep(); return toast(`ملف #${c.fileNo} موجود بالفعل في التصنيع!`, 'err'); }
                 const fc = normRows(c.flatColors, c.flatDoors, c.color), uc = normRows(c.uColors, c.uDoors, c.color);
                 const fd = sumArr(fc.map(r => r.qty)) || (Number(c.flatDoors) || 0), ud = sumArr(uc.map(r => r.qty)) || (Number(c.uDoors) || 0), tot = fd + ud, now = Date.now();
-                const ord = { id: `ord_${c.fileNo}_${now}`, fileNo: c.fileNo, clientName: c.clientName, color: colText({ color: c.color, flatColors: fc, uColors: uc, flatDoors: fd, uDoors: ud }), flatDoors: fd, uDoors: ud, flatColors: fc, uColors: uc, stageColors: initStageColors({ color: c.color, flatColors: fc, uColors: uc, flatDoors: fd, uDoors: ud }), remF: fd, remG: ud, remH: 0, remI: 0, remJ: 0, remK: tot * 2.5, remL: tot * 5, remM: 0, remN: 0, uInJ: 0, uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0, hasPartialDispatch: false, dispatchBatchCount: 0, talbeesCounted: 0, lastReadyAt: 0, notes: '', createdAt: now, dateStr: todayStr() };
+                const ord = {
+                    id: `ord_${c.fileNo}_${now}`, fileNo: c.fileNo, clientName: c.clientName,
+                    color: colText({ color: c.color, flatColors: fc, uColors: uc, flatDoors: fd, uDoors: ud }),
+                    flatDoors: fd, uDoors: ud, flatColors: fc, uColors: uc,
+                    remF: fd, remG: ud, remH: fd, remI: tot, remJ: tot,
+                    remK: calcHaluq(tot), remL: calcBarwaz(tot), remM: uD = ud, remN: tot,
+                    uDoneCheck: 0, sentFlat: 0, sentU: 0, sentHaluq: 0, sentBarwaz: 0,
+                    hasPartialDispatch: false, dispatchBatchCount: 0, talbeesCounted: 0, lastReadyAt: 0,
+                    notes: '', createdAt: now, dateStr: todayStr()
+                };
                 state.production.unshift(ord); state.clients = state.clients.filter(x => x.id !== cid);
                 window.switchTab('production'); toast(`تم إرسال ملف #${c.fileNo} للتصنيع`);
                 await Promise.all([syncDoc('production', ord), removeDoc('clients', cid)]);
@@ -760,17 +694,16 @@
 
                 const cf = modalFlat.slice(0, MAX_COLORS).map(r => ({ color: String(r.color || '').trim(), qty: Math.max(0, Number(r.qty) || 0) })).filter(r => r.qty > 0 || r.color);
                 const cu = modalU.slice(0, MAX_COLORS).map(r => ({ color: String(r.color || '').trim(), qty: Math.max(0, Number(r.qty) || 0) })).filter(r => r.qty > 0 || r.color);
-                const fd = sumArr(cf.map(r => r.qty)), ud = sumArr(cu.map(r => r.qty));
+                const fd = sumArr(cf.map(r => r.qty)), ud = sumArr(cu.map(r => r.qty)), tot = fd + ud;
                 const col = colText({ color: (cf[0] && cf[0].color) || (cu[0] && cu[0].color) || '-', flatColors: cf, uColors: cu, flatDoors: fd, uDoors: ud });
 
                 if (eid) {
-                    const pF = ex ? (Number(ex.flatDoors) || 0) : 0, pU = ex ? (Number(ex.uDoors) || 0) : 0, ts = (ex && ex.createdAt) || Date.now();
+                    const ts = (ex && ex.createdAt) || Date.now();
                     const uc = { id: eid, fileNo: fn, clientName: cn, color: col, flatDoors: fd, uDoors: ud, flatColors: cf, uColors: cu, createdAt: ts, dateStr: (ex && ex.dateStr) || fmtDate(ts) };
                     state.clients = state.clients.filter(x => x.id !== eid && String(x.fileNo) !== String(fn)); state.clients.unshift(uc);
                     const tasks = [syncDoc('clients', uc)], ord = state.production.find(o => String(o.fileNo) === String(of) || String(o.fileNo) === String(fn));
                     if (ord) {
-                        const dTot = (fd + ud) - (pF + pU);
-                        Object.assign(ord, { fileNo: fn, clientName: cn, color: col, flatDoors: fd, uDoors: ud, flatColors: cf, uColors: cu, remF: Math.max(0, Number(((ord.remF || 0) + fd - pF).toFixed(2))), remG: Math.max(0, Number(((ord.remG || 0) + ud - pU).toFixed(2))), remK: Math.max(0, Number(((ord.remK || 0) + dTot * 2.5).toFixed(2))), remL: Math.max(0, Number(((ord.remL || 0) + dTot * 5).toFixed(2))), stageColors: initStageColors({ color: col, flatColors: cf, uColors: cu, flatDoors: fd, uDoors: ud }) });
+                        Object.assign(ord, { fileNo: fn, clientName: cn, color: col, flatDoors: fd, uDoors: ud, flatColors: cf, uColors: cu, remF: fd, remG: ud, remH: fd, remI: tot, remJ: tot, remK: calcHaluq(tot), remL: calcBarwaz(tot), remM: ud, remN: tot, uDoneCheck: 0, talbeesCounted: 0 });
                         tasks.push(syncDoc('production', ord));
                     }
                     e.target.reset(); window.closeOrderModal(); renderAll(); toast(`تم تحديث ملف #${fn}`); await Promise.all(tasks); return;
@@ -840,47 +773,31 @@
                 state.warehouse = state.warehouse.filter(x => x.id !== wid); renderAll(); toast(`تم حذف دفعة #${w.fileNo}`); await removeDoc('warehouse', wid);
             };
 
-            function stepperHtml(oid, f, rem, ck = '') {
-                const cap = Math.max(0, Number(rem) || 0), k = ck ? `${oid}:${f}:${ck}` : `${oid}:${f}`;
+            function stepperHtml(oid, f, rem) {
+                const cap = Math.max(0, Number(rem) || 0), k = `${oid}:${f}`;
                 const cur = Math.max(0, Math.min(cap, isNaN(Number(pendingStep[k] || 0)) ? 0 : Number(pendingStep[k] || 0)));
-                pendingStep[k] = cur; const id = stepId(oid, f, ck), ca = ck ? `'${ck.replace(/'/g, "\\'")}'` : `''`;
+                pendingStep[k] = cur; const id = stepId(oid, f);
                 return `<div class="mt-2 pt-2 border-t-2 border-amber-300 space-y-2" onclick="event.stopPropagation()">
                     <div class="flex justify-between text-xs font-black text-slate-700"><span>الكمية المنجزة (من ${cap}):</span><span class="text-blue-700">← ${STAGES[f].next}</span></div>
                     <div class="flex items-center gap-2">
-                        <button type="button" onclick="window.stepStage('${oid}','${f}',-1,${cap},${ca})" class="w-11 h-11 rounded-2xl bg-red-600 text-white font-black text-xl shadow">−</button>
-                        <input id="${id}" type="number" min="0" max="${cap}" step="0.5" value="${cur}" oninput="window.syncInputStage('${oid}','${f}',this.value,${cap},${ca})" class="flex-1 h-11 rounded-2xl border-2 border-blue-600 bg-white text-center text-lg font-black text-slate-900 outline-none">
-                        <button type="button" onclick="window.stepStage('${oid}','${f}',1,${cap},${ca})" class="w-11 h-11 rounded-2xl bg-slate-900 text-white font-black text-xl shadow">+</button>
+                        <button type="button" onclick="window.stepStage('${oid}','${f}',-1,${cap})" class="w-11 h-11 rounded-2xl bg-red-600 text-white font-black text-xl shadow">−</button>
+                        <input id="${id}" type="number" min="0" max="${cap}" step="0.5" value="${cur}" oninput="window.syncInputStage('${oid}','${f}',this.value,${cap})" class="flex-1 h-11 rounded-2xl border-2 border-blue-600 bg-white text-center text-lg font-black text-slate-900 outline-none">
+                        <button type="button" onclick="window.stepStage('${oid}','${f}',1,${cap})" class="w-11 h-11 rounded-2xl bg-slate-900 text-white font-black text-xl shadow">+</button>
                     </div>
                     <div class="grid grid-cols-2 gap-1.5">
-                        <button type="button" onclick="window.stepStage('${oid}','${f}',5,${cap},${ca})" class="h-9 rounded-xl bg-white border-2 border-slate-300 text-xs font-black text-slate-800">+5</button>
-                        <button type="button" onclick="window.setPresetStage('${oid}','${f}',${cap},${cap},${ca})" class="h-9 rounded-xl bg-emerald-100 text-emerald-950 border-2 border-emerald-400 text-xs font-black">الكل (${cap})</button>
+                        <button type="button" onclick="window.stepStage('${oid}','${f}',5,${cap})" class="h-9 rounded-xl bg-white border-2 border-slate-300 text-xs font-black text-slate-800">+5</button>
+                        <button type="button" onclick="window.setPresetStage('${oid}','${f}',${cap},${cap})" class="h-9 rounded-xl bg-emerald-100 text-emerald-950 border-2 border-emerald-400 text-xs font-black">الكل (${cap})</button>
                     </div>
-                    <button type="button" onclick="window.commitStage('${oid}','${f}',${ca})" class="w-full h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center justify-center gap-2 shadow"><i class="fa-solid fa-check"></i><span>موافق / OK</span></button>
+                    <button type="button" onclick="window.commitStage('${oid}','${f}')" class="w-full h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center justify-center gap-2 shadow"><i class="fa-solid fa-check"></i><span>موافق / OK</span></button>
                 </div>`;
             }
 
             function stageTile(o, f) {
-                const val = Number(o[f]) || 0, done = stageDone(o, f, val);
+                const val = Number(o[f]) || 0, init = stageInit(o, f), done = stageDone(o, f, val);
                 const cls = done ? 'bg-emerald-100 border-emerald-400 text-emerald-900' : 'bg-amber-50 border-amber-300 text-slate-900';
-                if (COLOR_STAGES.has(f)) {
-                    const sc = ensureStageColors(o), map = sc[f] || {}, cols = definedColors(o);
-                    const active = Object.entries(map).filter(([, v]) => (Number(v) || 0) > 0);
-                    const lines = active.length ? active : (cols.length ? cols.map(c => [c, 0]) : [[String(o.color || '-'), val]]);
-                    return `<div class="rounded-xl border-2 p-2.5 ${cls} space-y-1.5">
-                        <div class="flex justify-between gap-1 border-b border-current/15 pb-1"><span class="text-xs sm:text-sm font-extrabold">${STAGES[f].title} ${done ? '✓' : ''}</span><span class="text-base font-black">${val}</span></div>
-                        <div class="space-y-1.5">${lines.map(([cn, cv]) => {
-                            const nv = Math.max(0, Number(cv) || 0), ck = String(cn), ca = `'${ck.replace(/'/g, "\\'")}'`;
-                            const open = openStageBox === `${o.id}:${f}:${ck}` && nv > 0, ld = stageDone(o, f, nv);
-                            return `<div class="rounded-xl border-2 ${ld ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-white border-amber-300 text-slate-950'} px-2.5 py-1.5">
-                                <div class="flex justify-between gap-2 ${ld ? '' : 'cursor-pointer'}" ${ld ? '' : `onclick="window.toggleAdminStage('${o.id}','${f}',${ca})"`}><span class="text-xs sm:text-sm font-black truncate">• ${ck} ${ld ? '✓' : ''}</span><span class="text-xs sm:text-sm font-black ${ld ? 'text-emerald-700' : 'text-amber-700'}">${nv}</span></div>
-                                ${open ? stepperHtml(o.id, f, nv, ck) : ''}
-                            </div>`;
-                        }).join('')}</div>
-                    </div>`;
-                }
                 const open = openStageBox === `${o.id}:${f}` && val > 0;
                 return `<div class="rounded-xl border-2 p-2.5 ${cls}">
-                    <div class="flex justify-between gap-1 ${done ? '' : 'cursor-pointer'}" ${done ? '' : `onclick="window.toggleAdminStage('${o.id}','${f}')"`}><span class="text-xs sm:text-sm font-extrabold">${STAGES[f].title} ${done ? '✓' : ''}</span><span class="text-base font-black">${val}</span></div>
+                    <div class="flex justify-between gap-1 ${done ? '' : 'cursor-pointer'}" ${done ? '' : `onclick="window.toggleAdminStage('${o.id}','${f}')"`}><span class="text-xs sm:text-sm font-extrabold">${STAGES[f].title} ${done ? '✓' : ''}</span><span class="text-base font-black">${val}${init > 0 && !done ? ` <span class="text-[11px] text-slate-500">/ ${init}</span>` : ''}</span></div>
                     ${open ? stepperHtml(o.id, f, val) : ''}
                 </div>`;
             }
@@ -891,7 +808,7 @@
                 dEl.textContent = readyTotal(); oEl.textContent = readyOrders.length;
                 const canN = Boolean(currentUser && (currentUser.isSuperAdmin || hasPerm('notes_actions')));
                 lEl.innerHTML = readyOrders.map(o => {
-                    const st = calcStats(o), cF = Math.max(0, Number(((Number(o.flatDoors) || 0) - (Number(o.sentFlat) || 0)).toFixed(2))), cU = Math.max(0, Number(((Number(o.uDoors) || 0) - (Number(o.sentU) || 0)).toFixed(2)));
+                    const cF = Math.max(0, Number(((Number(o.flatDoors) || 0) - (Number(o.sentFlat) || 0)).toFixed(2))), cU = Math.max(0, Number(((Number(o.uDoors) || 0) - (Number(o.sentU) || 0)).toFixed(2)));
                     return `<div class="rounded-2xl border-2 border-emerald-400 bg-white p-3.5 shadow-sm space-y-2">
                         <div class="flex justify-between"><span class="px-2.5 py-0.5 rounded-full bg-emerald-700 text-white text-xs font-black">#${o.fileNo}</span><span class="text-[11px] font-bold text-slate-500">${o.dateStr || fmtDate(o.createdAt)}</span></div>
                         <div class="text-sm font-black text-emerald-950">${o.clientName}</div>
@@ -926,7 +843,7 @@
                                 </div>
                                 <div class="text-xs sm:text-sm font-black text-amber-950 bg-amber-50 border border-amber-300 px-2.5 py-1 rounded-xl inline-block">اللون: ${colText(o)}</div>
                                 <h3 class="text-base font-black text-slate-900">${o.clientName}</h3>
-                                <p class="text-xs font-extrabold text-slate-600">فلات: ${o.flatDoors || 0} | U: ${o.uDoors || 0}</p>
+                                <p class="text-xs font-extrabold text-slate-600">فلات: ${o.flatDoors || 0} | U: ${o.uDoors || 0} | حلق: ${calcHaluq(st.tot)} | برواز: ${calcBarwaz(st.tot)}</p>
                             </div>
                             <div class="text-left"><span class="text-lg font-black text-blue-700">${st.pct}%</span>${canE ? `<div class="flex gap-1.5 mt-1"><button type="button" onclick="window.editClientByFileNo('${o.fileNo}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">تعديل</button><button type="button" onclick="window.deleteClientByFileNo('${o.fileNo}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-bold">حذف</button></div>` : ''}</div>
                         </div>
@@ -941,7 +858,7 @@
                     return `<tr class="${st.isDelayed ? 'bg-red-50' : 'hover:bg-slate-50'}">
                         <td class="py-2.5 px-2.5 font-black">#${o.fileNo}</td><td class="py-2.5 px-3 text-right font-extrabold">${o.clientName}</td><td class="py-2.5 px-2 font-black text-amber-950">${colText(o)}</td>
                         <td class="py-2.5 px-2">${o.flatDoors || 0}</td><td class="py-2.5 px-2">${o.uDoors || 0}</td>
-                        ${STAGE_KEYS.map(k => { const v = Number(o[k]) || 0, canC = v > 0 && (isAdm || hasPerm(k)), doneC = stageDone(o, k, v); return `<td ${canC ? `onclick="window.openTableStageEditor('${o.id}','${k}')"` : ''} class="py-2.5 px-2 font-black ${doneC ? 'bg-emerald-50 text-emerald-700' : (canC ? 'text-blue-800 bg-amber-50/70 hover:bg-amber-200 cursor-pointer underline decoration-dotted' : 'text-slate-900')}">${v}</td>`; }).join('')}
+                        ${STAGE_KEYS.map(k => { const v = Number(o[k]) || 0, canC = v > 0 && (isAdm || hasPerm(k)), doneC = stageDone(o, k, v); return `<td ${canC ? `onclick="window.openTableStageEditor('${o.id}','${k}')"` : ''} class="py-2.5 px-2 font-black ${doneC ? 'bg-emerald-50 text-emerald-700' : (canC ? 'text-blue-800 bg-amber-50/70 hover:bg-amber-200 cursor-pointer underline decoration-dotted' : 'text-slate-900')}">${v}${doneC ? ' ✓' : ''}</td>`; }).join('')}
                         <td class="py-2.5 px-2 font-black text-blue-700">${st.pct}%</td>
                         <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-xs font-extrabold ${st.done ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${st.done ? 'جاهز' : 'قيد التنفيذ'}</span></td>
                         <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" onclick="window.completeAllOrderStages('${o.id}')" class="px-2 py-1 rounded bg-blue-700 text-white text-xs font-bold">100%</button><button type="button" onclick="window.handleDispatch('${o.id}','ajil')" class="px-2 py-1 rounded bg-amber-500 text-white text-xs font-bold">عاجل</button><button type="button" onclick="window.handleDispatch('${o.id}','tamm')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs font-bold">تم</button></td>
@@ -956,7 +873,7 @@
                 const q = (document.getElementById('clients-search')?.value || '').trim().toLowerCase(), s = document.getElementById('clients-sort')?.value || 'newest';
                 const list = state.clients.filter(c => !q || String(c.fileNo || '').toLowerCase().includes(q) || String(c.clientName || '').toLowerCase().includes(q) || colText(c).toLowerCase().includes(q))
                     .sort((a, b) => s === 'oldest' ? (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0) : s === 'file' ? String(a.fileNo).localeCompare(String(b.fileNo), undefined, { numeric: true }) : s === 'name' ? String(a.clientName).localeCompare(String(b.clientName), 'ar') : (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
-                document.getElementById('clients-cards').innerHTML = list.map(c => { const tot = (Number(c.flatDoors) || 0) + (Number(c.uDoors) || 0); return `<div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2"><div class="flex justify-between gap-2"><span class="px-2.5 py-0.5 rounded-full bg-slate-900 text-amber-300 text-xs font-black">#${c.fileNo}</span><span class="text-[11px] font-bold text-slate-500">${c.dateStr || fmtDate(c.createdAt)}</span><span class="text-xs font-black text-slate-600">الإجمالي: ${tot} باب</span></div><div class="text-xs font-black text-amber-950">اللون: ${colText(c)}</div><h3 class="text-base font-black text-slate-900">${c.clientName}</h3><p class="text-xs font-bold text-slate-600">فلات: ${c.flatDoors || 0} | U: ${c.uDoors || 0} | حلق: ${tot * 2.5} | برواز: ${tot * 5}</p><div class="flex gap-2 pt-1"><button type="button" onclick="window.pushClientToProduction('${c.id}')" class="flex-1 py-2 rounded-xl bg-blue-700 text-white text-xs font-extrabold">إرسال للتصنيع</button><button type="button" onclick="window.openOrderModal('${c.id}')" class="px-3 py-2 rounded-xl bg-white border text-xs font-bold">تعديل</button><button type="button" onclick="window.deleteClient('${c.id}')" class="px-3 py-2 rounded-xl bg-red-50 text-red-700 text-xs font-bold">حذف</button></div></div>`; }).join('') || '<div class="col-span-full text-center text-slate-500 py-6 font-bold">لا يوجد عملاء</div>';
+                document.getElementById('clients-cards').innerHTML = list.map(c => { const tot = (Number(c.flatDoors) || 0) + (Number(c.uDoors) || 0); return `<div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2"><div class="flex justify-between gap-2"><span class="px-2.5 py-0.5 rounded-full bg-slate-900 text-amber-300 text-xs font-black">#${c.fileNo}</span><span class="text-[11px] font-bold text-slate-500">${c.dateStr || fmtDate(c.createdAt)}</span><span class="text-xs font-black text-slate-600">الإجمالي: ${tot} باب</span></div><div class="text-xs font-black text-amber-950">اللون: ${colText(c)}</div><h3 class="text-base font-black text-slate-900">${c.clientName}</h3><p class="text-xs font-bold text-slate-600">فلات: ${c.flatDoors || 0} | U: ${c.uDoors || 0} | حلق: ${calcHaluq(tot)} | برواز: ${calcBarwaz(tot)}</p><div class="flex gap-2 pt-1"><button type="button" onclick="window.pushClientToProduction('${c.id}')" class="flex-1 py-2 rounded-xl bg-blue-700 text-white text-xs font-extrabold">إرسال للتصنيع</button><button type="button" onclick="window.openOrderModal('${c.id}')" class="px-3 py-2 rounded-xl bg-white border text-xs font-bold">تعديل</button><button type="button" onclick="window.deleteClient('${c.id}')" class="px-3 py-2 rounded-xl bg-red-50 text-red-700 text-xs font-bold">حذف</button></div></div>`; }).join('') || '<div class="col-span-full text-center text-slate-500 py-6 font-bold">لا يوجد عملاء</div>';
                 document.getElementById('clients-tbody').innerHTML = list.map(c => { const tot = (Number(c.flatDoors) || 0) + (Number(c.uDoors) || 0); return `<tr><td class="py-2.5 px-3 font-black">#${c.fileNo}</td><td class="py-2.5 px-4 text-right font-extrabold">${c.clientName}</td><td class="py-2.5 px-3 font-black text-amber-950">${colText(c)}</td><td class="py-2.5 px-3">${c.flatDoors || 0}</td><td class="py-2.5 px-3">${c.uDoors || 0}</td><td class="py-2.5 px-3 font-black">${tot}</td><td class="py-2.5 px-3 text-slate-500">${c.dateStr || fmtDate(c.createdAt)}</td><td class="py-2.5 px-4 whitespace-nowrap"><button type="button" onclick="window.pushClientToProduction('${c.id}')" class="px-2.5 py-1 rounded bg-blue-700 text-white text-xs font-bold">تصنيع</button><button type="button" onclick="window.openOrderModal('${c.id}')" class="px-2.5 py-1 rounded bg-slate-200 text-xs font-bold">تعديل</button><button type="button" onclick="window.deleteClient('${c.id}')" class="px-2.5 py-1 rounded bg-red-100 text-red-700 text-xs font-bold">حذف</button></td></tr>`; }).join('');
             };
 
@@ -1023,8 +940,7 @@
                     lastDate = todayStr(); const stale = docs.filter(d => d && String(d.dateStr || '').trim() !== todayStr());
                     state.report = todayRep(docs);
                     if (stale.length && !rolloverBusy) { rolloverBusy = true; Promise.all(stale.filter(d => d.id).map(d => removeDoc('report', d.id))).finally(() => { rolloverBusy = false; }); }
-                } else if (col === 'production') { docs.forEach(ensureStageColors); state.production = docs; }
-                else if (col === 'settings') {
+                } else if (col === 'settings') {
                     const cfg = docs.find(d => d.id === 'monthly_config');
                     if (cfg) { state.monthlyResetAt = Number(cfg.monthlyResetAt) || 0; state.readyBonusDoors = Math.max(0, Number(cfg.readyBonusDoors) || 0); if (state.monthlyResetAt > 0) state.production.forEach(o => { if ((Number(o.lastReadyAt) || 0) < state.monthlyResetAt) o.talbeesCounted = 0; }); }
                 } else state[col] = docs;
