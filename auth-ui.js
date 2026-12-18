@@ -605,7 +605,8 @@
         if (isColorStage) {
             const nextColorRem = Math.max(0, Number((rem - qty).toFixed(2)));
             sc[field][colorKey] = nextColorRem;
-           const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+            const sumField = Object.values(sc[field]).reduce((s, v) => s + (Math.max(0, Number(v) || 0)), 0);
+            o[field] = Math.max(0, Number(sumField.toFixed(2)));
         } else {
             o[field] = Math.max(0, Number((rem - qty).toFixed(2)));
         }
@@ -897,9 +898,7 @@
         await window.pushClientToProduction(c.id);
     };
 
-    AJ.editSource = 'clients';
-
-    window.openOrderModal = function (clientId = null, source = 'clients') {
+    window.openOrderModal = function (clientId = null) {
         document.getElementById('order-form').reset();
         document.getElementById('edit-cli-id').value = '';
         document.getElementById('edit-old-file-no').value = '';
@@ -907,36 +906,20 @@
         if (alarmBox) alarmBox.classList.add('hidden');
         AJ.modalFlatColors = [{ color: '', qty: 0 }];
         AJ.modalUColors = [{ color: '', qty: 0 }];
-        AJ.editSource = source === 'production' ? 'production' : 'clients';
 
         if (clientId) {
-            if (AJ.editSource === 'production') {
-                const ord = AJ.state.production.find(o => o.id === clientId);
-                if (ord) {
-                    document.getElementById('order-modal-title').textContent = `تعديل طلب قيد التصنيع (ملف #${ord.fileNo})`;
-                    document.getElementById('ord-submit-btn').textContent = 'تحديث في التصنيع';
-                    document.getElementById('edit-cli-id').value = ord.id;
-                    document.getElementById('edit-old-file-no').value = ord.fileNo;
-                    document.getElementById('ord-file').value = ord.fileNo;
-                    document.getElementById('ord-client').value = ord.clientName;
-                    AJ.modalFlatColors = AJ.normalizeColorRows(ord.flatColors, ord.flatDoors, ord.color);
-                    AJ.modalUColors = AJ.normalizeColorRows(ord.uColors, ord.uDoors, ord.color);
-                }
-            } else {
-                const c = AJ.state.clients.find(x => x.id === clientId);
-                if (c) {
-                    document.getElementById('order-modal-title').textContent = `تعديل بيانات العميل (ملف #${c.fileNo})`;
-                    document.getElementById('ord-submit-btn').textContent = 'تحديث البيانات';
-                    document.getElementById('edit-cli-id').value = c.id;
-                    document.getElementById('edit-old-file-no').value = c.fileNo;
-                    document.getElementById('ord-file').value = c.fileNo;
-                    document.getElementById('ord-client').value = c.clientName;
-                    AJ.modalFlatColors = AJ.normalizeColorRows(c.flatColors, c.flatDoors, c.color);
-                    AJ.modalUColors = AJ.normalizeColorRows(c.uColors, c.uDoors, c.color);
-                }
+            const c = AJ.state.clients.find(x => x.id === clientId);
+            if (c) {
+                document.getElementById('order-modal-title').textContent = `تعديل بيانات العميل (ملف #${c.fileNo})`;
+                document.getElementById('ord-submit-btn').textContent = 'تحديث البيانات';
+                document.getElementById('edit-cli-id').value = c.id;
+                document.getElementById('edit-old-file-no').value = c.fileNo;
+                document.getElementById('ord-file').value = c.fileNo;
+                document.getElementById('ord-client').value = c.clientName;
+                AJ.modalFlatColors = AJ.normalizeColorRows(c.flatColors, c.flatDoors, c.color);
+                AJ.modalUColors = AJ.normalizeColorRows(c.uColors, c.uDoors, c.color);
             }
         } else {
-            AJ.editSource = 'clients';
             document.getElementById('order-modal-title').textContent = 'إضافة طلب عميل جديد';
             document.getElementById('ord-submit-btn').textContent = 'حفظ';
         }
@@ -947,15 +930,28 @@
     };
 
     window.editClientByFileNo = function (fileNo) {
-        const ord = AJ.state.production.find(o => String(o.fileNo) === String(fileNo));
-        if (ord) {
-            window.openOrderModal(ord.id, 'production');
-            return;
-        }
         const c = AJ.state.clients.find(x => String(x.fileNo) === String(fileNo));
         if (c) {
-            window.openOrderModal(c.id, 'clients');
+            window.openOrderModal(c.id);
+            return;
         }
+        const ord = AJ.state.production.find(o => String(o.fileNo) === String(fileNo));
+        if (!ord) return;
+        const newCli = {
+            id: `cli_${ord.fileNo}_${Date.now()}`,
+            fileNo: ord.fileNo,
+            clientName: ord.clientName,
+            color: ord.color,
+            flatDoors: ord.flatDoors,
+            uDoors: ord.uDoors,
+            flatColors: ord.flatColors || [],
+            uColors: ord.uColors || [],
+            createdAt: ord.createdAt || Date.now(),
+            dateStr: ord.dateStr || AJ.formatDateFromTs(ord.createdAt || Date.now())
+        };
+        AJ.state.clients.unshift(newCli);
+        AJ.saveLocal();
+        window.openOrderModal(newCli.id);
     };
 
     window.deleteClient = async function (clientId) {
@@ -1058,35 +1054,6 @@
         const color = AJ.getColorSummaryText({ color: firstColor, flatColors: cleanFlatColors, uColors: cleanUColors, flatDoors, uDoors });
 
         if (editId) {
-            const isProdEdit = AJ.editSource === 'production' || (!AJ.state.clients.some(x => x.id === editId) && AJ.state.production.some(o => o.id === editId));
-            if (isProdEdit) {
-                const prodOrder = AJ.state.production.find(o => o.id === editId || String(o.fileNo) === String(oldFileNo));
-                if (!prodOrder) return;
-                const prevFlat = Number(prodOrder.flatDoors) || 0;
-                const prevU = Number(prodOrder.uDoors) || 0;
-                const prevTot = prevFlat + prevU;
-                const newTot = flatDoors + uDoors;
-                prodOrder.fileNo = fileNo;
-                prodOrder.clientName = clientName;
-                prodOrder.color = color;
-                prodOrder.flatDoors = flatDoors;
-                prodOrder.uDoors = uDoors;
-                prodOrder.flatColors = cleanFlatColors;
-                prodOrder.uColors = cleanUColors;
-                prodOrder.remF = Math.max(0, Number(((prodOrder.remF || 0) + (flatDoors - prevFlat)).toFixed(2)));
-                prodOrder.remG = Math.max(0, Number(((prodOrder.remG || 0) + (uDoors - prevU)).toFixed(2)));
-                prodOrder.remK = Math.max(0, Number(((prodOrder.remK || 0) + ((newTot - prevTot) * 2.5)).toFixed(2)));
-                prodOrder.remL = Math.max(0, Number(((prodOrder.remL || 0) + ((newTot - prevTot) * 5)).toFixed(2)));
-                prodOrder.stageColors = AJ.buildInitialStageColorMap({ color, flatColors: cleanFlatColors, uColors: cleanUColors, flatDoors, uDoors });
-                AJ.editSource = 'clients';
-                e.target.reset();
-                window.closeOrderModal();
-                AJ.renderAll();
-                toast(`تم تحديث ملف #${fileNo} في التصنيع فقط`);
-                await AJ.syncDoc('production', prodOrder);
-                return;
-            }
-
             const existing = AJ.state.clients.find(x => x.id === editId);
             const prevFlat = existing ? (Number(existing.flatDoors) || 0) : 0;
             const prevU = existing ? (Number(existing.uDoors) || 0) : 0;
@@ -1120,7 +1087,6 @@
                 tasks.push(AJ.syncDoc('production', prodOrder));
             }
 
-            AJ.editSource = 'clients';
             e.target.reset();
             window.closeOrderModal();
             AJ.renderAll();
@@ -1543,62 +1509,6 @@
         const tbody = document.getElementById('clients-tbody');
         const searchQ = (document.getElementById('clients-search')?.value || '').trim().toLowerCase();
         const sortMode = (document.getElementById('clients-sort')?.value) || 'newest';
-        const globalBox = document.getElementById('clients-global-results');
-        if (globalBox) {
-            if (!searchQ) {
-                globalBox.classList.add('hidden');
-                globalBox.innerHTML = '';
-            } else {
-                const matchText = (rec) => {
-                    const colorTxt = AJ.getColorSummaryText(rec || {}).toLowerCase();
-                    return String(rec.fileNo || '').toLowerCase().includes(searchQ) ||
-                           String(rec.clientName || '').toLowerCase().includes(searchQ) ||
-                           colorTxt.includes(searchQ);
-                };
-                const prodMatches = (AJ.state.production || []).filter(matchText);
-                const whMatches = (AJ.state.warehouse || []).filter(matchText);
-                const items = [];
-                prodMatches.forEach(o => {
-                    const st = AJ.calcOrderStats(o);
-                    const badge = st.done
-                        ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-black">جاهز 100%</span>'
-                        : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-black">تحت التصنيع (${st.pct}%)</span>`;
-                    items.push(`
-                    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="px-2 py-0.5 rounded bg-slate-900 text-amber-300 font-black">#${o.fileNo}</span>
-                            <span class="font-black text-slate-900">${o.clientName || ''}</span>
-                            ${badge}
-                            <span class="text-slate-600 font-bold">إجمالي: ${st.tot} باب</span>
-                        </div>
-                        <button type="button" onclick="window.switchTab('production')" class="px-2.5 py-1 rounded-lg bg-blue-700 text-white font-bold">فتح في التصنيع</button>
-                    </div>`);
-                });
-                whMatches.forEach(w => {
-                    const tot = Number(w.totalDoors) || ((Number(w.flatQty) || 0) + (Number(w.uQty) || 0));
-                    items.push(`
-                    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="px-2 py-0.5 rounded bg-slate-900 text-amber-300 font-black">#${w.fileNo}</span>
-                            <span class="font-black text-slate-900">${w.clientName || ''}</span>
-                            <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-black">في المستودع</span>
-                            <span class="text-slate-600 font-bold">إجمالي: ${tot} باب</span>
-                        </div>
-                        <button type="button" onclick="window.switchTab('warehouse')" class="px-2.5 py-1 rounded-lg bg-indigo-700 text-white font-bold">فتح في المستودع</button>
-                    </div>`);
-                });
-                if (items.length) {
-                    globalBox.innerHTML = `<div class="p-3 rounded-2xl bg-blue-50/60 border border-blue-200 space-y-2">
-                        <div class="text-xs font-black text-blue-900">نتائج البحث الشامل في التصنيع / الجاهز / المستودع (${items.length})</div>
-                        ${items.join('')}
-                    </div>`;
-                    globalBox.classList.remove('hidden');
-                } else {
-                    globalBox.classList.add('hidden');
-                    globalBox.innerHTML = '';
-                }
-            }
-        }
 
         const filteredClients = AJ.state.clients.filter(c => {
             if (!searchQ) return true;
