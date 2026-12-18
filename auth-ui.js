@@ -863,28 +863,57 @@
         const o = AJ.state.production.find(x => x.id === orderId);
         if (!o) return;
         const st = AJ.calcOrderStats(o);
+        const flatTotal = Number(o.flatDoors) || 0;
+        const uTotal = Number(o.uDoors) || 0;
+        const haluqTotal = Number((st.tot * 2.5).toFixed(2));
+        const barwazTotal = Number((st.tot * 5).toFixed(2));
+
+        const sentFlat = Number(o.sentFlat) || 0;
+        const sentU = Number(o.sentU) || 0;
+        const sentHaluq = Number(o.sentHaluq) || 0;
+        const sentBarwaz = Number(o.sentBarwaz) || 0;
+
         if (type === 'ajil') {
-            const doneFlat = Math.max(0, Number((((Number(o.flatDoors) || 0) - (Number(o.remF) || 0)) - (Number(o.sentFlat) || 0)).toFixed(2)));
-            const doneU = Math.max(0, Number((Math.min(Number(o.uDoors) || 0, Number(o.uDoneCheck) || 0) - (Number(o.sentU) || 0)).toFixed(2)));
-            const doneH = Math.max(0, Number((((st.tot * 2.5) - (Number(o.remK) || 0)) - (Number(o.sentHaluq) || 0)).toFixed(2)));
-            const doneB = Math.max(0, Number((((st.tot * 5) - (Number(o.remL) || 0)) - (Number(o.sentBarwaz) || 0)).toFixed(2)));
-            if (doneFlat + doneU + doneH + doneB <= 0) {
+            const doneFlatNow = Math.max(0, Number((flatTotal - (Number(o.remF) || 0)).toFixed(2)));
+            const doneUNow = Math.max(0, Number((uTotal - (Number(o.remG) || 0) - (Number(o.remM) || 0)).toFixed(2)));
+            const doneHNow = Math.max(0, Number((haluqTotal - (Number(o.remK) || 0)).toFixed(2)));
+            const doneBNow = Math.max(0, Number((barwazTotal - (Number(o.remL) || 0)).toFixed(2)));
+
+            const sendFlat = Math.max(0, Number((doneFlatNow - sentFlat).toFixed(2)));
+            const sendU = Math.max(0, Number((doneUNow - sentU).toFixed(2)));
+            const sendH = Math.max(0, Number((doneHNow - sentHaluq).toFixed(2)));
+            const sendB = Math.max(0, Number((doneBNow - sentBarwaz).toFixed(2)));
+
+            if (sendFlat + sendU + sendH + sendB <= 0) {
                 toast('لا توجد كميات منجزة جديدة للإرسال العاجل', 'warn');
                 return;
             }
-            if (!(await askConfirm(`إرسال دفعة عاجلة للمستودع لملف #${o.fileNo}؟ سيبقى المتبقي في التصنيع ليُرسل ببطاقة مستقلة عند اكتماله.`))) return;
-            o.sentFlat = Number(((o.sentFlat || 0) + doneFlat).toFixed(2));
-            o.sentU = Number(((o.sentU || 0) + doneU).toFixed(2));
-            o.sentHaluq = Number(((o.sentHaluq || 0) + doneH).toFixed(2));
-            o.sentBarwaz = Number(((o.sentBarwaz || 0) + doneB).toFixed(2));
+            if (!(await askConfirm(`إرسال دفعة عاجلة للمستودع لملف #${o.fileNo}؟ (فلات: ${sendFlat}، U: ${sendU}، حلق: ${sendH}، برواز: ${sendB})`))) return;
+
+            o.sentFlat = Number((sentFlat + sendFlat).toFixed(2));
+            o.sentU = Number((sentU + sendU).toFixed(2));
+            o.sentHaluq = Number((sentHaluq + sendH).toFixed(2));
+            o.sentBarwaz = Number((sentBarwaz + sendB).toFixed(2));
             o.hasPartialDispatch = true;
             const batchNo = (Number(o.dispatchBatchCount) || 0) + 1;
             o.dispatchBatchCount = batchNo;
+
             const whItem = {
-                id: `wh_${Date.now()}_${batchNo}`, fileNo: o.fileNo, clientName: o.clientName, color: o.color,
-                flatColors: o.flatColors || [], uColors: o.uColors || [],
-                flatQty: doneFlat, uQty: doneU, haluq: doneH, barwaz: doneB, totalDoors: Number((doneFlat + doneU).toFixed(2)),
-                type: `عاجل (دفعة ${batchNo})`, dateStr: AJ.todayStr(), dayName: AJ.dayNameAr(), createdAt: Date.now()
+                id: `wh_${Date.now()}_${batchNo}`,
+                fileNo: o.fileNo,
+                clientName: o.clientName,
+                color: o.color,
+                flatColors: o.flatColors || [],
+                uColors: o.uColors || [],
+                flatQty: sendFlat,
+                uQty: sendU,
+                haluq: sendH,
+                barwaz: sendB,
+                totalDoors: Number((sendFlat + sendU).toFixed(2)),
+                type: `عاجل (دفعة ${batchNo})`,
+                dateStr: AJ.todayStr(),
+                dayName: AJ.dayNameAr(),
+                createdAt: Date.now()
             };
             AJ.state.warehouse.unshift(whItem);
             AJ.renderAll();
@@ -895,7 +924,7 @@
                 toast('الطلب لم يكتمل 100% بعد!', 'err');
                 return;
             }
-            if (!(await askConfirm(`إنهاء الطلب #${o.fileNo} ونقل الجزء الحالي المتبقي إلى المستودع ببطاقة مستقلة؟`))) return;
+            if (!(await askConfirm(`إنهاء الطلب #${o.fileNo} ونقل الجزء المتبقي إلى المستودع؟`))) return;
 
             const remainingUnaccountedDoors = Math.max(0, Number((AJ.getOrderTotalDoors(o) - AJ.getReadyDoorsForOrder(o)).toFixed(2)));
             if (remainingUnaccountedDoors > 0) {
@@ -904,21 +933,33 @@
                 AJ.state.readyBonusDoors = Math.max(0, Number(((Number(AJ.state.readyBonusDoors) || 0) + remainingUnaccountedDoors).toFixed(2)));
             }
 
-            const remFlat = Math.max(0, Number(((Number(o.flatDoors) || 0) - (Number(o.sentFlat) || 0)).toFixed(2)));
-            const remU = Math.max(0, Number(((Number(o.uDoors) || 0) - (Number(o.sentU) || 0)).toFixed(2)));
-            const remH = Math.max(0, Number(((st.tot * 2.5) - (Number(o.sentHaluq) || 0)).toFixed(2)));
-            const remB = Math.max(0, Number(((st.tot * 5) - (Number(o.sentBarwaz) || 0)).toFixed(2)));
-            const isFollowUpBatch = Boolean(o.hasPartialDispatch) || (Number(o.sentFlat) || 0) > 0 || (Number(o.sentU) || 0) > 0 || (Number(o.sentHaluq) || 0) > 0 || (Number(o.sentBarwaz) || 0) > 0;
+            const remFlat = Math.max(0, Number((flatTotal - sentFlat).toFixed(2)));
+            const remU = Math.max(0, Number((uTotal - sentU).toFixed(2)));
+            const remH = Math.max(0, Number((haluqTotal - sentHaluq).toFixed(2)));
+            const remB = Math.max(0, Number((barwazTotal - sentBarwaz).toFixed(2)));
+            const isFollowUpBatch = Boolean(o.hasPartialDispatch) || sentFlat > 0 || sentU > 0 || sentHaluq > 0 || sentBarwaz > 0;
+
             const whItem = {
-                id: `wh_${Date.now()}_final`, fileNo: o.fileNo, clientName: o.clientName, color: o.color,
-                flatColors: o.flatColors || [], uColors: o.uColors || [],
-                flatQty: remFlat, uQty: remU, haluq: remH, barwaz: remB, totalDoors: Number((remFlat + remU).toFixed(2)),
-                type: isFollowUpBatch ? 'تم (الجزء المتبقي)' : 'تم (مكتمل)', dateStr: AJ.todayStr(), dayName: AJ.dayNameAr(), createdAt: Date.now()
+                id: `wh_${Date.now()}_final`,
+                fileNo: o.fileNo,
+                clientName: o.clientName,
+                color: o.color,
+                flatColors: o.flatColors || [],
+                uColors: o.uColors || [],
+                flatQty: remFlat,
+                uQty: remU,
+                haluq: remH,
+                barwaz: remB,
+                totalDoors: Number((remFlat + remU).toFixed(2)),
+                type: isFollowUpBatch ? 'تم (الجزء المتبقي)' : 'تم (مكتمل)',
+                dateStr: AJ.todayStr(),
+                dayName: AJ.dayNameAr(),
+                createdAt: Date.now()
             };
             AJ.state.warehouse.unshift(whItem);
             AJ.state.production = AJ.state.production.filter(x => x.id !== orderId);
             AJ.renderAll();
-            toast('تم إغلاق الطلب ونقل الجزء الحالي إلى المستودع كبطاقة مستقلة');
+            toast('تم إغلاق الطلب ونقل الجزء المتبقي إلى المستودع');
             await Promise.all([AJ.syncDoc('warehouse', whItem), AJ.syncReadyCounter(), AJ.removeDoc('production', orderId)]);
         }
     };
