@@ -1,6 +1,153 @@
 (() => {
     const AJ = window.AJ;
 
+    function normalizeSearchText(v) {
+        return String(v || '')
+            .toLowerCase()
+            .replace(/[أإآ]/g, 'ا')
+            .replace(/ى/g, 'ي')
+            .replace(/ة/g, 'ه')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    function escapeHtml(v) {
+        return String(v || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function collectCrossTabMatches(query) {
+        const q = normalizeSearchText(query);
+        if (!q) return [];
+        const st = AJ && AJ.state ? AJ.state : {};
+        const sources = [
+            { tab: 'production', label: 'تحت التصنيع', badgeCls: 'bg-blue-100 text-blue-900', items: st.production || [] },
+            { tab: 'clients', label: 'العملاء', badgeCls: 'bg-indigo-100 text-indigo-900', items: st.clients || [] },
+            { tab: 'warehouse', label: 'المستودع', badgeCls: 'bg-amber-100 text-amber-900', items: st.warehouse || [] },
+            { tab: 'report', label: 'تقرير الإنتاج', badgeCls: 'bg-emerald-100 text-emerald-900', items: st.report || [] }
+        ];
+
+        const matches = [];
+        const seen = new Set();
+
+        sources.forEach(src => {
+            (Array.isArray(src.items) ? src.items : []).forEach(item => {
+                if (!item || typeof item !== 'object') return;
+                const fileNo = String(item.fileNo ?? item.file_no ?? '').trim();
+                const clientName = String(item.clientName ?? item.client_name ?? '').trim();
+                const colorText = AJ.getColorSummaryText ? AJ.getColorSummaryText(item) : String(item.color || '');
+                const haystack = normalizeSearchText(`${fileNo} ${clientName} ${colorText} ${item.id || ''}`);
+                if (!haystack.includes(q)) return;
+
+                const key = `${src.tab}:${item.id || ''}:${fileNo}:${clientName}`;
+                if (seen.has(key)) return;
+                seen.add(key);
+
+                const doors = src.tab === 'production'
+                    ? (AJ.getOrderTotalDoors ? AJ.getOrderTotalDoors(item) : 0)
+                    : (Number(item.totalDoors) || ((Number(item.flatDoors ?? item.flatQty) || 0) + (Number(item.uDoors ?? item.uQty) || 0)));
+
+                matches.push({
+                    tab: src.tab,
+                    label: src.label,
+                    badgeCls: src.badgeCls,
+                    id: item.id || '',
+                    fileNo,
+                    clientName,
+                    colorText,
+                    doors
+                });
+            });
+        });
+
+        return matches;
+    }
+
+    function openCrossTabMatch(match) {
+        if (!match) return;
+        const box = document.getElementById('prod-cross-search-box');
+        if (box) box.classList.add('hidden');
+
+        window.switchTab(match.tab);
+
+        setTimeout(() => {
+            if (match.tab === 'production') {
+                const inp = document.getElementById('prod-search');
+                if (inp && match.fileNo) {
+                    inp.value = match.fileNo;
+                    window.renderProduction();
+                }
+            } else if (match.tab === 'clients') {
+                const inp = document.getElementById('clients-search');
+                if (inp && match.fileNo) {
+                    inp.value = match.fileNo;
+                    window.renderClients();
+                }
+            }
+        }, 60);
+    }
+
+    window.runCrossTabSearch = function () {
+        const input = document.getElementById('prod-search');
+        const box = document.getElementById('prod-cross-search-box');
+        if (!input || !box) return;
+
+        const rawQ = String(input.value || '').trim();
+        const q = normalizeSearchText(rawQ);
+        if (!q) {
+            box.classList.add('hidden');
+            box.innerHTML = '';
+            return;
+        }
+
+        const matches = collectCrossTabMatches(rawQ);
+        box.classList.remove('hidden');
+
+        if (!matches.length) {
+            box.innerHTML = `
+                <div class="px-3.5 py-3 text-xs font-black text-red-700 bg-red-50 flex items-center justify-between gap-2">
+                    <span>غير موجود في أي قسم (تحت التصنيع، العملاء، المستودع، التقرير): ${escapeHtml(rawQ)}</span>
+                    <button type="button" onclick="document.getElementById('prod-cross-search-box').classList.add('hidden')" class="text-red-900 underline">إغلاق</button>
+                </div>`;
+            return;
+        }
+
+        box.innerHTML = `
+            <div class="px-3.5 py-2 text-[11px] font-black text-slate-600 bg-slate-50 border-b flex items-center justify-between">
+                <span>النتائج في النظام (${matches.length})</span>
+                <button type="button" onclick="document.getElementById('prod-cross-search-box').classList.add('hidden')" class="text-blue-700 font-extrabold">إغلاق</button>
+            </div>
+            <div class="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                ${matches.slice(0, 15).map((m, i) => `
+                    <button type="button" data-cross-idx="${i}" class="w-full text-right px-3.5 py-2.5 hover:bg-blue-50 flex items-center justify-between gap-2 transition">
+                        <div class="min-w-0">
+                            <div class="text-xs font-black text-slate-900 truncate">#${escapeHtml(m.fileNo || '-')} - ${escapeHtml(m.clientName || 'بدون اسم')}</div>
+                            <div class="text-[11px] font-bold text-slate-500 truncate">اللون: ${escapeHtml(m.colorText || '-')} ${m.doors ? `| الأبواب: ${m.doors}` : ''}</div>
+                        </div>
+                        <span class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-black ${m.badgeCls}">${escapeHtml(m.label)}</span>
+                    </button>`).join('')}
+            </div>`;
+
+        box.querySelectorAll('[data-cross-idx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const chosen = matches[Number(btn.dataset.crossIdx)];
+                openCrossTabMatch(chosen);
+            });
+        });
+    };
+
+    document.addEventListener('click', e => {
+        const box = document.getElementById('prod-cross-search-box');
+        const input = document.getElementById('prod-search');
+        if (!box || box.classList.contains('hidden')) return;
+        if (!box.contains(e.target) && e.target !== input) {
+            box.classList.add('hidden');
+        }
+    });
+
     function renderColorRowsUI(type) {
         const rows = type === 'flat' ? AJ.modalFlatColors : AJ.modalUColors;
         const containerId = type === 'flat' ? 'flat-color-rows' : 'u-color-rows';
