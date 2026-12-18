@@ -206,7 +206,7 @@
                     <div class="flex flex-wrap items-center gap-2 flex-1">
                         <h2 class="text-base font-black text-slate-900 ml-2">قاعدة بيانات العملاء</h2>
                         <div class="relative w-full sm:w-64">
-                            <input id="clients-search" type="text" oninput="window.renderClients()" placeholder="بحث بالاسم، رقم الملف، أو اللون..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold outline-none focus:border-blue-600" />
+                            <input id="clients-search" type="text" oninput="window.renderClients()" placeholder="بحث شامل (العملاء، التصنيع، الجاهز، المستودع)..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold outline-none focus:border-blue-600" />
                         </div>
                         <select id="clients-sort" onchange="window.renderClients()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold outline-none bg-slate-50">
                             <option value="newest">الأحدث تاريخاً</option>
@@ -223,6 +223,7 @@
                         </div>
                     </div>
                 </div>
+                <div id="clients-global-results" class="hidden space-y-2"></div>
                 <div id="clients-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
                 <div id="clients-table-wrap" class="hidden overflow-x-auto">
                     <table class="w-full text-center text-xs border-collapse">
