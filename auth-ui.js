@@ -1238,8 +1238,7 @@
             r.doneHaluq || 0, r.doneBarwaz || 0, r.doneU || 0, r.doneCheck || 0,
             r.dateStr, r.dayName
         ]));
-        const csv = '﻿' + rows.map(r => r.join(',')).join('
-');
+        const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
         a.download = `AJ_Production_Report_${AJ.todayStr().replace(/\//g, '-')}.csv`;
