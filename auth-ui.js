@@ -605,8 +605,7 @@
         if (isColorStage) {
             const nextColorRem = Math.max(0, Number((rem - qty).toFixed(2)));
             sc[field][colorKey] = nextColorRem;
-            const sumField = Object.values(sc[field]).reduce((s, v) => s + (Math.max(0, Number(v) || 0)), 0);
-            o[field] = Math.max(0, Number(sumField.toFixed(2)));
+           const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
         } else {
             o[field] = Math.max(0, Number((rem - qty).toFixed(2)));
         }
