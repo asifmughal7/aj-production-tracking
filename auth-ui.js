@@ -1077,28 +1077,32 @@
     };
 
     window.editClientByFileNo = function (fileNo) {
-        const c = AJ.state.clients.find(x => String(x.fileNo) === String(fileNo));
+        const cleanFile = String(fileNo || '').trim().toLowerCase();
+        const c = AJ.state.clients.find(x => String(x.fileNo || '').trim().toLowerCase() === cleanFile);
         if (c) {
             window.openOrderModal(c.id);
             return;
         }
-        const ord = AJ.state.production.find(o => String(o.fileNo) === String(fileNo));
+        const ord = AJ.state.production.find(o => String(o.fileNo || '').trim().toLowerCase() === cleanFile);
         if (!ord) return;
-        const newCli = {
-            id: `cli_${ord.fileNo}_${Date.now()}`,
-            fileNo: ord.fileNo,
-            clientName: ord.clientName,
-            color: ord.color,
-            flatDoors: ord.flatDoors,
-            uDoors: ord.uDoors,
-            flatColors: ord.flatColors || [],
-            uColors: ord.uColors || [],
-            createdAt: ord.createdAt || Date.now(),
-            dateStr: ord.dateStr || AJ.formatDateFromTs(ord.createdAt || Date.now())
-        };
-        AJ.state.clients.unshift(newCli);
-        AJ.saveLocal();
-        window.openOrderModal(newCli.id);
+
+        document.getElementById('order-form').reset();
+        document.getElementById('edit-cli-id').value = '';
+        document.getElementById('edit-old-file-no').value = ord.fileNo;
+        const alarmBox = document.getElementById('duplicate-alarm-box');
+        if (alarmBox) alarmBox.classList.add('hidden');
+
+        document.getElementById('order-modal-title').textContent = `تعديل بيانات الطلب (ملف #${ord.fileNo})`;
+        document.getElementById('ord-submit-btn').textContent = 'تحديث البيانات';
+        document.getElementById('ord-file').value = ord.fileNo;
+        document.getElementById('ord-client').value = ord.clientName;
+
+        AJ.modalFlatColors = AJ.normalizeColorRows(ord.flatColors, ord.flatDoors, ord.color);
+        AJ.modalUColors = AJ.normalizeColorRows(ord.uColors, ord.uDoors, ord.color);
+
+        renderColorRowsUI('flat');
+        renderColorRowsUI('u');
+        document.getElementById('order-modal').classList.remove('hidden');
     };
 
     window.deleteClient = async function (clientId) {
@@ -1200,24 +1204,44 @@
         const firstColor = (cleanFlatColors[0] && cleanFlatColors[0].color) || (cleanUColors[0] && cleanUColors[0].color) || '-';
         const color = AJ.getColorSummaryText({ color: firstColor, flatColors: cleanFlatColors, uColors: cleanUColors, flatDoors, uDoors });
 
-        if (editId) {
-            const existing = AJ.state.clients.find(x => x.id === editId);
+        const isProdOnlyEdit = !editId && Boolean(oldFileNo);
+        if (editId || isProdOnlyEdit) {
+            const existing = editId
+                ? AJ.state.clients.find(x => x.id === editId)
+                : AJ.state.clients.find(x => String(x.fileNo).trim().toLowerCase() === String(oldFileNo).trim().toLowerCase());
+
             const prevFlat = existing ? (Number(existing.flatDoors) || 0) : 0;
             const prevU = existing ? (Number(existing.uDoors) || 0) : 0;
-            const preservedCreatedAt = existing && existing.createdAt ? existing.createdAt : Date.now();
-            const preservedDateStr = existing && existing.dateStr ? existing.dateStr : AJ.formatDateFromTs(preservedCreatedAt);
-            const updatedCli = {
-                id: editId, fileNo, clientName, color, flatDoors, uDoors,
-                flatColors: cleanFlatColors, uColors: cleanUColors,
-                createdAt: preservedCreatedAt, dateStr: preservedDateStr
-            };
-            AJ.state.clients = AJ.state.clients.filter(x => x.id !== editId && String(x.fileNo) !== String(fileNo));
-            AJ.state.clients.unshift(updatedCli);
+            const tasks = [];
 
-            const tasks = [AJ.syncDoc('clients', updatedCli)];
-            const prodOrder = AJ.state.production.find(o => String(o.fileNo) === String(oldFileNo) || String(o.fileNo) === String(fileNo));
+            if (existing) {
+                const preservedCreatedAt = existing.createdAt || Date.now();
+                const preservedDateStr = existing.dateStr || AJ.formatDateFromTs(preservedCreatedAt);
+                const updatedCli = {
+                    ...existing,
+                    id: existing.id,
+                    fileNo,
+                    clientName,
+                    color,
+                    flatDoors,
+                    uDoors,
+                    flatColors: cleanFlatColors,
+                    uColors: cleanUColors,
+                    createdAt: preservedCreatedAt,
+                    dateStr: preservedDateStr
+                };
+                AJ.state.clients = AJ.state.clients.map(x => x.id === existing.id ? updatedCli : x);
+                tasks.push(AJ.syncDoc('clients', updatedCli));
+            }
+
+            const prodOrder = AJ.state.production.find(o =>
+                String(o.fileNo).trim().toLowerCase() === String(oldFileNo).trim().toLowerCase() ||
+                String(o.fileNo).trim().toLowerCase() === fileNo.toLowerCase()
+            );
             if (prodOrder) {
-                const prevTot = prevFlat + prevU;
+                const baseFlat = existing ? prevFlat : (Number(prodOrder.flatDoors) || 0);
+                const baseU = existing ? prevU : (Number(prodOrder.uDoors) || 0);
+                const prevTot = baseFlat + baseU;
                 const newTot = flatDoors + uDoors;
                 prodOrder.fileNo = fileNo;
                 prodOrder.clientName = clientName;
@@ -1226,8 +1250,8 @@
                 prodOrder.uDoors = uDoors;
                 prodOrder.flatColors = cleanFlatColors;
                 prodOrder.uColors = cleanUColors;
-                prodOrder.remF = Math.max(0, Number(((prodOrder.remF || 0) + (flatDoors - prevFlat)).toFixed(2)));
-                prodOrder.remG = Math.max(0, Number(((prodOrder.remG || 0) + (uDoors - prevU)).toFixed(2)));
+                prodOrder.remF = Math.max(0, Number(((prodOrder.remF || 0) + (flatDoors - baseFlat)).toFixed(2)));
+                prodOrder.remG = Math.max(0, Number(((prodOrder.remG || 0) + (uDoors - baseU)).toFixed(2)));
                 prodOrder.remK = Math.max(0, Number(((prodOrder.remK || 0) + ((newTot - prevTot) * 2.5)).toFixed(2)));
                 prodOrder.remL = Math.max(0, Number(((prodOrder.remL || 0) + ((newTot - prevTot) * 5)).toFixed(2)));
                 prodOrder.stageColors = AJ.buildInitialStageColorMap({ color, flatColors: cleanFlatColors, uColors: cleanUColors, flatDoors, uDoors });
