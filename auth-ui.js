@@ -1253,8 +1253,8 @@
         AJ.pendingStepValues[key] = curVal;
         const inpId = getStepDomId(orderId, field, colorKey);
         const cArg = colorKey ? `'${colorKey.replace(/'/g, "\'")}'` : `''`;
-        return `
-        <div class="mt-2.5 pt-2.5 border-t-2 border-amber-300 space-y-2" onclick="event.stopPropagation()">
+       return `
+  <div class="mt-2.5 pt-2.5 border-t-2 border-amber-300 space-y-2" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between text-xs font-black text-slate-700">
                 <span>الكمية المنجزة الآن (من ${cap}):</span>
                 <span class="text-blue-700">← ${AJ.STAGES[field].next}</span>
